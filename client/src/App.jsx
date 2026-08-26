@@ -16,6 +16,7 @@ import RecentHistoryDropdown from './components/RecentHistoryDropdown.jsx';
 import CommandPalette from './components/CommandPalette.jsx';
 import { readRecentHistory, recordRecentView } from './lib/recentHistory.js';
 import { motion, AnimatePresence } from 'framer-motion';
+import About from './pages/About.tsx';
 
 // Lazy-loaded so each tab (and heavy deps like recharts, only used by a few
 // pages) ships as its own chunk and loads on demand instead of bloating the
@@ -282,7 +283,7 @@ function AlertsWorkspacePanel({ alerts, cacheHealth, cacheHealthStatus }) {
   );
 }
 
-export default function App() {
+function DashboardApp() {
   const previewKey = typeof window !== 'undefined'
     ? new URLSearchParams(window.location.search).get('preview')
     : null;
@@ -697,6 +698,11 @@ export default function App() {
 
         </nav>
 
+        <a href="/about" className="skip-about-link" style={{ margin:'0 8px 8px', padding:'8px 10px', display:'flex', alignItems:'center', justifyContent:'space-between', gap:8, border:`1px solid ${C.border}`, borderRadius:7, background:C.surface2, color:C.text2, textDecoration:'none', ...sans({ fontSize:10.5, fontWeight:700 }) }}>
+          <span><span aria-hidden="true" style={{ marginRight:7, color:C.teal }}>◎</span>About Lucas</span>
+          <span aria-hidden="true" style={{ color:C.text4 }}>↗</span>
+        </a>
+
         <div className="skip-sidebar-insight" style={{ padding:'8px 10px', borderTop:`1px solid ${C.border}` }}>
           <div style={{ marginBottom:5, fontFamily:"'DM Mono',monospace", fontSize:9, fontWeight:700, color:C.amber, letterSpacing:'.08em' }}>SKIP INSIGHT</div>
           <div style={{ fontFamily:"'Plus Jakarta Sans',sans-serif", fontSize:10, color:C.text2, lineHeight:1.5, fontStyle:'italic' }}>
@@ -1040,4 +1046,10 @@ export default function App() {
     )}
     </>
   );
+}
+
+
+export default function App() {
+  const isAboutPage = typeof window !== 'undefined' && window.location.pathname === '/about';
+  return isAboutPage ? <About /> : <DashboardApp />;
 }
