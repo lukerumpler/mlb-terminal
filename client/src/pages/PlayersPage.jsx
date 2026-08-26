@@ -31,7 +31,7 @@ import PlayerNewsPanel from '../components/PlayerNewsPanel.jsx';
 import NaturalLanguageMlbQuery from '../components/NaturalLanguageMlbQuery.jsx';
 import { fmt, fmtIP, fmtDollar, clamp8 } from '../lib/formatting.js';
 import { percentile, percentileColor, percentileLabel } from '../lib/percentile.js';
-import { resolveBlendedWar } from '../lib/warSources.js';
+import { readServerSwar } from '../lib/serverSwar.js';
 import PlayerPhoto from '../components/PlayerPhoto.jsx';
 import { PlayerMediaPanel } from '../features/player-profile/PlayerMediaPanel.jsx';
 import { BoxscoreSplitPanel, ReconciliationPanel } from '../features/player-profile/PlayerBoxscorePanels.jsx';
@@ -2074,27 +2074,12 @@ function PlayerProfile({ player, derived, boxscoreStatus = 'unavailable', isFavo
     ? (player.statcastPopulation || []).map(row => row?.est_woba)
     : (player.statcastPopulation || []).map(row => row?.avg_hit_speed);
   const playerWarSeason = Number(player.advancedMetrics?.season ?? player.fangraphs?.season ?? SEASON);
-  const advancedWarResolution = resolveBlendedWar({
-    season: playerWarSeason,
-    candidates: [
-      {
-        sourceId: 'baseball-reference',
-        source: 'Baseball-Reference',
-        value: player.advancedMetrics?.source?.includes?.('Baseball-Reference') ? player.advancedMetrics?.war : null,
-        season: player.advancedMetrics?.season,
-      },
-      {
-        sourceId: 'fangraphs',
-        source: 'FanGraphs',
-        value: player.fangraphs?.source?.includes?.('FanGraphs') ? player.fangraphs?.war : null,
-        season: player.fangraphs?.season,
-      },
-    ],
-  });
-  const advancedWar = advancedWarResolution.value ?? player.advancedMetrics?.war ?? player.war ?? s.war ?? player.fangraphs?.war;
+  const advancedWarResolution = readServerSwar(player.advancedMetrics?.swar, playerWarSeason);
+  const advancedWar = advancedWarResolution.value;
+  const hasAdvancedWar = advancedWar != null && Number.isFinite(Number(advancedWar));
   const advancedWrcPlus = player.advancedMetrics?.wrcPlus ?? s.wrcPlus ?? s.wrc_plus ?? player.wrcPlus;
   const advancedWarSource = advancedWarResolution.mode === 'unavailable'
-    ? (player.advancedMetrics?.provenance?.war || player.advancedMetrics?.source || 'MLB Stats API seasonAdvanced')
+    ? 'Unavailable'
     : advancedWarResolution.sourceLabel;
   const advancedWrcPlusSource = player.advancedMetrics?.provenance?.wrcPlus || player.advancedMetrics?.source || 'MLB Stats API seasonAdvanced';
   const summaryMetric = (metric, value, config) => ({
@@ -2104,9 +2089,9 @@ function PlayerProfile({ player, derived, boxscoreStatus = 'unavailable', isFavo
     ...config,
   });
   const performanceSummary = [
-    summaryMetric('sWAR', Number.isFinite(Number(advancedWar)) ? Number(advancedWar).toFixed(1) : null, {
+    summaryMetric('sWAR', hasAdvancedWar ? Number(advancedWar).toFixed(1) : null, {
       detail:'Source-transparent player value', definition:'sWAR is SKIP’s source-transparent Wins Above Replacement display. It shows a verified same-season average only when two or more distinct providers are available.', source:advancedWarSource, isSWar:true,
-      coverage:Number.isFinite(Number(advancedWar)) ? (advancedWarResolution.mode === 'blended' ? `Average of ${advancedWarResolution.sources.length} independently sourced, season-matched WAR values: ${advancedWarResolution.sources.map(source => source.source).join(' + ')}.` : advancedWarSource.includes('Baseball-Reference') ? 'Single-source WAR supplied by the verified Baseball-Reference player summary.' : 'Explicit single-source WAR field returned by the verified provider.') : 'The verified MLB seasonAdvanced response did not return an explicit WAR field for this player; the verified fallback provider also has no explicit WAR field.',
+      coverage:hasAdvancedWar ? (advancedWarResolution.mode === 'blended' ? `Average of ${advancedWarResolution.sources.length} independently sourced, season-matched WAR values: ${advancedWarResolution.sources.map(source => source.source).join(' + ')}.` : 'Single-source sWAR supplied by the verified backend provider contract.') : 'The backend sWAR contract has no verified same-season input for this player; SKIP does not substitute a client-side WAR value.',
       trend:'No verified comparison series', tone:C.purple,
     }),
     summaryMetric('OPS', s.ops != null ? fmt(s.ops) : null, {

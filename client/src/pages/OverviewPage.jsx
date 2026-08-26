@@ -13,7 +13,7 @@ import { openPlayerProfile, openTab } from '../lib/navigation.js';
 import { getTeamAccent } from '../lib/teamVisuals.js';
 import { recordRecentView } from '../lib/recentHistory.js';
 import { percentile } from '../lib/percentile.js';
-import { resolveBlendedWar } from '../lib/warSources.js';
+import { readServerSwar } from '../lib/serverSwar.js';
 import PlayerPhoto from '../components/PlayerPhoto.jsx';
 import { buildCbtHistorySeasons, readCbtHistoryRange, saveCbtHistoryRange, CBT_HISTORY_OPTIONS } from '../lib/cbtHistory.js';
 import { captureVerifiedSnapshot, deriveVerifiedTrends, formatTrendDelta, readVerifiedSnapshot } from '../lib/trendSnapshots.js';
@@ -108,13 +108,7 @@ export function formatLocalGameTime(value) {
 }
 
 export function resolveOverviewTeamWar(teamModelData, season = CURRENT_SEASON) {
-  return resolveBlendedWar({
-    season,
-    candidates: [
-      { sourceId: 'fangraphs', source: 'FanGraphs', value: teamModelData?.teamWar, season: teamModelData?.season ?? season },
-      { sourceId: 'baseball-reference', source: 'Baseball-Reference', value: teamModelData?.baseballReference?.teamWar, season: teamModelData?.baseballReference?.season },
-    ],
-  });
+  return readServerSwar(teamModelData?.swar, season);
 }
 
 function OverviewSourceBadge({ status, provider, title }) {

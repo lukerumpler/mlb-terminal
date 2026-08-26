@@ -13,11 +13,12 @@ describe("WAR source-integrity contracts", () => {
     expect(overview).toContain("const teamWarValue = hasProviderTeamWar ? providerTeamWar.toFixed(1) : 'Unavailable';");
     expect(overview).toContain("export function resolveOverviewTeamWar(teamModelData, season = CURRENT_SEASON)");
     expect(overview).toContain("const teamWarResolution = resolveOverviewTeamWar(teamModelData, CURRENT_SEASON);");
+    expect(overview).toContain("import { readServerSwar } from '../lib/serverSwar.js';");
+    expect(overview).toContain("return readServerSwar(teamModelData?.swar, season);");
     expect(overview).toContain("teamWarResolution.mode === 'blended' ? 'Blended sWAR' : 'sWAR'");
     expect(overview).toContain("Average of verified, season-matched team WAR values");
     expect(overview).toContain('data-testid="open-team-swar-detail"');
-    expect(overview).toContain("value: teamModelData?.teamWar, season: teamModelData?.season ?? season");
-    expect(overview).toContain("value: teamModelData?.baseballReference?.teamWar, season: teamModelData?.baseballReference?.season");
+    expect(overview).not.toContain("resolveBlendedWar");
     expect(overview).not.toContain("WAR Proxy");
     expect(overview).not.toContain("team-war-proxy-verification");
   });

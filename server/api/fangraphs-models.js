@@ -3,6 +3,7 @@ import { applyCors, isRateLimited, rateLimitResponse } from "./_shared.js";
 import { createHash } from 'node:crypto';
 import { readDurableCache, writeDurableCache } from '../durable-cache';
 import { hasAttemptedProviderToday, nextUtcMidnightMs, utcDayKey } from './daily-provider-policy.js';
+import { resolveSwar } from '../swar.js';
 
 const DEFAULT_SEASON = 2026;
 const TEAM_CODE = /^[A-Z]{2,3}$/;
@@ -201,6 +202,10 @@ export function parseFanGraphsModelHtml(
   return {
     playoffOdds,
     teamWar,
+    swar: resolveSwar({
+      season,
+      candidates: [{ sourceId: 'fangraphs', source: 'FanGraphs', value: teamWar, season, verified: true }],
+    }),
     season,
     teamAbbr,
     source: "FanGraphs",

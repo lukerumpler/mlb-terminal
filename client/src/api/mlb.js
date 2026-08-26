@@ -710,18 +710,19 @@ export function mergeAdvancedMetricSources(primary = {}, fallback = {}) {
       war: primaryWar != null ? (primary.source || 'MLB Stats API seasonAdvanced') : fallbackWar != null ? (fallback.source || 'Verified fallback provider') : null,
       wrcPlus: primaryWrcPlus != null ? (primary.source || 'MLB Stats API seasonAdvanced') : fallbackWrcPlus != null ? (fallback.source || 'Verified fallback provider') : null,
     },
+    swar: fallback.swar ?? primary.swar ?? null,
     status: war != null || wrcPlus != null ? 'live' : 'unavailable',
   };
 }
 
 export async function getBaseballReferenceAdvancedSafe(name, season, { mlbId } = {}) {
-  const unavailable = { season, war:null, wrcPlus:null, source:'Baseball-Reference player summary', providerIds:{}, status:'unavailable' };
+  const unavailable = { season, war:null, wrcPlus:null, source:'Baseball-Reference player summary', providerIds:{}, status:'unavailable', swar:null };
   if (!name) return unavailable;
   try {
     const params = new URLSearchParams({ name, season: String(season) });
     if (mlbId != null) params.set('mlbId', String(mlbId));
     const data = await providerJson(`/api/player-advanced?${params.toString()}`, { timeoutMs: 8_500, ttlMs: PROVIDER_JSON_TTL_MS });
-    return { ...normalizeSeasonAdvancedStat(data || {}, season, data?.source || 'Baseball-Reference player summary'), providerIds: data?.providerIds || {} };
+    return { ...normalizeSeasonAdvancedStat(data || {}, season, data?.source || 'Baseball-Reference player summary'), providerIds: data?.providerIds || {}, swar: data?.swar ?? null };
   } catch {
     return unavailable;
   }

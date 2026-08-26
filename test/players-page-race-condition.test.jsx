@@ -404,6 +404,7 @@ describe("PlayersPage — player comparison and race conditions", () => {
       wrcPlus: 128,
       source: "MLB Stats API seasonAdvanced",
       status: "live",
+      swar: { value: 3.4, mode: 'single-source', sourceLabel: 'Baseball-Reference', sources: [{ sourceId: 'baseball-reference', source: 'Baseball-Reference', value: 3.4, season: 2026 }], disagreement: { isMaterial: false, spread: null, threshold: 1 } },
     };
     pending.resolve(loadedPlayer);
     expect(
@@ -424,7 +425,7 @@ describe("PlayersPage — player comparison and race conditions", () => {
     await user.click(warCard);
     expect(warCard).toHaveAttribute("aria-expanded", "true");
     expect(summary).toHaveTextContent("Wins Above Replacement");
-    expect(summary).toHaveTextContent("Provider: MLB Stats API seasonAdvanced");
+    expect(summary).toHaveTextContent("Provider: Baseball-Reference");
     expect(summary.querySelector(".skip-summary-sparkline")).toBeNull();
     const opsCard = screen.getByRole("button", { name: /OPS \.842/i });
     await user.click(opsCard);
@@ -448,9 +449,9 @@ describe("PlayersPage — player comparison and race conditions", () => {
     const summary = await screen.findByRole("region", { name: "Performance Summary" });
     expect(summary).toHaveTextContent("Coverage gap");
     expect(summary).toHaveTextContent("Unavailable");
-    const warCard = screen.getByRole("button", { name: /WAR Unavailable/i });
+    const warCard = screen.getByRole("button", { name: /sWAR Unavailable/i });
     await user.click(warCard);
-    expect(summary).toHaveTextContent("did not return an explicit WAR field");
+    expect(summary).toHaveTextContent("backend sWAR contract has no verified same-season input");
     const wrcCard = screen.getByRole("button", { name: /wRC\+ Unavailable/i });
     await user.click(wrcCard);
     expect(summary).toHaveTextContent("did not return an explicit wRC\+ field");

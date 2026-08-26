@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import playerAdvancedHandler from "./player-advanced.js";
+import playerAdvancedHandler, { parseBaseballReferenceAdvanced } from "./player-advanced.js";
 
 function createResponse() {
   const headers = new Map<string, string>();
@@ -31,5 +31,16 @@ describe("player advanced proxy CORS", () => {
     expect(res.headers.get("Vary")).toBe("Origin");
     expect(res.status).toHaveBeenCalledWith(204);
     expect(res.end).toHaveBeenCalledOnce();
+  });
+
+  it("attaches backend-owned single-source sWAR to a verified Baseball-Reference WAR parse", () => {
+    const result = parseBaseballReferenceAdvanced('WAR 4.2 3.8 wRC+ 150 142', 2026);
+
+    expect(result.swar).toMatchObject({
+      value: 4.2,
+      mode: 'single-source',
+      sourceLabel: 'Baseball-Reference',
+      sources: [{ sourceId: 'baseball-reference', value: 4.2, season: 2026 }],
+    });
   });
 });

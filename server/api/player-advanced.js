@@ -1,4 +1,5 @@
 import { applyCors } from "./_shared.js";
+import { resolveSwar } from '../swar.js';
 
 const BASE_URL = "https://www.baseball-reference.com/search/search.fcgi";
 const UA =
@@ -76,6 +77,10 @@ export function parseBaseballReferenceAdvanced(html, season) {
     wrcPlus: wrcPlus?.value ?? null,
     source: "Baseball-Reference player summary",
     status: war?.value != null || wrcPlus?.value != null ? "live" : "unavailable",
+    swar: resolveSwar({
+      season,
+      candidates: [{ sourceId: 'baseball-reference', source: 'Baseball-Reference', value: war?.value, season, verified: true }],
+    }),
   };
 }
 

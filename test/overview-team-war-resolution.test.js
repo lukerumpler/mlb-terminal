@@ -3,7 +3,7 @@ import { resolveOverviewTeamWar } from "../client/src/pages/OverviewPage.jsx";
 
 describe("Overview Team WAR source resolution", () => {
   it("keeps the current display single-source when no second team record exists", () => {
-    expect(resolveOverviewTeamWar({ teamWar: 42.4 }, 2026)).toMatchObject({
+    expect(resolveOverviewTeamWar({ swar: { value: 42.4, mode: 'single-source', sources: [{ sourceId: 'fangraphs', source: 'FanGraphs', value: 42.4, season: 2026 }] } }, 2026)).toMatchObject({
       value: 42.4,
       mode: "single-source",
       sourceLabel: "FanGraphs",
@@ -14,8 +14,7 @@ describe("Overview Team WAR source resolution", () => {
     expect(
       resolveOverviewTeamWar(
         {
-          teamWar: 42.4,
-          baseballReference: { teamWar: 40.2, season: 2026 },
+          swar: { value: 41.3, mode: 'blended', sources: [{ sourceId: 'fangraphs', source: 'FanGraphs', value: 42.4, season: 2026 }, { sourceId: 'baseball-reference', source: 'Baseball-Reference', value: 40.2, season: 2026 }] },
         },
         2026
       )
@@ -24,8 +23,7 @@ describe("Overview Team WAR source resolution", () => {
     expect(
       resolveOverviewTeamWar(
         {
-          teamWar: 42.4,
-          baseballReference: { teamWar: 99.9, season: 2025 },
+          swar: { value: 42.4, mode: 'single-source', sources: [{ sourceId: 'fangraphs', source: 'FanGraphs', value: 42.4, season: 2026 }] },
         },
         2026
       )

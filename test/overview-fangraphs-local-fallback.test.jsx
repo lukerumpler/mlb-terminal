@@ -38,6 +38,7 @@ describe('rendered FanGraphs local fallback', () => {
         source: 'FanGraphs',
         playoffOdds: 88.1,
         teamWar: 42.4,
+        swar: { value: 42.4, mode: 'single-source', sourceLabel: 'FanGraphs', sources: [{ sourceId: 'fangraphs', source: 'FanGraphs', value: 42.4, season: 2026 }], disagreement: { isMaterial: false, spread: null, threshold: 1 } },
         providerUpdatedText: 'Monday, August 17, 2026 11:50 PM ET',
         statuses: { playoffOdds: 'live', teamWar: 'live' },
         advancedMetrics: { projectedWins: 95.4, projectedLosses: 66.6, offenseWar: 29.1, defenseWar: 8.4 },
@@ -85,6 +86,7 @@ describe('rendered FanGraphs local fallback', () => {
           source: 'FanGraphs',
           playoffOdds: 88.1,
           teamWar: 42.4,
+          swar: { value: 42.4, mode: 'single-source', sourceLabel: 'FanGraphs', sources: [{ sourceId: 'fangraphs', source: 'FanGraphs', value: 42.4, season: 2026 }], disagreement: { isMaterial: false, spread: null, threshold: 1 } },
           statuses: { playoffOdds: 'live', teamWar: 'live' },
         },
       }));
