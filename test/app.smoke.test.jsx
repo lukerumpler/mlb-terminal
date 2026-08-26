@@ -10,6 +10,11 @@ vi.mock("../client/src/hooks/useAuth.js", () => ({
 
 vi.mock("../client/src/lib/trpc", () => ({
   trpc: {
+    ai: {
+      query: {
+        useMutation: () => ({ mutate: vi.fn(), isPending: false, data: null, error: null }),
+      },
+    },
     notes: {
       sync: {
         useMutation: () => ({ mutateAsync: vi.fn() }),

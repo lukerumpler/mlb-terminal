@@ -208,7 +208,7 @@ export const appRouter = router({
         })
       )
       .mutation(async ({ input }) => {
-        const key = JSON.stringify(input);
+        const key = stableContextStringify(input);
         const cached = aiRosterInsightsCache.get(key);
         if (cached && cached.expiresAt > Date.now()) return cached.data;
         if (cached) aiRosterInsightsCache.delete(key);
@@ -229,7 +229,7 @@ export const appRouter = router({
                 },
                 { role: "user", content: JSON.stringify(input) },
               ],
-              maxTokens: 700,
+              maxCompletionTokens: 700,
               responseFormat: {
                 type: "json_schema",
                 json_schema: {
@@ -341,7 +341,7 @@ export const appRouter = router({
                 { role: "system", content: "You are SKIP, a precise MLB intelligence query interpreter. Use only the supplied context. Never invent a statistic. If the requested value is absent, say it is unavailable. Return a concise answer suitable for a dashboard." },
                 { role: "user", content: JSON.stringify(input) },
               ],
-              maxTokens: 300,
+              maxCompletionTokens: 300,
               responseFormat: {
                 type: "json_schema",
                 json_schema: {

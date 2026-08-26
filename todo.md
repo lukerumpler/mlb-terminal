@@ -11424,3 +11424,7 @@
 - [x] Build a source-backed branch-release dashboard that explains integration history without inventing branch records.
 - [x] Add per-answer AI context and source chips that accurately reflect the visible metric context used for an answer.
 - [x] Validate the release dashboard and AI transparency interactions, publish the release, and deliver a ZIP of the current codebase.
+
+- [x] Audit runtime logs, provider request behavior, stale-state boundaries, accessibility, and regression reliability across the current release.
+- [x] Repair only validated defects and optimize safe request, rendering, and error-handling behavior.
+- [x] Complete full validation, review desktop/mobile behavior, and publish the broad debugging release.

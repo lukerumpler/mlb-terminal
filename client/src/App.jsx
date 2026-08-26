@@ -49,12 +49,31 @@ function VoiceNoteRecorder({ onTranscribed, onCancel }) {
   const [error, setError] = useState(null);
   const mediaRecorderRef = useRef(null);
   const chunksRef = useRef([]);
+  const aliveRef = useRef(true);
+  const readerRef = useRef(null);
   const uploadMutation = trpc.storage.upload.useMutation();
   const transcribeMutation = trpc.voice.transcribe.useMutation();
+
+  useEffect(() => {
+    aliveRef.current = true;
+    return () => {
+      aliveRef.current = false;
+      try { readerRef.current?.abort?.(); } catch { /* reader may already be settled */ }
+      const recorder = mediaRecorderRef.current;
+      try {
+        if (recorder?.state && recorder.state !== 'inactive') recorder.stop();
+      } catch { /* recorder may already be stopped */ }
+      recorder?.stream?.getTracks?.().forEach(track => track.stop());
+    };
+  }, []);
 
   const startRecording = async () => {
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      if (!aliveRef.current) {
+        stream.getTracks().forEach(track => track.stop());
+        return;
+      }
       const mediaRecorder = new MediaRecorder(stream);
       mediaRecorderRef.current = mediaRecorder;
       chunksRef.current = [];
@@ -64,27 +83,37 @@ function VoiceNoteRecorder({ onTranscribed, onCancel }) {
       };
 
       mediaRecorder.onstop = async () => {
+        if (!aliveRef.current) return;
         const blob = new Blob(chunksRef.current, { type: 'audio/webm' });
         setTranscribed(true);
-        try {
-          // Convert to base64 for tRPC upload
-          const reader = new FileReader();
-          reader.readAsDataURL(blob);
-          reader.onloadend = async () => {
+        // FileReader callbacks run after the surrounding try/catch returns, so
+        // handle the entire asynchronous conversion lifecycle inside the callback.
+        const reader = new FileReader();
+        readerRef.current = reader;
+        reader.onerror = () => {
+          if (!aliveRef.current) return;
+          setError('Transcription failed. Please try again.');
+          setTranscribed(false);
+        };
+        reader.onloadend = async () => {
+          if (!aliveRef.current || reader.error) return;
+          try {
             const base64 = reader.result.split(',')[1];
+            if (!base64) throw new Error('Voice recording could not be encoded');
             const { url } = await uploadMutation.mutateAsync({
               name: `voice-note-${Date.now()}.webm`,
               type: 'audio/webm',
               base64
             });
-            
             const result = await transcribeMutation.mutateAsync({ audioUrl: url });
-            onTranscribed(result.text);
-          };
-        } catch (err) {
-          setError('Transcription failed. Please try again.');
-          setTranscribed(false);
-        }
+            if (aliveRef.current) onTranscribed(result.text);
+          } catch {
+            if (!aliveRef.current) return;
+            setError('Transcription failed. Please try again.');
+            setTranscribed(false);
+          }
+        };
+        reader.readAsDataURL(blob);
       };
 
       mediaRecorder.start();
