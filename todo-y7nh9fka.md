@@ -83,6 +83,6 @@
 
 - [x] Review the supplied WAR methodology specification against current verified player and team source coverage.
 - [x] Add only source-transparent methodology and comparison enhancements that do not claim proprietary formulas or fabricate component data.
-- [ ] Add regression coverage, validate responsive behavior, and publish the compatible WAR methodology enhancement.
+- [x] Add regression coverage, validate responsive behavior, and publish the compatible WAR methodology enhancement.
 
 - [x] Reconcile the Knowledge WAR Methodology regression with the existing accessible Panel title markup.
