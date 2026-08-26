@@ -72,6 +72,44 @@ describe('rendered FanGraphs local fallback', () => {
     expect(screen.getByText(/does not manufacture an average from one source/i)).toBeInTheDocument();
   });
 
+  it('keeps the visible sWAR trigger usable at mobile width and opens the full source detail drawer', async () => {
+    const originalWidth = window.innerWidth;
+    Object.defineProperty(window, 'innerWidth', { configurable: true, value: 375 });
+    try {
+      const savedAt = Date.now() - 2 * 60 * 60 * 1000;
+      localStorage.setItem(modelKey, JSON.stringify({
+        savedAt,
+        data: {
+          found: true,
+          retrievedAt: new Date(savedAt).toISOString(),
+          source: 'FanGraphs',
+          playoffOdds: 88.1,
+          teamWar: 42.4,
+          statuses: { playoffOdds: 'live', teamWar: 'live' },
+        },
+      }));
+      localStorage.setItem(aggregateKey, JSON.stringify({ savedAt, data: { teams: [], statuses: {} } }));
+      vi.stubGlobal('fetch', vi.fn(async () => jsonResponse({ error: 'FanGraphs unavailable' }, 502)));
+
+      render(<OverviewPage />);
+      fireEvent.click(screen.getByRole('button', { name: 'Performance' }));
+      expect((await screen.findAllByText('42.4')).length).toBeGreaterThan(0);
+      const trigger = await screen.findByTestId('open-team-swar-detail');
+      expect(window.innerWidth).toBe(375);
+      expect(trigger).toHaveAccessibleName('Open sWAR source detail');
+
+      fireEvent.click(trigger);
+      expect(screen.getByRole('dialog', { name: 'sWAR source detail' })).toBeInTheDocument();
+      expect(screen.getByTestId('swar-calculation')).toHaveTextContent('42.4 · no average calculated');
+      expect(screen.getByText('42.4 WAR · 2026')).toBeInTheDocument();
+
+      fireEvent.click(screen.getByRole('button', { name: 'Close sWAR source detail' }));
+      expect(screen.queryByRole('dialog', { name: 'sWAR source detail' })).toBeNull();
+    } finally {
+      Object.defineProperty(window, 'innerWidth', { configurable: true, value: originalWidth });
+    }
+  });
+
   it('uses the independent published probability only when FanGraphs has no team-specific playoff value', async () => {
     vi.stubGlobal('fetch', vi.fn(async url => {
       if (String(url).includes('/api/fangraphs-models')) return jsonResponse({ found:false, playoffOdds:null, teamWar:null, statuses:{ playoffOdds:'unavailable', teamWar:'unavailable' } });

@@ -48,4 +48,20 @@ describe('sWAR source-detail drawer', () => {
     await user.keyboard('{Escape}');
     expect(closed).toBe(true);
   });
+
+  it('retains the calculation, verified input, and close control at the compact mobile viewport', () => {
+    const originalWidth = window.innerWidth;
+    Object.defineProperty(window, 'innerWidth', { configurable: true, value: 375 });
+    try {
+      render(<SWarDetailDrawer open onClose={() => {}} entityLabel="San Diego Padres team" season={2026} resolution={{ mode: 'blended', value: 2.9, sources: [{ sourceId: 'fangraphs', source: 'FanGraphs', value: 3.2, season: 2026 }, { sourceId: 'baseball-reference', source: 'Baseball-Reference', value: 2.6, season: 2026 }] }} />);
+
+      expect(window.innerWidth).toBe(375);
+      expect(screen.getByRole('dialog', { name: 'sWAR source detail' })).toBeInTheDocument();
+      expect(screen.getByTestId('swar-calculation')).toHaveTextContent('(3.2 + 2.6) ÷ 2 = 2.9');
+      expect(screen.getByText('2.6 WAR · 2026')).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Close sWAR source detail' })).toBeInTheDocument();
+    } finally {
+      Object.defineProperty(window, 'innerWidth', { configurable: true, value: originalWidth });
+    }
+  });
 });
