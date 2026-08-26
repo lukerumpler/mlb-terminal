@@ -83,3 +83,12 @@
 - [x] Separate observed MLB and Baseball Savant upstream limitations from application-side reliability risks using source and runtime evidence
 - [x] Identify realistic supplemental data sources and safe fixes without weakening data provenance or provider request limits
 - [x] Deliver a beginner-friendly data-source reliability rundown and prioritized improvement options
+- [x] Compare the proposed six-layer SKIP data stack with the current MLB, Savant, FanGraphs, contract, news, and internal-calculation architecture
+- [x] Validate Chadwick Register and Retrosheet as identity and historical-data supplements, including license and update constraints
+- [x] Define a source-governed player identity model and the integration prerequisites for commercial operational redundancy
+- [x] Deliver a practical field-matrix and phased data-stack implementation roadmap for approval before adding any new provider
+- [x] Inspect the synchronized schema, database helpers, provider contracts, and existing cache metadata before adding normalized records
+- [x] Add master-data tables and migrations for player, team, game, venue, and provider-identity records without populating unverified data
+- [x] Add a Chadwick Register ingestion and exact MLBAM-first identity crosswalk with update provenance and conservative conflict handling
+- [x] Add durable cross-instance provider lock and daily-budget coordination without weakening the current per-instance safeguards
+- [x] Add migrations, focused regressions, full validation, and a source-governed implementation report
