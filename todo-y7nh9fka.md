@@ -80,3 +80,9 @@
 - [x] Define and document a material sWAR source-disagreement threshold using only verified exact-season inputs.
 - [x] Add a compact disagreement indicator to the sWAR drawer only when the verified input spread meets that threshold.
 - [x] Add regression coverage for material, immaterial, single-source, unavailable, and mobile drawer disagreement states, then validate and publish.
+
+- [x] Review the supplied WAR methodology specification against current verified player and team source coverage.
+- [x] Add only source-transparent methodology and comparison enhancements that do not claim proprietary formulas or fabricate component data.
+- [ ] Add regression coverage, validate responsive behavior, and publish the compatible WAR methodology enhancement.
+
+- [x] Reconcile the Knowledge WAR Methodology regression with the existing accessible Panel title markup.
