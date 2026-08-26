@@ -77,7 +77,7 @@
 - [x] Confirm the preferred morning refresh time and select the safe background refresh approach
 - [x] Retain and regression-test the existing idempotent daily refresh path without bypassing provider request budgets or telemetry
 - [ ] Verify the retained 09:00 UTC schedule with one successful current-deployment Heartbeat callback, then restore and confirm its daily cadence
-- [ ] Save and report the daily automatic-update setup and its management path
+- [x] Save and report the daily automatic-update setup and its management path
 - [x] Verify the retained 09:00 UTC Savant warm-up is enabled, its deployed callback is protected, and it has a future execution without creating a duplicate job
 - [x] Inventory every active baseball-data provider, its product role, refresh policy, cache behavior, and fallback boundary
 - [x] Separate observed MLB and Baseball Savant upstream limitations from application-side reliability risks using source and runtime evidence
@@ -92,3 +92,9 @@
 - [x] Add a Chadwick Register ingestion and exact MLBAM-first identity crosswalk with update provenance and conservative conflict handling
 - [x] Add durable cross-instance provider lock and daily-budget coordination without weakening the current per-instance safeguards
 - [x] Add migrations, focused regressions, full validation, and a source-governed implementation report
+
+- [x] Inventory current runtime, provider, client-loading, dependency, and test signals after the latest shared synchronization
+- [x] Diagnose verified request-control, data-loading, and maintainability risks without expanding provider budgets or fabricating metrics
+- [x] Implement only high-impact, source-safe master debugging improvements and preserve concurrent work
+- [x] Add focused regressions and run the complete release gate for the master-debugging changes
+- [ ] Publish and report the verified master-debugging release, separately tracking any time-dependent scheduled-callback observation
