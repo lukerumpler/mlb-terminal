@@ -76,3 +76,7 @@
 - [x] Re-run the supported suite and save the final validated sWAR drawer checkpoint after true responsive trigger coverage is added.
 
 - [x] Update the Team Overview retry interaction assertion to use the new sWAR metric label.
+
+- [x] Define and document a material sWAR source-disagreement threshold using only verified exact-season inputs.
+- [x] Add a compact disagreement indicator to the sWAR drawer only when the verified input spread meets that threshold.
+- [ ] Add regression coverage for material, immaterial, single-source, unavailable, and mobile drawer disagreement states, then validate and publish.

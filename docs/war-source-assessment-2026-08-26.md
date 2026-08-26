@@ -19,6 +19,10 @@
 
 SKIP's shared resolver averages WAR only after it receives at least two finite, distinct-source records for the exact selected player or team season. It lists those source inputs and otherwise renders the sole verified source or **Unavailable**. This is a calculation rule, not a second live feed: the current Team Overview payload has no populated, independently verified Baseball-Reference Team WAR record, so its live display remains FanGraphs-only when available and otherwise remains unavailable. No ESPN mirror, alias, proxy, or estimated value is treated as a second source.
 
+## sWAR material-disagreement indicator
+
+The sWAR source-detail drawer displays a compact **Material source disagreement** review cue only when the spread between the highest and lowest verified exact-season source inputs is at least **1.0 WAR**. The cue shows the exact spread and leaves the transparent equal-weight sWAR calculation unchanged. It never selects a preferred provider, modifies an input, or appears for immaterial spreads, single-source values, or unavailable values.
+
 ## Sources
 
 - https://www.espn.com/mlb/war/leaders

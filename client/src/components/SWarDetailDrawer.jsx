@@ -1,5 +1,8 @@
 import React, { useEffect, useRef } from 'react';
 
+// A one-win spread is a display-only review cue; it never changes sWAR itself.
+export const MATERIAL_SWAR_DISAGREEMENT_WAR = 1;
+
 function formatWar(value) {
   const numeric = Number(value);
   return Number.isFinite(numeric) ? numeric.toFixed(1) : 'Unavailable';
@@ -12,6 +15,19 @@ function calculationText(resolution) {
   }
   if (resolution?.mode === 'single-source') return `${formatWar(resolution.value)} · no average calculated`;
   return 'Unavailable · no verified same-season source input';
+}
+
+export function getSwarSourceDisagreement(sources = []) {
+  const values = (Array.isArray(sources) ? sources : [])
+    .map(source => Number(source?.value))
+    .filter(Number.isFinite);
+  if (values.length < 2) return { isMaterial: false, spread: null, threshold: MATERIAL_SWAR_DISAGREEMENT_WAR };
+  const spread = Math.round((Math.max(...values) - Math.min(...values)) * 10) / 10;
+  return {
+    isMaterial: spread >= MATERIAL_SWAR_DISAGREEMENT_WAR,
+    spread,
+    threshold: MATERIAL_SWAR_DISAGREEMENT_WAR,
+  };
 }
 
 /**
@@ -49,6 +65,7 @@ export default function SWarDetailDrawer({ open, onClose, resolution, entityLabe
   if (!open) return null;
   const isBlended = resolution?.mode === 'blended';
   const isSingleSource = resolution?.mode === 'single-source';
+  const disagreement = getSwarSourceDisagreement(sources);
 
   return (
     <div className="skip-provenance-backdrop" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) onClose?.(); }}>
@@ -85,6 +102,13 @@ export default function SWarDetailDrawer({ open, onClose, resolution, entityLabe
               </div>
             </section>
           ) : null}
+
+          {disagreement.isMaterial && (
+            <section className="skip-swar-disagreement" role="status" aria-label="Material sWAR source disagreement" data-testid="swar-disagreement">
+              <div className="skip-swar-disagreement-title">Material source disagreement</div>
+              <div><strong>{formatWar(disagreement.spread)} WAR spread</strong> across verified inputs. This exceeds SKIP&rsquo;s {formatWar(disagreement.threshold)}-WAR review threshold; the displayed sWAR remains their transparent equal-weight average.</div>
+            </section>
+          )}
 
           <div id="skip-swar-explanation" className="skip-provenance-note">
             {isBlended
