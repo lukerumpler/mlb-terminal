@@ -61,7 +61,7 @@
 
 - [x] Add explicit user-facing Team WAR scope copy stating that the current live display is single-source FanGraphs or unavailable until a second verified same-season feed is connected.
 - [x] Add runtime coverage proving Team Overview stays single-source without a second record and blends only two distinct same-season provider records.
-- [ ] Save and publish the fully scoped and runtime-validated blended-WAR update as a live checkpoint.
+- [x] Save and publish the fully scoped and runtime-validated blended-WAR update as a live checkpoint.
 
 - [x] Align the WAR source-contract test with the extracted runtime Team Overview resolver.
 
