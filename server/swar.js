@@ -1,6 +1,7 @@
 export const MATERIAL_SWAR_DISAGREEMENT_WAR = 1;
 
 function finiteWar(value) {
+  if (value == null || value === '') return null;
   const numeric = Number(value);
   return Number.isFinite(numeric) ? numeric : null;
 }

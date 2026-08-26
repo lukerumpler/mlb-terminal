@@ -85,6 +85,20 @@ function staleModel(cacheEntry) {
     : null;
 }
 
+export function ensureBackendTeamSwar(data) {
+  if (!data || typeof data !== 'object') return data;
+  if (data.swar?.mode === 'blended' || data.swar?.mode === 'single-source' || data.swar?.mode === 'unavailable') return data;
+  const season = Number.isInteger(Number(data.season)) ? Number(data.season) : DEFAULT_SEASON;
+  const verifiedTeamWar = data.teamWar != null && Number.isFinite(Number(data.teamWar)) ? Number(data.teamWar) : null;
+  return {
+    ...data,
+    swar: resolveSwar({
+      season,
+      candidates: [{ sourceId: 'fangraphs', source: 'FanGraphs', value: verifiedTeamWar, season, verified: true }],
+    }),
+  };
+}
+
 function stripTags(value) {
   return String(value || "")
     .replace(/<[^>]+>/g, " ")
@@ -505,6 +519,7 @@ export default async function handler(req, res) {
 
   const key = modelKey(teamAbbr, season);
   let cached = modelCache.get(key);
+  if (cached) cached.data = ensureBackendTeamSwar(cached.data);
   if (cached && cached.expiresAt > Date.now()) {
     res.setHeader(
       "Cache-Control",
@@ -523,7 +538,7 @@ export default async function handler(req, res) {
     const durable = await readDurableCache(durableFanGraphsKey(`model:${teamAbbr}:${season}`));
     if (durable) {
       cached = {
-        data: durable.data,
+        data: ensureBackendTeamSwar(durable.data),
         expiresAt: new Date(durable.freshUntil).getTime(),
         staleExpiresAt: new Date(durable.staleUntil).getTime(),
       };

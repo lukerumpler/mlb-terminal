@@ -20,6 +20,7 @@ describe('backend sWAR contract', () => {
 
   it('preserves zero, rejects mismatched seasons, and keeps a sole verified source unblended', () => {
     expect(resolveSwar({ season: 2026, candidates: [{ sourceId: 'fangraphs', source: 'FanGraphs', value: 0, season: 2026, verified: true }] })).toMatchObject({ value: 0, mode: 'single-source' });
+    expect(resolveSwar({ season: 2026, candidates: [{ sourceId: 'fangraphs', source: 'FanGraphs', value: null, season: 2026, verified: true }] })).toMatchObject({ value: null, mode: 'unavailable' });
     expect(resolveSwar({ season: 2026, candidates: [{ sourceId: 'fangraphs', source: 'FanGraphs', value: 2, season: 2025, verified: true }] })).toMatchObject({ value: null, mode: 'unavailable' });
   });
 

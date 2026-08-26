@@ -19,6 +19,10 @@
 
 SKIP's shared resolver averages WAR only after it receives at least two finite, distinct-source records for the exact selected player or team season. It lists those source inputs and otherwise renders the sole verified source or **Unavailable**. This is a calculation rule, not a second live feed: the current Team Overview payload has no populated, independently verified Baseball-Reference Team WAR record, so its live display remains FanGraphs-only when available and otherwise remains unavailable. No ESPN mirror, alias, proxy, or estimated value is treated as a second source.
 
+## Team Overview status on 2026-08-26
+
+The current backend response for San Diego was a cached FanGraphs model with `teamWar: null` and status `unparsed`; therefore the server had no verified first input from which to produce a single-source sWAR, much less a blend. ESPN’s current WAR page is a **player** leaderboard and explicitly uses Baseball-Reference data, so it is a mirror rather than an independent team-WAR source. Baseball-Reference’s public 2026 value pages do show team batting and pitching WAR totals, but their footer states that use without license or authorization is prohibited. SKIP will not automate or import that page as a live backend feed. A second source can activate only after an independently licensed or expressly permitted team-WAR feed is available.
+
 ## sWAR material-disagreement indicator
 
 The sWAR source-detail drawer displays a compact **Material source disagreement** review cue only when the spread between the highest and lowest verified exact-season source inputs is at least **1.0 WAR**. The cue shows the exact spread and leaves the transparent equal-weight sWAR calculation unchanged. It never selects a preferred provider, modifies an input, or appears for immaterial spreads, single-source values, or unavailable values.
@@ -29,6 +33,8 @@ The sWAR source-detail drawer displays a compact **Material source disagreement*
 - https://www.baseball-reference.com/leagues/MLB-leaders.shtml
 - https://www.baseball-reference.com/leagues/team_compare.cgi
 - https://www.fangraphs.com/depthcharts.aspx?position=Team
+- https://www.baseball-reference.com/leagues/majors/2026-value-batting.shtml
+- https://www.baseball-reference.com/leagues/majors/2026-value-pitching.shtml
 
 ## Browser verification
 

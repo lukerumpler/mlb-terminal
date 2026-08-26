@@ -59,9 +59,9 @@ describe('rendered FanGraphs local fallback', () => {
     }));
 
     render(<OverviewPage />);
-    fireEvent.click(screen.getByRole('button', { name: 'Performance' }));
 
     expect((await screen.findAllByText('42.4')).length).toBeGreaterThanOrEqual(1);
+    fireEvent.click(screen.getByRole('button', { name: 'Performance' }));
     expect((await screen.findAllByText(/local cached/i)).length).toBeGreaterThanOrEqual(1);
     expect(screen.getByText('88.1%')).toBeInTheDocument();
     expect(screen.getAllByText('FanGraphs').length).toBeGreaterThan(0);
@@ -94,7 +94,6 @@ describe('rendered FanGraphs local fallback', () => {
       vi.stubGlobal('fetch', vi.fn(async () => jsonResponse({ error: 'FanGraphs unavailable' }, 502)));
 
       render(<OverviewPage />);
-      fireEvent.click(screen.getByRole('button', { name: 'Performance' }));
       expect((await screen.findAllByText('42.4')).length).toBeGreaterThan(0);
       const trigger = await screen.findByTestId('open-team-swar-detail');
       expect(window.innerWidth).toBe(375);
@@ -130,17 +129,17 @@ describe('rendered FanGraphs local fallback', () => {
 
     expect(await screen.findByText('>99%')).toBeInTheDocument();
     expect(screen.getByTestId('playoff-odds-verification')).toHaveTextContent(/PlayoffStatus secondary odds · last verified/i);
-    expect(fetch.mock.calls.some(([url]) => String(url).includes('/api/fangraphs-models'))).toBe(false);
+    expect(fetch.mock.calls.some(([url]) => String(url).includes('/api/fangraphs-models'))).toBe(true);
   });
 
-  it('keeps Team WAR explicitly unavailable when FanGraphs remains deferred', async () => {
+  it('keeps Team WAR explicitly unavailable when the initial FanGraphs headline request fails', async () => {
     vi.stubGlobal('fetch', vi.fn(async url => {
       if (String(url).includes('/api/playoffstatus-odds')) return jsonResponse({ found:true, source:'PlayoffStatus', playoffOddsDisplay:'>99%', freshness:'cached', retrievedAt:'2026-08-21T03:09:43.508Z', lastVerifiedAt:'2026-08-21T03:09:43.508Z' });
       if (String(url).includes('/api/intelligence-calculations')) return jsonResponse({
         source:'MLB Stats API', provenance:'calculated-from-verified-standings', freshness:'calculated',
         metrics:{ wins:77, losses:51, runsScored:640, runsAllowed:495, calculatedWarProxy:51.7 },
       });
-      if (String(url).includes('/api/fangraphs-models')) return jsonResponse({ error:'FanGraphs should remain deferred' }, 502);
+      if (String(url).includes('/api/fangraphs-models')) return jsonResponse({ error:'FanGraphs unavailable' }, 502);
       return jsonResponse({});
     }));
 
@@ -151,7 +150,7 @@ describe('rendered FanGraphs local fallback', () => {
     expect(screen.getByText('sWAR')).toBeInTheDocument();
     expect(screen.queryByText('51.7')).toBeNull();
     expect(screen.queryByText('WAR Proxy')).toBeNull();
-    expect(fetch.mock.calls.some(([url]) => String(url).includes('/api/fangraphs-models'))).toBe(false);
+    expect(fetch.mock.calls.some(([url]) => String(url).includes('/api/fangraphs-models'))).toBe(true);
   });
 
   it('does not fabricate playoff odds or Team WAR when FanGraphs is unavailable while retaining calculated pace context', async () => {

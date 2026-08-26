@@ -111,6 +111,20 @@ export function resolveOverviewTeamWar(teamModelData, season = CURRENT_SEASON) {
   return readServerSwar(teamModelData?.swar, season);
 }
 
+export function getTeamSwarUnavailableReason(teamModelData) {
+  const teamWarStatus = String(teamModelData?.statuses?.teamWar || '').toLowerCase();
+  if (teamWarStatus === 'unparsed') {
+    return 'sWAR unavailable · FanGraphs returned no parseable current-season Team WAR, and an independent second team-WAR feed is not connected.';
+  }
+  if (teamWarStatus === 'upstream-unavailable') {
+    return 'sWAR unavailable · FanGraphs Team WAR is temporarily upstream-unavailable, and an independent second team-WAR feed is not connected.';
+  }
+  if (teamWarStatus === 'unavailable') {
+    return 'sWAR unavailable · no verified current-season Team WAR was returned by the connected provider.';
+  }
+  return 'sWAR unavailable · no verified current-season Team WAR provider record is available.';
+}
+
 function OverviewSourceBadge({ status, provider, title }) {
   const badge = <StatusBadge status={status} compact />;
   if (!provider) return badge;
@@ -1863,6 +1877,18 @@ function OverviewPage({ rosterDefaults = { battingPa:0, pitchingIp:0 }, defaultT
     return () => { alive = false; };
   }, [overviewView, teamBase?.abbr, savantRetryToken]);
   useEffect(() => {
+    let alive = true;
+    setTeamModelState('loading');
+    getTeamModelSources(teamBase?.abbr, CURRENT_SEASON).then(data => {
+      if (!alive) return;
+      setTeamModelData(data);
+      setTeamModelState(data?.found ? 'ready' : 'source-gap');
+    }).catch(() => {
+      if (alive) setTeamModelState('error');
+    });
+    return () => { alive = false; };
+  }, [teamBase?.abbr, fangraphsRetryToken]);
+  useEffect(() => {
     if (overviewView !== 'performance') return undefined;
     let alive = true;
     setTeamModelState('loading');
@@ -2067,7 +2093,7 @@ function OverviewPage({ rosterDefaults = { battingPa:0, pitchingIp:0 }, defaultT
   const teamWarValue = hasProviderTeamWar ? providerTeamWar.toFixed(1) : 'Unavailable';
   const teamWarHeadlineLabel = teamWarResolution.mode === 'blended' ? 'Blended sWAR' : 'sWAR';
   const teamWarHeadlineTitle = teamWarValue === 'Unavailable'
-    ? 'No verified Team WAR provider response is currently available.'
+    ? getTeamSwarUnavailableReason(teamModelData)
     : teamWarResolution.mode === 'blended'
       ? `Average of verified, season-matched team WAR values from ${teamWarResolution.sources.map(source => source.source).join(' + ')}.`
       : `Verified team WAR returned by ${teamWarResolution.sourceLabel}.`;
@@ -2075,7 +2101,7 @@ function OverviewPage({ rosterDefaults = { battingPa:0, pitchingIp:0 }, defaultT
     ? `Blended sWAR · average of ${teamWarResolution.sources.map(source => source.source).join(' + ')}`
     : teamWarResolution.mode === 'single-source'
       ? 'sWAR · FanGraphs only until a second verified same-season team source is connected'
-      : 'sWAR · unavailable until a verified provider returns a current team value';
+      : getTeamSwarUnavailableReason(teamModelData);
   const divisionWarData = useMemo(() => (Array.isArray(teamModelData?.divisionTeams) ? teamModelData.divisionTeams : [])
     .filter(row => row?.team && row?.totalWAR != null)
     .map(row => ({

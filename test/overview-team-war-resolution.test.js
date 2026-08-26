@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { resolveOverviewTeamWar } from "../client/src/pages/OverviewPage.jsx";
+import { getTeamSwarUnavailableReason, resolveOverviewTeamWar } from "../client/src/pages/OverviewPage.jsx";
 
 describe("Overview Team WAR source resolution", () => {
   it("keeps the current display single-source when no second team record exists", () => {
@@ -28,5 +28,11 @@ describe("Overview Team WAR source resolution", () => {
         2026
       )
     ).toMatchObject({ value: 42.4, mode: "single-source" });
+  });
+
+  it('names the precise provider condition when the backend has no current team-WAR input', () => {
+    expect(getTeamSwarUnavailableReason({ statuses: { teamWar: 'unparsed' } })).toMatch(/FanGraphs returned no parseable current-season Team WAR/i);
+    expect(getTeamSwarUnavailableReason({ statuses: { teamWar: 'upstream-unavailable' } })).toMatch(/temporarily upstream-unavailable/i);
+    expect(getTeamSwarUnavailableReason({ statuses: { teamWar: 'unavailable' } })).toMatch(/no verified current-season Team WAR/i);
   });
 });
