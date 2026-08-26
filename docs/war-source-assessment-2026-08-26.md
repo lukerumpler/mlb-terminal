@@ -15,6 +15,10 @@
 - FanGraphs WAR, Baseball-Reference WAR, and ESPN’s Baseball-Reference-provided WAR should not be combined in one comparison population without a visible source label.
 - Prospect `projWar` and fixed historical trade `netWAR` are distinct, non-live datasets. They need scope labels rather than substitution with current-season player WAR.
 
+## Blended-WAR activation boundary
+
+SKIP's shared resolver averages WAR only after it receives at least two finite, distinct-source records for the exact selected player or team season. It lists those source inputs and otherwise renders the sole verified source or **Unavailable**. This is a calculation rule, not a second live feed: the current Team Overview payload has no populated, independently verified Baseball-Reference Team WAR record, so its live display remains FanGraphs-only when available and otherwise remains unavailable. No ESPN mirror, alias, proxy, or estimated value is treated as a second source.
+
 ## Sources
 
 - https://www.espn.com/mlb/war/leaders

@@ -31,6 +31,7 @@ import PlayerNewsPanel from '../components/PlayerNewsPanel.jsx';
 import NaturalLanguageMlbQuery from '../components/NaturalLanguageMlbQuery.jsx';
 import { fmt, fmtIP, fmtDollar, clamp8 } from '../lib/formatting.js';
 import { percentile, percentileColor, percentileLabel } from '../lib/percentile.js';
+import { resolveBlendedWar } from '../lib/warSources.js';
 import PlayerPhoto from '../components/PlayerPhoto.jsx';
 import { PlayerMediaPanel } from '../features/player-profile/PlayerMediaPanel.jsx';
 import { BoxscoreSplitPanel, ReconciliationPanel } from '../features/player-profile/PlayerBoxscorePanels.jsx';
@@ -2070,9 +2071,29 @@ function PlayerProfile({ player, derived, boxscoreStatus = 'unavailable', isFavo
   const statcastPopulation = player.savant?.est_woba != null
     ? (player.statcastPopulation || []).map(row => row?.est_woba)
     : (player.statcastPopulation || []).map(row => row?.avg_hit_speed);
-  const advancedWar = player.advancedMetrics?.war ?? player.war ?? s.war ?? player.fangraphs?.war;
+  const playerWarSeason = Number(player.advancedMetrics?.season ?? player.fangraphs?.season ?? SEASON);
+  const advancedWarResolution = resolveBlendedWar({
+    season: playerWarSeason,
+    candidates: [
+      {
+        sourceId: 'baseball-reference',
+        source: 'Baseball-Reference',
+        value: player.advancedMetrics?.source?.includes?.('Baseball-Reference') ? player.advancedMetrics?.war : null,
+        season: player.advancedMetrics?.season,
+      },
+      {
+        sourceId: 'fangraphs',
+        source: 'FanGraphs',
+        value: player.fangraphs?.source?.includes?.('FanGraphs') ? player.fangraphs?.war : null,
+        season: player.fangraphs?.season,
+      },
+    ],
+  });
+  const advancedWar = advancedWarResolution.value ?? player.advancedMetrics?.war ?? player.war ?? s.war ?? player.fangraphs?.war;
   const advancedWrcPlus = player.advancedMetrics?.wrcPlus ?? s.wrcPlus ?? s.wrc_plus ?? player.wrcPlus;
-  const advancedWarSource = player.advancedMetrics?.provenance?.war || player.advancedMetrics?.source || 'MLB Stats API seasonAdvanced';
+  const advancedWarSource = advancedWarResolution.mode === 'unavailable'
+    ? (player.advancedMetrics?.provenance?.war || player.advancedMetrics?.source || 'MLB Stats API seasonAdvanced')
+    : advancedWarResolution.sourceLabel;
   const advancedWrcPlusSource = player.advancedMetrics?.provenance?.wrcPlus || player.advancedMetrics?.source || 'MLB Stats API seasonAdvanced';
   const summaryMetric = (metric, value, config) => ({
     label: metric,
@@ -2083,7 +2104,7 @@ function PlayerProfile({ player, derived, boxscoreStatus = 'unavailable', isFavo
   const performanceSummary = [
     summaryMetric('WAR', Number.isFinite(Number(advancedWar)) ? Number(advancedWar).toFixed(1) : null, {
       detail:'Player value', definition:'Wins Above Replacement estimates player value relative to a replacement-level player.', source:advancedWarSource,
-      coverage:Number.isFinite(Number(advancedWar)) ? (advancedWarSource.includes('Baseball-Reference') ? 'Fallback WAR supplied by the verified Baseball-Reference player summary.' : 'Explicit WAR field returned by the verified provider.') : 'The verified MLB seasonAdvanced response did not return an explicit WAR field for this player; the verified fallback provider also has no explicit WAR field.',
+      coverage:Number.isFinite(Number(advancedWar)) ? (advancedWarResolution.mode === 'blended' ? `Average of ${advancedWarResolution.sources.length} independently sourced, season-matched WAR values: ${advancedWarResolution.sources.map(source => source.source).join(' + ')}.` : advancedWarSource.includes('Baseball-Reference') ? 'Single-source WAR supplied by the verified Baseball-Reference player summary.' : 'Explicit single-source WAR field returned by the verified provider.') : 'The verified MLB seasonAdvanced response did not return an explicit WAR field for this player; the verified fallback provider also has no explicit WAR field.',
       trend:'No verified comparison series', tone:C.purple,
     }),
     summaryMetric('OPS', s.ops != null ? fmt(s.ops) : null, {

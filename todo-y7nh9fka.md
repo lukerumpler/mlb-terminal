@@ -46,3 +46,26 @@
 - [x] Reconcile the playoff-odds source-contract assertion with the verified-only Team WAR explanatory copy.
 
 - [x] Save and publish the validated WAR source-integrity update as a live checkpoint.
+
+- [x] Audit current player and team WAR source records for compatible same-season dual-source coverage.
+- [x] Define the blended-WAR identity matching, calculation, provenance, single-source fallback, and unavailable-state contract.
+- [x] Implement blended WAR displays only where two verified source values are available for the same player or team season.
+- [x] Add regression coverage for dual-source averages, zero values, single-source fallback, source disagreement, and unavailable states.
+- [x] Run type checks, linting, supported full tests, production build, desktop/mobile verification, and publish a live checkpoint.
+
+- [x] Correct the Player Profile blended-WAR season fallback so it uses the existing imported season constant and cannot break profile rendering.
+
+- [x] Scope current blended-WAR support to the shared resolution contract until an actual second same-season team source is integrated.
+- [x] Add regression coverage proving Team Overview remains single-source or unavailable without a populated second verified Team WAR record.
+- [x] Save and publish the validated blended-WAR contract update as a live checkpoint.
+
+- [x] Add explicit user-facing Team WAR scope copy stating that the current live display is single-source FanGraphs or unavailable until a second verified same-season feed is connected.
+- [x] Add runtime coverage proving Team Overview stays single-source without a second record and blends only two distinct same-season provider records.
+- [ ] Save and publish the fully scoped and runtime-validated blended-WAR update as a live checkpoint.
+
+- [x] Align the WAR source-contract test with the extracted runtime Team Overview resolver.
+
+- [x] Replace the external production health probe with a protocol-independent configured-origin test and deterministic cache-health CORS handler coverage.
+- [x] Add a non-skipped automated assertion for the cache-health endpoint's Access-Control-Allow-Origin and Vary behavior in a reproducible test environment.
+
+- [x] Reconcile the Roster insights interaction selector with the current app navigation after the final full-suite regression.

@@ -11,7 +11,12 @@ const intelligence = readFileSync(resolve(process.cwd(), "client/src/pages/Other
 describe("WAR source-integrity contracts", () => {
   it("uses only a verified Team WAR response or explicit unavailability", () => {
     expect(overview).toContain("const teamWarValue = hasProviderTeamWar ? providerTeamWar.toFixed(1) : 'Unavailable';");
-    expect(overview).toContain("const teamWarHeadlineLabel = 'Team WAR';");
+    expect(overview).toContain("export function resolveOverviewTeamWar(teamModelData, season = CURRENT_SEASON)");
+    expect(overview).toContain("const teamWarResolution = resolveOverviewTeamWar(teamModelData, CURRENT_SEASON);");
+    expect(overview).toContain("teamWarResolution.mode === 'blended' ? 'Blended Team WAR' : 'Team WAR'");
+    expect(overview).toContain("Average of verified, season-matched Team WAR values");
+    expect(overview).toContain("value: teamModelData?.teamWar, season: teamModelData?.season ?? season");
+    expect(overview).toContain("value: teamModelData?.baseballReference?.teamWar, season: teamModelData?.baseballReference?.season");
     expect(overview).not.toContain("WAR Proxy");
     expect(overview).not.toContain("team-war-proxy-verification");
   });
