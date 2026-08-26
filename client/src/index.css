@@ -1639,3 +1639,21 @@ body[data-scouting-mode="true"] .skip-ticker-game {
   fill: var(--text) !important;
   font-weight: 800 !important;
 }
+
+
+/* About workspace responsive rules: keep the page inside the same compact
+   terminal rhythm while preventing two-column data panels from becoming
+   unreadable on the icon-rail mobile layout. */
+.skip-about-page { min-width: 0; }
+.skip-about-grid,
+.skip-about-form-grid { min-width: 0; }
+.skip-about-headshot { min-width: 0; }
+
+@media (max-width: 720px) {
+  .skip-about-grid,
+  .skip-about-form-grid { grid-template-columns: minmax(0, 1fr) !important; }
+  .skip-about-stat-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+  .skip-about-stat-grid > div:nth-child(2) { border-right: none !important; }
+  .skip-about-form-fields { grid-template-columns: minmax(0, 1fr) !important; }
+  .skip-about-page-header { align-items: flex-start !important; }
+}

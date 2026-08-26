@@ -15,3 +15,14 @@
 - [x] Replace About-page wouter links with full-page anchors for reliable active-runtime navigation.
 - [x] Add active-runtime route coverage for the dashboard About anchor and public About render.
 - [x] Render the active app at `/` in Vitest and verify the live dashboard exposes the About anchor.
+- [x] Add a lightweight contact form UI that opens a pre-addressed email to lukerumpler@gmail.com.
+- [x] Add a styled professional headshot placeholder with clear replacement guidance in the About page layout.
+- [x] Add and run focused tests for the contact form and headshot placeholder.
+- [x] Verify the updated About page on desktop and mobile, then save a new checkpoint.
+- [x] Rebuild the About page to use the exact active SKIP terminal shell and visual format instead of a standalone editorial layout.
+- [x] Preserve the email contact form UI, headshot placeholder, approved founder content, and public links inside the terminal-style page.
+- [x] Add or update tests for the terminal-style About route and contact form behavior.
+- [x] Verify About consistency against the dashboard at desktop and mobile widths, then save a revision checkpoint.
+- [x] Test contact-form submission and verify the generated mailto draft contains the correct recipient, subject, and message fields.
+- [x] Add a runtime test that fills and submits the contact form, then asserts navigation to the expected mailto draft URL.
+- [ ] Save a successful checkpoint after the terminal-style About revision and record its version URI.

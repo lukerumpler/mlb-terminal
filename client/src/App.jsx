@@ -16,7 +16,7 @@ import RecentHistoryDropdown from './components/RecentHistoryDropdown.jsx';
 import CommandPalette from './components/CommandPalette.jsx';
 import { readRecentHistory, recordRecentView } from './lib/recentHistory.js';
 import { motion, AnimatePresence } from 'framer-motion';
-import About from './pages/About.tsx';
+import About from './pages/About.jsx';
 
 // Lazy-loaded so each tab (and heavy deps like recharts, only used by a few
 // pages) ships as its own chunk and loads on demand instead of bloating the
@@ -284,6 +284,7 @@ function AlertsWorkspacePanel({ alerts, cacheHealth, cacheHealthStatus }) {
 }
 
 function DashboardApp() {
+  const isAboutPage = typeof window !== 'undefined' && window.location.pathname === '/about';
   const previewKey = typeof window !== 'undefined'
     ? new URLSearchParams(window.location.search).get('preview')
     : null;
@@ -431,7 +432,7 @@ function DashboardApp() {
   const alertCount = useMemo(() => countActionableAlerts(liveAlerts), [liveAlerts]);
   const activeWorkspace = useMemo(() => WORKSPACE_GROUPS.find(workspace => workspace.tabs.some(item => item.key === tab)) || null, [tab]);
   const activePrimaryKey = activeWorkspace?.key || tab;
-  const activeTitle = activeWorkspace?.label || TABS.find(item => item.key === tab)?.label || 'SKIP';
+  const activeTitle = isAboutPage ? 'About the builder' : activeWorkspace?.label || TABS.find(item => item.key === tab)?.label || 'SKIP';
   const navigateMobileWorkspace = useCallback((direction) => {
     if (!compactMobile || isolatedPreview) return;
     const currentIndex = MOBILE_SWIPE_TABS.indexOf(tab);
@@ -785,7 +786,7 @@ function DashboardApp() {
           onTouchEnd={handleMobileTouchEnd}
           style={{ flex:1, overflowY:'auto', padding:'16px 18px 24px', display:'flex', flexDirection:'column', gap:0, minHeight:0, touchAction: compactMobile ? 'pan-y' : 'auto' }}
         >
-          {!isolatedPreview && activeWorkspace && (
+          {!isolatedPreview && !isAboutPage && activeWorkspace && (
             <nav className="skip-workspace-subtabs" aria-label={`${activeWorkspace.label} workspace sections`} role="tablist">
               <div className="skip-workspace-subtabs-copy">
                 <span>{activeWorkspace.label} workspace</span>
@@ -813,6 +814,7 @@ function DashboardApp() {
                 >
                   {isolatedPreview && <PlayerProfilePreviewsPage />}
                   {!isolatedPreview && <>
+                  {isAboutPage ? <About /> : <>
                   {tab === 'overview'     && <OverviewPage rosterDefaults={rosterDefaults} defaultTeamKey={defaultTeamKey} />}
                   {tab === 'players'      && <PlayersPage initialPlayer={pendingPlayerProfile} onInitialPlayerConsumed={consumePendingPlayerProfile} />}
                   {tab === 'prospects'    && <ProspectsPage />}
@@ -825,6 +827,7 @@ function DashboardApp() {
                   {tab === 'feed'         && <FeedPage />}
                   {tab === 'follows'      && <FollowListPage />}
                   {tab === 'settings'     && <SettingsPage theme={theme} toggleTheme={toggleTheme} scoutingMode={scoutingMode} toggleScoutingMode={() => setScoutingMode(s => !s)} lowDataMode={lowDataMode} toggleLowDataMode={toggleLowDataMode} defaultTeamKey={defaultTeamKey} updateDefaultTeamKey={updateDefaultTeamKey} rosterDefaults={rosterDefaults} updateRosterDefaults={updateRosterDefaults} feedFreshnessSettings={feedFreshnessSettings} feedFreshnessSuccesses={feedFreshnessSuccesses} updateFeedFreshnessSettings={updateFeedFreshnessSettings} cacheHealth={cacheHealth} cacheHealthStatus={cacheHealthStatus} cacheHealthUpdatedAt={cacheHealthUpdatedAt} refreshCacheHealth={refreshCacheHealth} />}
+                  </>}
                   {tab === 'alerts'       && <AlertsWorkspacePanel alerts={liveAlerts} cacheHealth={cacheHealth} cacheHealthStatus={cacheHealthStatus} />}
                   </>}
                 </motion.div>
@@ -1050,6 +1053,5 @@ function DashboardApp() {
 
 
 export default function App() {
-  const isAboutPage = typeof window !== 'undefined' && window.location.pathname === '/about';
-  return isAboutPage ? <About /> : <DashboardApp />;
+  return <DashboardApp />;
 }

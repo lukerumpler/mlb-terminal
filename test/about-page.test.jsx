@@ -3,8 +3,8 @@ import { resolve } from "node:path";
 import React from "react";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
-import { afterEach, describe, expect, it } from "vitest";
-import About from "../client/src/pages/About.tsx";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import About, { buildContactMailto, submitContactDraft } from "../client/src/pages/About.jsx";
 import App from "../client/src/App.jsx";
 
 const projectRoot = process.cwd();
@@ -21,7 +21,8 @@ describe("About page", () => {
   it("is wired into the active runtime and discoverable from the dashboard shell", async () => {
     expect(appSource).toContain("window.location.pathname === '/about'");
     expect(appSource).toContain('href="/about"');
-    expect(appSource).toContain("return isAboutPage ? <About /> : <DashboardApp />;");
+    expect(appSource).toContain("const isAboutPage = typeof window !== 'undefined' && window.location.pathname === '/about';");
+    expect(appSource).toContain("{isAboutPage ? <About /> : <>");
 
     window.history.replaceState({}, "", "/about");
     const container = document.createElement("div");
@@ -30,7 +31,7 @@ describe("About page", () => {
       root = createRoot(container);
       root.render(<App />);
     });
-    expect(container.textContent).toContain("Built from the intersection");
+    expect(container.textContent).toContain("About the builder");
   });
 
   it("renders the live dashboard About entry at the home path", async () => {
@@ -58,7 +59,74 @@ describe("About page", () => {
     expect(container.textContent).toContain("Arizona Fall League");
     expect(container.textContent).toContain("Arizona Diamondbacks");
     expect(container.textContent).toContain("Microsoft + Carvana");
-    expect(container.textContent).toContain("in-development platform");
+    expect(container.textContent).toContain("platform is in development");
+  });
+
+  it("renders the headshot placeholder and lightweight email form", async () => {
+    const container = document.createElement("div");
+    document.body.appendChild(container);
+    await act(async () => {
+      root = createRoot(container);
+      root.render(<About />);
+    });
+
+    expect(container.querySelector('[aria-label="Professional headshot placeholder for Lucas Rumpler"]')).not.toBeNull();
+    expect(container.querySelector('form')).not.toBeNull();
+    expect(container.querySelector('textarea[required]')).not.toBeNull();
+    expect(container.querySelector('a[href="mailto:lukerumpler@gmail.com"]')).not.toBeNull();
+    expect(container.textContent).toContain("Open email draft");
+  });
+
+  it("builds a pre-addressed email draft from contact details", () => {
+    const draft = buildContactMailto({ name: "Alex Scout", email: "alex@example.com", message: "Let’s discuss SKIP." });
+    expect(draft).toContain("mailto:lukerumpler@gmail.com");
+    expect(draft).toContain(encodeURIComponent("SKIP inquiry from Alex Scout"));
+    expect(draft).toContain(encodeURIComponent("Name: Alex Scout"));
+    expect(draft).toContain(encodeURIComponent("Email: alex@example.com"));
+    expect(draft).toContain(encodeURIComponent("Let’s discuss SKIP."));
+  });
+
+  it("submits populated contact details to the exact mailto draft", () => {
+    const navigate = vi.fn();
+    const preventDefault = vi.fn();
+    const draft = submitContactDraft({
+      name: "Alex Scout",
+      email: "alex@example.com",
+      message: "Let’s discuss SKIP.",
+      event: { preventDefault },
+      navigate,
+    });
+    expect(preventDefault).toHaveBeenCalled();
+    expect(navigate).toHaveBeenCalledWith(draft);
+    expect(draft).toContain("mailto:lukerumpler@gmail.com");
+    expect(draft).toContain(encodeURIComponent("SKIP inquiry from Alex Scout"));
+    expect(draft).toContain(encodeURIComponent("Name: Alex Scout"));
+    expect(draft).toContain(encodeURIComponent("Email: alex@example.com"));
+    expect(draft).toContain(encodeURIComponent("Let’s discuss SKIP."));
+  });
+
+  it("submits the rendered contact form to the expected mailto draft", async () => {
+    const assign = vi.fn();
+    vi.stubGlobal("location", { assign });
+    const container = document.createElement("div");
+    document.body.appendChild(container);
+    await act(async () => {
+      root = createRoot(container);
+      root.render(<About />);
+    });
+
+    const form = container.querySelector("form");
+    const messageField = container.querySelector("textarea[required]");
+    expect(form).not.toBeNull();
+    expect(messageField).not.toBeNull();
+    await act(async () => {
+      messageField.value = "Let’s discuss SKIP.";
+      messageField.dispatchEvent(new Event("input", { bubbles: true }));
+      form.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
+    });
+    expect(assign).toHaveBeenCalledWith(expect.stringContaining("mailto:lukerumpler@gmail.com"));
+    expect(assign.mock.calls[0][0]).toContain(encodeURIComponent("I would like to connect about SKIP."));
+    vi.unstubAllGlobals();
   });
 
   it("renders the approved public contact destinations", async () => {
