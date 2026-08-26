@@ -21,6 +21,7 @@ import { FeedFreshnessPanel } from '../components/FeedFreshnessPanel.jsx';
 import DataSourceStatusCenter from '../components/DataSourceStatusCenter.jsx';
 import CacheHealthDashboard from '../components/CacheHealthDashboard.jsx';
 import NaturalLanguageMlbQuery from '../components/NaturalLanguageMlbQuery.jsx';
+import ReleaseLedgerPanel from '../components/ReleaseLedgerPanel.jsx';
 
 // FIX: Global tooltip config — z-index 9999 prevents clip behind sibling panels
 const TT = {
@@ -1120,7 +1121,7 @@ function LeaguePage() {
       )}
 
       <div className="skip-comparison-view-transition">
-      <NaturalLanguageMlbQuery accent={C.teal} title="Ask the comparison engine" context={{ view:'cross-team comparison', metric:comparisonMetricConfig.label, division:comparisonDivision, search:comparisonSearch || 'all teams', visibleTeams:comparisonRows.slice(0, 30).map(row => ({ name:row.name, division:row.division, value:row.value, wins:row.wins, losses:row.losses })) }} />
+      <NaturalLanguageMlbQuery accent={C.teal} title="Ask the comparison engine" context={{ view:'cross-team comparison', sourceType:'mlb_stats_api', sourceDetail:'Current season team comparison rows', metric:comparisonMetricConfig.label, division:comparisonDivision, search:comparisonSearch || 'all teams', visibleTeams:comparisonRows.slice(0, 30).map(row => ({ name:row.name, division:row.division, value:row.value, wins:row.wins, losses:row.losses })) }} />
       <Panel title="Cross-Team Comparison" accent={C.teal} badge={comparisonRows.length ? `${comparisonRows.length} verified teams` : 'Unavailable'}>
         <div style={{padding:'8px 14px 4px',...sans({fontSize:10,color:C.text3,lineHeight:1.4})}}>Compare current-season team performance side-by-side using the same metric, division, and search filters. Missing provider values remain excluded.</div>
         <div style={{display:'flex',alignItems:'center',gap:7,flexWrap:'wrap',padding:'8px 14px'}}>
@@ -1871,6 +1872,7 @@ function SettingsPage({ theme, toggleTheme, scoutingMode = false, toggleScouting
         <FeedFreshnessPanel settings={feedFreshnessSettings} successes={feedFreshnessSuccesses} updateSettings={updateFeedFreshnessSettings} />
       </>}
       <CacheHealthDashboard health={cacheHealth} status={cacheHealthStatus} updatedAt={cacheHealthUpdatedAt} onRefresh={refreshCacheHealth} />
+      <ReleaseLedgerPanel />
       <Panel title="Roster Insight Defaults" accent={C.teal}>
         <div style={{padding:'10px 14px 4px',...sans({fontSize:11,color:C.text3,lineHeight:1.45})}}>Set the minimum sample size used by default when roster insights open. Higher thresholds reduce small-sample outliers.</div>
         <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:0,marginTop:6}}>

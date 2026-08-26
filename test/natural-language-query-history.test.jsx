@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { normalizeQueryHistory, upsertQueryHistory, HISTORY_LIMIT } from '../client/src/components/NaturalLanguageMlbQuery.jsx';
+import { normalizeAnswerChips, normalizeQueryHistory, upsertQueryHistory, HISTORY_LIMIT } from '../client/src/components/NaturalLanguageMlbQuery.jsx';
 
 describe('AI query history', () => {
   it('deduplicates case-insensitively and keeps the newest question first', () => {
@@ -12,5 +12,9 @@ describe('AI query history', () => {
     expect(normalizeQueryHistory(history)).toHaveLength(HISTORY_LIMIT);
     expect(upsertQueryHistory(history, '   ')).toHaveLength(HISTORY_LIMIT);
     expect(normalizeQueryHistory([{ query:'' }, null, { query:'valid' }])).toEqual([{ query:'valid' }]);
+  });
+
+  it('deduplicates and bounds answer provenance chips without rendering empty labels', () => {
+    expect(normalizeAnswerChips(['MLB Stats API', '', 'MLB Stats API', null, 'Current profile'], 2)).toEqual(['MLB Stats API', 'Current profile']);
   });
 });

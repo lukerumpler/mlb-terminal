@@ -24,6 +24,8 @@ type AiQueryResult = {
   intent: "player_stat" | "team_comparison" | "unavailable";
   metric: string;
   confidence: "verified" | "unavailable";
+  sourceChips: string[];
+  contextChips: string[];
   error?: string;
 };
 const aiQueryCache = new Map<string, { data: AiQueryResult; expiresAt: number }>();
@@ -39,6 +41,42 @@ function stableContextStringify(value: unknown): string {
   if (Array.isArray(value)) return `[${value.map(stableContextStringify).join(",")}]`;
   const record = value as Record<string, unknown>;
   return `{${Object.keys(record).sort().map(key => `${JSON.stringify(key)}:${stableContextStringify(record[key])}`).join(",")}}`;
+}
+
+function shortContextText(value: unknown, limit = 64): string | null {
+  if (typeof value !== "string" && typeof value !== "number") return null;
+  const text = String(value).trim();
+  return text ? text.slice(0, limit) : null;
+}
+
+function buildAiQueryTransparency(context: Record<string, unknown>) {
+  const sourceLabels: Record<string, string> = {
+    mlb_stats_api: "MLB Stats API",
+    baseball_savant: "Baseball Savant",
+    internal_snapshot: "SKIP reference snapshot",
+  };
+  const sourceType = shortContextText(context.sourceType, 32);
+  const sourceDetail = shortContextText(context.sourceDetail, 64);
+  const sourceChips = [
+    sourceType && sourceLabels[sourceType] ? sourceLabels[sourceType] : "Visible workspace context",
+    sourceDetail,
+  ].filter((value): value is string => Boolean(value)).slice(0, 2);
+  const contextChips = [
+    shortContextText(context.view) && `View: ${shortContextText(context.view)}`,
+    shortContextText(context.player) && `Player: ${shortContextText(context.player)}`,
+    shortContextText(context.team) && `Team: ${shortContextText(context.team)}`,
+  ].filter((value): value is string => Boolean(value));
+  const stats = context.stats && typeof context.stats === "object" && !Array.isArray(context.stats)
+    ? context.stats as Record<string, unknown>
+    : null;
+  const metricKeys = stats
+    ? Object.entries(stats).filter(([, value]) => value != null && String(value).trim() !== "").map(([key]) => key.toUpperCase()).slice(0, 4)
+    : [];
+  if (metricKeys.length) contextChips.push(`Visible metrics: ${metricKeys.join(" · ")}`);
+  if (Array.isArray(context.visibleTeams)) contextChips.push(`Comparison rows: ${context.visibleTeams.length}`);
+  const selectedMetric = shortContextText(context.metric);
+  if (selectedMetric) contextChips.push(`Selected metric: ${selectedMetric}`);
+  return { sourceChips, contextChips: contextChips.slice(0, 4) };
 }
 
 function buildRosterInsightsFallback(input: {
@@ -278,11 +316,13 @@ export const appRouter = router({
       .input(z.object({ query: z.string().trim().min(2).max(240), context: z.record(z.string(), z.unknown()).default({}) }))
       .mutation(async ({ input }) => {
         const serializedContext = stableContextStringify(input.context);
+        const transparency = buildAiQueryTransparency(input.context);
         const unavailable = (error?: unknown): AiQueryResult => ({
           answer: "The AI query service is unavailable. Use the visible filters and tables to inspect verified MLB data.",
           intent: "unavailable",
           metric: "",
           confidence: "unavailable",
+          ...transparency,
           ...(error ? { error: error instanceof Error ? error.message : String(error) } : {}),
         });
         if (serializedContext.length > AI_QUERY_MAX_CONTEXT_CHARS) return unavailable();
@@ -323,7 +363,7 @@ export const appRouter = router({
             });
             const content = response.choices[0]?.message?.content;
             if (typeof content !== "string") throw new Error("MLB query response was empty");
-            return JSON.parse(content) as AiQueryResult;
+            return { ...(JSON.parse(content) as Omit<AiQueryResult, "sourceChips" | "contextChips">), ...transparency };
           } catch (error) {
             return unavailable(error);
           }

@@ -11419,3 +11419,8 @@
 - [x] Evaluate and integrate the strongest compatible branch improvements without overwriting verified functionality or data-provenance safeguards.
 - [x] Add a bounded, source-safe cache and in-flight request reuse to the synchronized AI query integration.
 - [x] Optimize the combined release, run the full validation gate, and publish the branch-integration checkpoint.
+
+- [x] Audit the synchronized release metadata, current repository history, and AI answer payload boundaries.
+- [x] Build a source-backed branch-release dashboard that explains integration history without inventing branch records.
+- [x] Add per-answer AI context and source chips that accurately reflect the visible metric context used for an answer.
+- [x] Validate the release dashboard and AI transparency interactions, publish the release, and deliver a ZIP of the current codebase.
