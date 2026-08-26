@@ -73,6 +73,6 @@
 - [x] Add a compact accessible sWAR source-detail drawer to the supported WAR displays.
 - [x] Show every verified blend input, source label, exact same-season calculation, and truthful single-source or unavailable explanation.
 - [x] Add a mobile-width Team Overview interaction test proving the visible sWAR trigger opens the drawer and retains the calculation, verified inputs, and close control.
-- [ ] Re-run the supported suite and save the final validated sWAR drawer checkpoint after true responsive trigger coverage is added.
+- [x] Re-run the supported suite and save the final validated sWAR drawer checkpoint after true responsive trigger coverage is added.
 
 - [x] Update the Team Overview retry interaction assertion to use the new sWAR metric label.
