@@ -98,7 +98,7 @@
 
 - [x] Trace and explain the current Team Overview sWAR unavailable state from provider response through the backend contract.
 - [x] Research and integrate a compliant independent, verified same-season team-WAR source if one is technically and policy-accessible.
-- [ ] Add source-pairing, unavailable-state, and live-blend regression coverage; validate and publish the Team Overview sWAR update or document the external blocker.
+- [x] Add source-pairing, unavailable-state, and live-blend regression coverage; validate and publish the Team Overview sWAR update or document the external blocker.
 
 - [x] Prevent null legacy Team WAR cache values from being coerced to a backend single-source sWAR zero.
 
