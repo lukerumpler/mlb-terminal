@@ -31,6 +31,7 @@ import RequestDiagnosticsPanel from '../components/RequestDiagnosticsPanel.jsx';
 import TeamNewsPanel from '../components/TeamNewsPanel.jsx';
 import DefensiveOaaFieldMap from '../components/DefensiveOaaFieldMap.jsx';
 import BallparkWeatherPanel from '../components/BallparkWeatherPanel.jsx';
+import SWarDetailDrawer from '../components/SWarDetailDrawer.jsx';
 
 // Deferred-loading split (2026-08-12): these six charts are the only things
 // on this page that need recharts (~85KB gzip, the largest chunk in the
@@ -1326,6 +1327,7 @@ function OverviewPage({ rosterDefaults = { battingPa:0, pitchingIp:0 }, defaultT
   const [teamFieldingUpdatedAt, setTeamFieldingUpdatedAt] = useState(() => readTeamPlayersCache(TEAMS[initialTeamKey]?.id, CURRENT_SEASON)?.updatedAt || null);
   const [teamFieldingTeamId, setTeamFieldingTeamId] = useState(() => readTeamPlayersCache(TEAMS[initialTeamKey]?.id, CURRENT_SEASON)?.data?.fielding?.length ? TEAMS[initialTeamKey]?.id : null);
   const [futureValueModalOpen, setFutureValueModalOpen] = useState(false);
+  const [sWarDrawerOpen, setSWarDrawerOpen] = useState(false);
   const [pendingAffiliate, setPendingAffiliate] = useState(null);
   const overviewRef = useRef(null);
   const [pdfExportState, setPdfExportState] = useState('idle');
@@ -2069,17 +2071,17 @@ function OverviewPage({ rosterDefaults = { battingPa:0, pitchingIp:0 }, defaultT
   const providerTeamWar = finiteMetric(teamWarResolution.value);
   const hasProviderTeamWar = providerTeamWar != null;
   const teamWarValue = hasProviderTeamWar ? providerTeamWar.toFixed(1) : 'Unavailable';
-  const teamWarHeadlineLabel = teamWarResolution.mode === 'blended' ? 'Blended Team WAR' : 'Team WAR';
+  const teamWarHeadlineLabel = teamWarResolution.mode === 'blended' ? 'Blended sWAR' : 'sWAR';
   const teamWarHeadlineTitle = teamWarValue === 'Unavailable'
     ? 'No verified Team WAR provider response is currently available.'
     : teamWarResolution.mode === 'blended'
-      ? `Average of verified, season-matched Team WAR values from ${teamWarResolution.sources.map(source => source.source).join(' + ')}.`
-      : `Verified Team WAR returned by ${teamWarResolution.sourceLabel}.`;
+      ? `Average of verified, season-matched team WAR values from ${teamWarResolution.sources.map(source => source.source).join(' + ')}.`
+      : `Verified team WAR returned by ${teamWarResolution.sourceLabel}.`;
   const teamWarScopeLabel = teamWarResolution.mode === 'blended'
-    ? `Blended Team WAR · average of ${teamWarResolution.sources.map(source => source.source).join(' + ')}`
+    ? `Blended sWAR · average of ${teamWarResolution.sources.map(source => source.source).join(' + ')}`
     : teamWarResolution.mode === 'single-source'
-      ? 'Team WAR · FanGraphs only until a second verified same-season team source is connected'
-      : 'Team WAR · unavailable until a verified provider returns a current team value';
+      ? 'sWAR · FanGraphs only until a second verified same-season team source is connected'
+      : 'sWAR · unavailable until a verified provider returns a current team value';
   const divisionWarData = useMemo(() => (Array.isArray(teamModelData?.divisionTeams) ? teamModelData.divisionTeams : [])
     .filter(row => row?.team && row?.totalWAR != null)
     .map(row => ({
@@ -2671,7 +2673,7 @@ function OverviewPage({ rosterDefaults = { battingPa:0, pitchingIp:0 }, defaultT
           {[['W–L',team.w == null || team.l == null ? '—' : `${team.w}–${team.l}`],['Win%',fmtWinPct(team.pct)],['RS',formatTeamMetric(team.rs)],['RA',formatTeamMetric(team.ra)],['Run Diff',rd == null ? '—' : `${rd>0?'+':''}${rd}`],['Playoff Odds',playoffOddsValue], [teamWarHeadlineLabel,teamWarValue,teamWarHeadlineTitle]].map(([l,v,title],i)=>(
             <div key={i} title={title || (v === 'Unavailable' ? `${l} unavailable: no verified provider response is currently available` : undefined)} style={{textAlign:'center',minWidth:0}}>
               <div className="overview-team-metric-value" style={px({fontSize:20,fontWeight:800,lineHeight:1,color:i===4?(rd==null?C.text3:rd>0?C.teal:C.rust):(i===5||i===6)?(v === 'Unavailable' ? C.text4 : C.teal):C.text})}><MetricValue value={v} loading={liveTeamDataMode === 'loading' && !headlineUsesCalculatedStandings} width={i === 0 ? 54 : 38} /></div>
-              <div style={sans({fontSize:10,color:C.text3,textTransform:'uppercase',letterSpacing:'.06em',marginTop:3})}>{l}</div>
+              {i === 6 ? <button type="button" data-testid="open-team-swar-detail" onClick={() => setSWarDrawerOpen(true)} aria-haspopup="dialog" aria-label="Open sWAR source detail" style={{display:'inline-flex',alignItems:'center',gap:4,marginTop:3,padding:0,border:0,background:'transparent',color:C.purple,cursor:'pointer',...sans({fontSize:10,fontWeight:800,textTransform:'uppercase',letterSpacing:'.06em'})}}>{l} <span aria-hidden="true">ⓘ</span></button> : <div style={sans({fontSize:10,color:C.text3,textTransform:'uppercase',letterSpacing:'.06em',marginTop:3})}>{l}</div>}
             </div>
           ))}
         </div>
@@ -2680,6 +2682,7 @@ function OverviewPage({ rosterDefaults = { battingPa:0, pitchingIp:0 }, defaultT
       </div>
 
       <div role="status" data-testid="team-war-source-scope" style={{margin:'-4px 0 8px',...sans({fontSize:9,color:teamWarResolution.mode === 'unavailable' ? C.text3 : C.purple,lineHeight:1.4})}}>{teamWarScopeLabel}</div>
+      <SWarDetailDrawer open={sWarDrawerOpen} onClose={() => setSWarDrawerOpen(false)} resolution={teamWarResolution} entityLabel={`${team.name} team`} season={CURRENT_SEASON} />
       <nav className="skip-overview-view-rail" aria-label="Team Overview views">
         <div className="skip-overview-view-copy">
           <span>Workspace view</span>

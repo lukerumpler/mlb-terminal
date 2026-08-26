@@ -435,10 +435,10 @@ describe("Team Overview model source and retry interaction", () => {
       /Playoff odds:\s*Provider unavailable/
     );
     expect(document.body.textContent).toMatch(/Playoff Odds/);
-    expect(document.body.textContent).toMatch(/Team WAR/);
+    expect(document.body.textContent).toMatch(/sWAR/);
     expect(document.body.textContent).toContain("Unavailable");
     expect(document.body.textContent).toMatch(
-      /Team WAR:\s*Provider unavailable/
+      /sWAR:\s*Provider unavailable/
     );
     expect(document.body.textContent).toMatch(
       /Model source:\s*FanGraphs\s*·\s*retrieved\s+\d{1,2}:\d{2}/
@@ -463,7 +463,7 @@ describe("Team Overview model source and retry interaction", () => {
       /Playoff odds:\s*Provider unavailable/
     );
     expect(document.body.textContent).toMatch(
-      /Team WAR:\s*Provider unavailable/
+      /sWAR:\s*Provider unavailable/
     );
     expect(document.body.textContent).toMatch(
       /Model source:\s*FanGraphs\s*·\s*retrieved\s+\d{1,2}:\d{2}/

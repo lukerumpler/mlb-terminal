@@ -41,6 +41,7 @@ import { downloadTeamFinancialCsv } from '../lib/csvExports.js';
 import { PLAYER_NOTE_CATEGORIES, playerNotesStorageKey, readPlayerNotes, sortPlayerNotes, normalizeImportedNotes, renameNoteTag, removeNoteTag, buildNotesExportPayload, applyImportedNotes } from './playerNotes.js';
 import { buildHandednessComparison } from '../features/player-profile/handedness.js';
 import { buildRecentGameSeries, buildRecentPerformanceSeries, summarizeRecentPerformance } from '../features/player-profile/boxscore.js';
+import SWarDetailDrawer from '../components/SWarDetailDrawer.jsx';
 
 export {
   buildPlayerHighlightSearches, buildPlayerVideoLinks, loadPlayerPlaylists,
@@ -1985,6 +1986,7 @@ function PlayerProfile({ player, derived, boxscoreStatus = 'unavailable', isFavo
   const [activeTab, setActiveTab] = useState('overview');
   const [expandedChart, setExpandedChart] = useState(null);
   const [expandedSummary, setExpandedSummary] = useState(null);
+  const [sWarDrawerOpen, setSWarDrawerOpen] = useState(false);
   const [pdfExportState, setPdfExportState] = useState('idle');
   const [noteText, setNoteText] = useState('');
   const [noteCategory, setNoteCategory] = useState('Scouting');
@@ -2102,8 +2104,8 @@ function PlayerProfile({ player, derived, boxscoreStatus = 'unavailable', isFavo
     ...config,
   });
   const performanceSummary = [
-    summaryMetric('WAR', Number.isFinite(Number(advancedWar)) ? Number(advancedWar).toFixed(1) : null, {
-      detail:'Player value', definition:'Wins Above Replacement estimates player value relative to a replacement-level player.', source:advancedWarSource,
+    summaryMetric('sWAR', Number.isFinite(Number(advancedWar)) ? Number(advancedWar).toFixed(1) : null, {
+      detail:'Source-transparent player value', definition:'sWAR is SKIP’s source-transparent Wins Above Replacement display. It shows a verified same-season average only when two or more distinct providers are available.', source:advancedWarSource, isSWar:true,
       coverage:Number.isFinite(Number(advancedWar)) ? (advancedWarResolution.mode === 'blended' ? `Average of ${advancedWarResolution.sources.length} independently sourced, season-matched WAR values: ${advancedWarResolution.sources.map(source => source.source).join(' + ')}.` : advancedWarSource.includes('Baseball-Reference') ? 'Single-source WAR supplied by the verified Baseball-Reference player summary.' : 'Explicit single-source WAR field returned by the verified provider.') : 'The verified MLB seasonAdvanced response did not return an explicit WAR field for this player; the verified fallback provider also has no explicit WAR field.',
       trend:'No verified comparison series', tone:C.purple,
     }),
@@ -2383,12 +2385,14 @@ function PlayerProfile({ player, derived, boxscoreStatus = 'unavailable', isFavo
                   <div className={`skip-performance-summary-card-coverage ${metric.isUnavailable ? 'is-unavailable' : ''}`}>{metric.coverage}</div>
                   <strong>Provider:</strong> {metric.source}<br />
                   <strong>Context:</strong> {metric.trend}
+                  {metric.isSWar && <button type="button" data-testid="open-player-swar-detail" onClick={() => setSWarDrawerOpen(true)} aria-haspopup="dialog" style={{display:'inline-flex',marginTop:8,padding:'4px 7px',border:`1px solid ${C.purple}`,borderRadius:5,background:C.purpleSoft,color:C.purple,cursor:'pointer',...sans({fontSize:9,fontWeight:800,letterSpacing:'.05em',textTransform:'uppercase'})}}>View sWAR inputs & calculation</button>}
                 </div>}
               </div>
             );
           })}
         </div>
       </div>
+      <SWarDetailDrawer open={sWarDrawerOpen} onClose={() => setSWarDrawerOpen(false)} resolution={advancedWarResolution} entityLabel={p.fullName || 'Player'} season={playerWarSeason} />
 
       <div className="skip-profile-source-strip" aria-label="Player profile data sources">
         <span className="skip-profile-source-title">DATA CONFIDENCE</span>

@@ -69,3 +69,9 @@
 - [x] Add a non-skipped automated assertion for the cache-health endpoint's Access-Control-Allow-Origin and Vary behavior in a reproducible test environment.
 
 - [x] Reconcile the Roster insights interaction selector with the current app navigation after the final full-suite regression.
+
+- [x] Add a compact accessible sWAR source-detail drawer to the supported WAR displays.
+- [x] Show every verified blend input, source label, exact same-season calculation, and truthful single-source or unavailable explanation.
+- [ ] Add interactive and responsive regression coverage for sWAR drawer states, then validate and publish the update.
+
+- [x] Update the Team Overview retry interaction assertion to use the new sWAR metric label.

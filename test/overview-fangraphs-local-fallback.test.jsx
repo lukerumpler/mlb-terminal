@@ -66,6 +66,10 @@ describe('rendered FanGraphs local fallback', () => {
     expect(screen.getAllByText('FanGraphs').length).toBeGreaterThan(0);
     expect(screen.getByTestId('playoff-odds-verification')).toHaveTextContent(/FanGraphs playoff odds · last verified/i);
     expect(screen.getByTestId('playoff-odds-verification')).toHaveTextContent(/provider updated Monday, August 17, 2026 11:50 PM ET/i);
+    fireEvent.click(screen.getByTestId('open-team-swar-detail'));
+    expect(screen.getByRole('dialog', { name: 'sWAR source detail' })).toBeInTheDocument();
+    expect(screen.getByTestId('swar-calculation')).toHaveTextContent('42.4 · no average calculated');
+    expect(screen.getByText(/does not manufacture an average from one source/i)).toBeInTheDocument();
   });
 
   it('uses the independent published probability only when FanGraphs has no team-specific playoff value', async () => {
@@ -104,7 +108,7 @@ describe('rendered FanGraphs local fallback', () => {
 
     expect(await screen.findByText('>99%')).toBeInTheDocument();
     expect(screen.getByText('Unavailable')).toBeInTheDocument();
-    expect(screen.getByText('Team WAR')).toBeInTheDocument();
+    expect(screen.getByText('sWAR')).toBeInTheDocument();
     expect(screen.queryByText('51.7')).toBeNull();
     expect(screen.queryByText('WAR Proxy')).toBeNull();
     expect(fetch.mock.calls.some(([url]) => String(url).includes('/api/fangraphs-models'))).toBe(false);
@@ -125,7 +129,7 @@ describe('rendered FanGraphs local fallback', () => {
 
     expect((await screen.findAllByText('Unavailable')).length).toBeGreaterThan(0);
     expect(screen.queryByText('51.2')).toBeNull();
-    expect(screen.getAllByText('Team WAR').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('sWAR').length).toBeGreaterThan(0);
     expect(screen.queryByText('WAR Proxy')).toBeNull();
     expect(screen.getByText('Pythag W')).toBeInTheDocument();
     expect(screen.getByText('Pythag L')).toBeInTheDocument();
