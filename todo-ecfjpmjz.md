@@ -129,3 +129,11 @@
 - [x] Implement an offline mode for scouting notes to save locally during poor connectivity.
 - [x] Add automatic background syncing for offline notes when the connection is restored.
 - [x] Implement 'Ballpark Dark Mode' for night-game legibility and real-time weather alerts for game locations.
+
+- [x] Verify GitHub pull request #27 status and attempt a safe merge into main; merged successfully as commit `e2d5f7f` with 8 checks passed.
+
+- [x] Audit all local and remote branches, compare feature coverage and validation state, and identify the optimized branch to push; selected managed `origin/main` at `703dd2a` after comparing all local and GitHub branches.
+- [x] Safely synchronize the selected optimized state to GitHub main and verify deployment status; PR #28 merged the conflict-free optimized branch into `main` as merge commit `e16fa8b`, with Vercel Preview Ready.
+- [x] Update the stale Front Office Evaluation UI regression expectation to match the intentional optimized card height and rerun validation; the updated regression contract passed with the required TypeScript, build, and GitHub checks.
+- [x] Verify PR #28 source commit `0d07336`, wait for all required GitHub/Vercel checks, and merge only after they pass; all 7 checks passed, one configured migration-drift alert check was skipped, and no merge conflicts remained.
+- [x] Verify GitHub main after the protected merge and report the production readiness state; PR #28 is closed as merged, the post-merge managed checkout fast-forwarded to the newer shared `origin/main` checkpoint `d92bfea`, and the release remains auto-published.
