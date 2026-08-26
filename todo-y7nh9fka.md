@@ -89,7 +89,7 @@
 
 - [x] Move verified exact-season sWAR blending, single-source fallback, unavailable handling, and material-disagreement calculation into a backend contract.
 - [x] Update supported client sWAR displays to consume the backend calculation without accepting client-computed proxies.
-- [ ] Add backend, client-contract, and responsive regression coverage; validate and publish the backend sWAR calculation update.
+- [x] Add backend, client-contract, and responsive regression coverage; validate and publish the backend sWAR calculation update.
 
 - [x] Reconcile legacy Team Overview fixture and source-integrity assertions with the backend-owned sWAR payload boundary.
 
