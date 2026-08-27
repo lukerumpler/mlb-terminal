@@ -85,6 +85,24 @@ describe("browser provider request cache", () => {
     expect(result.statuses.teamWar).toBe("request-failed");
   });
 
+  it("preserves an explicit FanGraphs protection block in the Team WAR fallback state", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({
+      error: "FanGraphs provider blocked the model request",
+      providerBlocked: true,
+      teamWarMissReason: "provider-blocked",
+    }), { status: 502, headers: { "content-type": "application/json" } })));
+
+    const result = await getTeamModelSources("SD", 2026);
+
+    expect(result).toEqual(expect.objectContaining({
+      found: false,
+      providerBlocked: true,
+      teamWar: null,
+      teamWarMissReason: "provider-blocked",
+    }));
+    expect(result.statuses.teamWar).toBe("provider-blocked");
+  });
+
   it("keeps model and aggregate local snapshots in separate shapes", async () => {
     const fetchMock = vi.fn()
       .mockResolvedValueOnce(new Response(JSON.stringify({ found: true, teamWar: 42.4, playoffOdds: 88.1 }), { status: 200 }))

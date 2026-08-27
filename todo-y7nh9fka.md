@@ -116,3 +116,13 @@
 - [x] Confirm the fixture remains isolated from production routes, caches, and normalized live Team Overview responses.
 
 - [x] Reconcile or document the concurrent App-shell static-contract test failures that block full-suite validation of this release.
+
+- [ ] Verify a commercially licensed independent Team WAR provider, its permitted use, exact-season Team WAR field, and current integration access.
+- [ ] Obtain the selected provider's API credential and confirm the required license tier permits SKIP dashboard display and caching.
+- [ ] Implement the server-side normalized Team WAR adapter and source-transparent backend sWAR integration without exposing provider credentials to the browser.
+- [ ] Add licensed-provider success, failure, season-match, cache, and Team Overview regressions; validate and publish the live integration.
+
+- [x] Compare the supplied live FanGraphs evidence and reference archive with the canonical shared Team WAR implementation without importing unverified archive changes.
+- [x] Capture the current server-side FanGraphs retrieval response and distinguish no-table, no-team-row, blocked-response, or stale-cache failure modes.
+- [x] Implement the smallest evidence-backed FanGraphs Team WAR retrieval repair while retaining source labels, exact-season checks, and explicit unavailable fallback.
+- [x] Add regression coverage for the confirmed live table shape and production failure diagnostics, validate the real Team Overview result, and publish the repair.

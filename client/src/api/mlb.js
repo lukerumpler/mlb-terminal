@@ -2370,9 +2370,11 @@ export async function getTeamModelSources(teamAbbr, season = SEASON) {
     const url = `/api/fangraphs-models?${params.toString()}`;
     return await fetchProviderJson(url, { timeoutMs: 12_000, ttlMs: fanGraphsDailyTtlMs(), persistentCacheKey: `${FANGRAPHS_MODEL_LOCAL_CACHE_KEY}:${url}` });
   } catch (error) {
+    const providerBlocked = Boolean(error?.providerBlocked || error?.payload?.providerBlocked);
+    const teamWarMissReason = error?.payload?.teamWarMissReason || (providerBlocked ? 'provider-blocked' : 'request-failed');
     return {
       found: false,
-      providerBlocked: Boolean(error?.providerBlocked || error?.payload?.providerBlocked),
+      providerBlocked,
       retrievedAt: new Date().toISOString(),
       source: 'FanGraphs',
       sourceUrls: {
@@ -2381,7 +2383,8 @@ export async function getTeamModelSources(teamAbbr, season = SEASON) {
       },
       playoffOdds: null,
       teamWar: null,
-      statuses: { playoffOdds: 'request-failed', teamWar: 'request-failed' },
+      teamWarMissReason,
+      statuses: { playoffOdds: 'request-failed', teamWar: teamWarMissReason === 'provider-blocked' ? 'provider-blocked' : 'request-failed' },
     };
   }
 }

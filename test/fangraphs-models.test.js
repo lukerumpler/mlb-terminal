@@ -1,16 +1,36 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import {
+  default as handler,
+  __resetFanGraphsProviderStateForTests,
   parseFanGraphsModelHtml,
   parseFanGraphsAggregateWarHtml,
   isFanGraphsProviderBlockedResponse,
+  diagnoseFanGraphsTeamWarMiss,
 } from "../server/api/fangraphs-models.js";
 
 const overviewSource = readFileSync(
   path.resolve(import.meta.dirname, "../client/src/pages/OverviewPage.jsx"),
   "utf8"
 );
+
+function response() {
+  return {
+    statusCode: 200,
+    headers: {},
+    body: undefined,
+    setHeader(name, value) { this.headers[name] = String(value); },
+    status(code) { this.statusCode = code; return this; },
+    json(payload) { this.body = payload; return this; },
+    end() { return this; },
+  };
+}
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+  __resetFanGraphsProviderStateForTests();
+});
 
 describe("FanGraphs model source adapter", () => {
   it("parses team playoff odds and team WAR when the upstream exposes HTML tables", () => {
@@ -28,6 +48,15 @@ describe("FanGraphs model source adapter", () => {
     expect(result.advancedMetrics.offenseWar).toBe(29.1);
     expect(result.advancedMetrics.defenseWar).toBe(8.4);
     expect(result.providerUpdatedText).toBe("Monday, August 17, 2026 11:50 PM ET");
+    expect(result.teamWarMissReason).toBeNull();
+  });
+
+  it("parses the live FanGraphs Team depth-chart column order for the Padres", () => {
+    const warHtml = "<table><tr><th>Team</th><th>C</th><th>1B</th><th>2B</th><th>SS</th><th>3B</th><th>LF</th><th>CF</th><th>RF</th><th>DH</th><th>SP</th><th>RP</th><th>Bat</th><th>Pit</th><th>WAR</th></tr><tr><td>Padres</td><td>0.5</td><td>0.3</td><td>0.4</td><td>0.6</td><td>0.6</td><td>0.2</td><td>0.7</td><td>0.9</td><td>0.1</td><td>1.7</td><td>1.0</td><td>4.2</td><td>2.7</td><td>7.0</td></tr></table>";
+    const result = parseFanGraphsModelHtml({ oddsHtml: "", warHtml }, "SD", 2026);
+
+    expect(result.teamWar).toBe(7.0);
+    expect(result.teamWarMissReason).toBeNull();
   });
 
   it("parses aggregate batting and pitching WAR by header name and computes total WAR", () => {
@@ -68,6 +97,29 @@ describe("FanGraphs model source adapter", () => {
     expect(result.playoffOdds).toBeNull();
     expect(result.teamWar).toBeNull();
     expect(result.advancedMetrics.projectedWins).toBeNull();
+    expect(result.teamWarMissReason).toBe('no-tables');
+  });
+
+  it("classifies Team WAR parser misses without confusing changed markup and missing values with upstream protection", () => {
+    const noTeamRow = "<table><tr><th>Team</th><th>WAR</th></tr><tr><td>LAD</td><td>7.0</td></tr></table>";
+    const noWarValue = "<table><tr><th>Team</th><th>WAR</th></tr><tr><td>Padres</td><td>—</td></tr></table>";
+    expect(diagnoseFanGraphsTeamWarMiss("<html>challenge</html>", "SD")).toBe('no-tables');
+    expect(diagnoseFanGraphsTeamWarMiss(noTeamRow, "SD")).toBe('no-team-row');
+    expect(diagnoseFanGraphsTeamWarMiss(noWarValue, "SD")).toBe('no-war-value');
+  });
+
+  it("returns a provider-blocked Team WAR diagnostic when FanGraphs serves a Cloudflare challenge", async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('<title>Just a moment...</title> Cloudflare challenge', { status: 403 })));
+    const result = response();
+
+    await handler({ method: 'GET', url: '/api/fangraphs-models?team=SD&season=2026', headers: {}, socket: { remoteAddress: '198.51.100.8' } }, result);
+
+    expect(result.statusCode).toBe(502);
+    expect(result.body).toMatchObject({
+      providerBlocked: true,
+      teamWarMissReason: 'provider-blocked',
+    });
+    expect(result.body).not.toHaveProperty('teamWar');
   });
 });
 

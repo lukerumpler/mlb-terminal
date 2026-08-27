@@ -113,11 +113,17 @@ export function resolveOverviewTeamWar(teamModelData, season = CURRENT_SEASON) {
 
 export function getTeamSwarUnavailableReason(teamModelData) {
   const teamWarStatus = String(teamModelData?.statuses?.teamWar || '').toLowerCase();
+  if (teamWarStatus === 'provider-blocked') {
+    return 'sWAR unavailable · FanGraphs blocked the server request before the current-season Team WAR table could be retrieved; no proxy is displayed.';
+  }
   if (teamWarStatus === 'unparsed') {
     return 'sWAR unavailable · FanGraphs returned no parseable current-season Team WAR, and an independent second team-WAR feed is not connected.';
   }
   if (teamWarStatus === 'upstream-unavailable') {
     return 'sWAR unavailable · FanGraphs Team WAR is temporarily upstream-unavailable, and an independent second team-WAR feed is not connected.';
+  }
+  if (teamWarStatus === 'request-failed') {
+    return 'sWAR unavailable · FanGraphs Team WAR request failed before a verified current-season value was returned.';
   }
   if (teamWarStatus === 'unavailable') {
     return 'sWAR unavailable · no verified current-season Team WAR was returned by the connected provider.';

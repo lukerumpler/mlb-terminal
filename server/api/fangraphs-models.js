@@ -181,6 +181,13 @@ function findTeamRowDetails(html, teamAbbr) {
   return null;
 }
 
+export function diagnoseFanGraphsTeamWarMiss(html, teamAbbr) {
+  const tables = tablesFromHtml(html);
+  if (!tables.length) return 'no-tables';
+  if (!findTeamRow(html, teamAbbr)) return 'no-team-row';
+  return 'no-war-value';
+}
+
 export function parseFanGraphsProviderUpdatedText(html) {
   const text = stripTags(html);
   const match = text.match(/\bUpdated:\s*([^\n]+?\b(?:ET|EST|EDT))\b/i);
@@ -216,6 +223,9 @@ export function parseFanGraphsModelHtml(
   return {
     playoffOdds,
     teamWar,
+    teamWarMissReason: teamWar == null
+      ? diagnoseFanGraphsTeamWarMiss(warHtml, teamAbbr)
+      : null,
     swar: resolveSwar({
       season,
       candidates: [{ sourceId: 'fangraphs', source: 'FanGraphs', value: teamWar, season, verified: true }],
@@ -671,6 +681,15 @@ export default async function handler(req, res) {
       teamAbbr,
       season
     );
+    const teamWarProviderBlocked =
+      warResult.status === "rejected" && Boolean(warResult.reason?.providerBlocked);
+    const teamWarMissReason = parsed.teamWar != null
+      ? null
+      : teamWarProviderBlocked
+        ? "provider-blocked"
+        : warResult.status === "rejected"
+          ? "upstream-unavailable"
+          : parsed.teamWarMissReason;
     if (
       !parsed.found &&
       oddsResult.status === "rejected" &&
@@ -699,6 +718,9 @@ export default async function handler(req, res) {
               ? "FanGraphs provider blocked the model request"
               : "FanGraphs model sources unavailable",
           providerBlocked,
+          teamWarMissReason: providerBlocked
+            ? "provider-blocked"
+            : "upstream-unavailable",
         },
       };
     }
@@ -711,6 +733,7 @@ export default async function handler(req, res) {
       teamAbbr,
       playoffOdds: parsed.playoffOdds,
       teamWar: parsed.teamWar,
+      teamWarMissReason,
       advancedMetrics: parsed.advancedMetrics,
       statuses: {
         playoffOdds:
@@ -724,7 +747,9 @@ export default async function handler(req, res) {
             ? "live"
             : warResult.status === "fulfilled"
               ? "unparsed"
-              : "upstream-unavailable",
+              : teamWarProviderBlocked
+                ? "provider-blocked"
+                : "upstream-unavailable",
       },
       freshness: "live",
     };

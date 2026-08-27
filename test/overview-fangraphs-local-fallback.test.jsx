@@ -153,6 +153,24 @@ describe('rendered FanGraphs local fallback', () => {
     expect(fetch.mock.calls.some(([url]) => String(url).includes('/api/fangraphs-models'))).toBe(true);
   });
 
+  it('explains an upstream protection block without replacing Team WAR with a calculated proxy', async () => {
+    vi.stubGlobal('fetch', vi.fn(async url => {
+      if (String(url).includes('/api/fangraphs-models')) return jsonResponse({ error:'FanGraphs provider blocked the model request', providerBlocked:true, teamWarMissReason:'provider-blocked' }, 502);
+      if (String(url).includes('/api/intelligence-calculations')) return jsonResponse({
+        source:'MLB Stats API', provenance:'calculated-from-verified-standings', freshness:'calculated',
+        metrics:{ wins:77, losses:51, runsScored:640, runsAllowed:495, calculatedWarProxy:51.7 },
+      });
+      return jsonResponse({});
+    }));
+
+    render(<OverviewPage />);
+
+    expect((await screen.findAllByText('Unavailable')).length).toBeGreaterThan(0);
+    expect(screen.getByTestId('team-war-source-scope')).toHaveTextContent(/blocked the server request/i);
+    expect(screen.queryByText('51.7')).toBeNull();
+    expect(screen.queryByText('WAR Proxy')).toBeNull();
+  });
+
   it('does not fabricate playoff odds or Team WAR when FanGraphs is unavailable while retaining calculated pace context', async () => {
     vi.stubGlobal('fetch', vi.fn(async url => {
       if (String(url).includes('/api/fangraphs-models')) return jsonResponse({ found:false, playoffOdds:null, teamWar:null, statuses:{ playoffOdds:'unavailable', teamWar:'unavailable' } });
