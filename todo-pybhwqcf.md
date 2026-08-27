@@ -108,3 +108,6 @@
 - [x] Diagnose the missing scheduler execution record without adding a duplicate job or changing the daily refresh budget
 - [x] Apply and validate only an evidence-backed non-duplicating scheduler repair, or document the control-plane limitation precisely
 - [x] Publish and report the verified scheduler diagnosis or repair while preserving the live ticker release
+
+- [x] Retry execution-record verification for the same enabled daily Savant task without changing cadence, creating another task, or forcing a provider refresh
+- [ ] Report the retried scheduler result accurately and retain the successful-callback requirement unless concrete execution evidence appears
