@@ -49,7 +49,6 @@ export default function About() {
             <p style={sans({ margin:'9px 0 0', maxWidth:720, fontSize:12, lineHeight:1.65, color:C.text2 })}>The platform is in development. Some phases run on live MLB Stats API and Baseball Savant data, while other tools are still being tested and refined.</p>
             <div style={{ display:'flex', flexWrap:'wrap', gap:7, marginTop:13 }}>
               <a href="https://www.linkedin.com/in/lucasrumpler/" target="_blank" rel="noreferrer" aria-label="Open Lucas Rumpler LinkedIn profile" style={sans({ display:'inline-flex', alignItems:'center', gap:5, padding:'5px 8px', border:`1px solid ${C.border}`, borderRadius:6, color:C.teal, background:C.tealSoft, textDecoration:'none', fontSize:10, fontWeight:800 })}>LinkedIn <ExternalLink size={11} /></a>
-              <a href="https://lukerumpler.com/" target="_blank" rel="noreferrer" style={sans({ display:'inline-flex', alignItems:'center', gap:5, padding:'5px 8px', border:`1px solid ${C.border}`, borderRadius:6, color:C.teal, background:C.tealSoft, textDecoration:'none', fontSize:10, fontWeight:800 })}>Portfolio <ExternalLink size={11} /></a>
             </div>
           </div>
         </Panel>
@@ -67,10 +66,9 @@ export default function About() {
         </Panel>
       </div>
 
-      <div className="skip-about-stat-grid" style={{ display:'grid', gridTemplateColumns:'repeat(4,minmax(0,1fr))', background:C.surface, border:`1px solid ${C.border}`, borderRadius:12, overflow:'hidden', boxShadow:`0 8px 24px color-mix(in srgb, ${C.navy} 7%, transparent)` }} aria-label="Professional profile summary">
+      <div className="skip-about-stat-grid" style={{ display:'grid', gridTemplateColumns:'repeat(3,minmax(0,1fr))', background:C.surface, border:`1px solid ${C.border}`, borderRadius:12, overflow:'hidden', boxShadow:`0 8px 24px color-mix(in srgb, ${C.navy} 7%, transparent)` }} aria-label="Professional profile summary">
         {[
           ['EDUCATION', 'ASU', 'Business + Statistics'],
-          ['BASEBALL OPS', 'PADRES', 'Operations / systems'],
           ['EVALUATION', 'SKIP', 'Live data + original models'],
           ['CONTACT', 'EMAIL', 'lukerumpler@gmail.com'],
         ].map(([label, value, sub], index) => <div key={label} style={{ minWidth:0, padding:'11px 12px', borderRight:index < 3 ? `1px solid ${C.borderLight}` : 'none' }}><FieldLabel>{label}</FieldLabel><div style={px({ marginTop:5, fontSize:15, fontWeight:800, color:index === 1 ? C.teal : C.text, lineHeight:1.1, overflowWrap:'anywhere' })}>{value}</div><div style={sans({ marginTop:3, fontSize:9.5, color:C.text3, lineHeight:1.3, overflowWrap:'anywhere' })}>{sub}</div></div>)}
@@ -98,7 +96,6 @@ export default function About() {
             <a href="/manus-storage/LucasRumplerResumeandCV_4ca8c2eb.pdf" download="Lucas-Rumpler-Resume-and-CV.pdf" aria-label="Download Lucas Rumpler resume" style={{ display:'flex', alignItems:'center', justifyContent:'space-between', gap:8, padding:'10px 11px', border:`1px solid ${C.teal}`, borderRadius:7, background:C.teal, color:'#fff', textDecoration:'none', boxShadow:`0 5px 14px color-mix(in srgb, ${C.teal} 22%, transparent)` }}><span style={{ display:'flex', alignItems:'center', gap:7, ...sans({ fontSize:10.5, fontWeight:800 }) }}><Download size={14} color="#fff" /> Download resume</span><ArrowUpRight size={13} color="#fff" /></a>
             <a href="mailto:lukerumpler@gmail.com" style={{ display:'flex', alignItems:'center', justifyContent:'space-between', gap:8, padding:'8px 9px', border:`1px solid ${C.border}`, borderRadius:7, background:C.surface2, color:C.text, textDecoration:'none' }}><span style={{ display:'flex', alignItems:'center', gap:7, ...sans({ fontSize:10.5, fontWeight:800 }) }}><Mail size={13} color={C.teal} /> lukerumpler@gmail.com</span><ArrowUpRight size={12} color={C.text3} /></a>
             <a href="https://www.linkedin.com/in/lucasrumpler/" target="_blank" rel="noreferrer" aria-label="Open Lucas Rumpler LinkedIn profile from External References" style={{ display:'flex', alignItems:'center', justifyContent:'space-between', gap:8, padding:'8px 9px', border:`1px solid ${C.border}`, borderRadius:7, background:C.surface2, color:C.text, textDecoration:'none', ...sans({ fontSize:10.5, fontWeight:800 }) }}>LinkedIn profile <ExternalLink size={12} color={C.text3} /></a>
-            <a href="https://lukerumpler.com/" target="_blank" rel="noreferrer" style={{ display:'flex', alignItems:'center', justifyContent:'space-between', gap:8, padding:'8px 9px', border:`1px solid ${C.border}`, borderRadius:7, background:C.surface2, color:C.text, textDecoration:'none', ...sans({ fontSize:10.5, fontWeight:800 }) }}>Portfolio / selected work <ExternalLink size={12} color={C.text3} /></a>
             <div style={{ marginTop:2, paddingTop:9, borderTop:`1px solid ${C.borderLight}`, ...sans({ fontSize:10, lineHeight:1.5, color:C.text3 }) }}>SKIP is a working beta. The goal is to make the evaluation process more connected, more transparent, and easier to interrogate.</div>
           </div>
         </Panel>

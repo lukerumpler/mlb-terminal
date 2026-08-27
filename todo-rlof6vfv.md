@@ -77,5 +77,13 @@
 - [x] Verify the combined revision at desktop and mobile sizes, then save a published checkpoint.
 - [x] Replace the cropped edge-to-edge portrait with a smaller full-face portrait over a photo-textured fill, keeping the original frame and avoiding visible empty space.
 - [x] Update portrait tests to assert the full-face contained foreground image and textured frame fill.
-- [ ] Save a successful checkpoint for the contact-panel removal and corrected portrait treatment.
-- [ ] After checkpointing, confirm the combined revision is published.
+- [x] Save a successful checkpoint for the contact-panel removal and corrected portrait treatment.
+- [x] After checkpointing, confirm the combined revision is published.
+- [x] Remove the BASEBALL OPS / PADRES / Operations / systems summary tile from the About page.
+- [x] Remove the Portfolio link from the About page while preserving LinkedIn and other references.
+- [x] Rebalance the summary grid after removing the tile so the remaining cards use the available width cleanly.
+- [x] Update focused tests for the removed tile and Portfolio link.
+- [x] Verify the revised About page at desktop and mobile sizes, then save a published checkpoint.
+- [x] Add focused assertions that BASEBALL OPS, PADRES, and Operations / systems are absent and the summary grid uses three columns.
+- [ ] Save a successful checkpoint for the tile and Portfolio removal revision and record its version URI.
+- [ ] After checkpointing, confirm the revised About page is published.

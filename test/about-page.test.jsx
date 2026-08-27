@@ -63,6 +63,9 @@ describe("About page", () => {
     expect(container.textContent).toContain("Arizona Diamondbacks");
     expect(container.textContent).toContain("Microsoft + Carvana");
     expect(container.textContent).toContain("platform is in development");
+    expect(container.textContent).not.toContain("BASEBALL OPS");
+    expect(container.textContent).not.toContain("Operations / systems");
+    expect(container.querySelector('.skip-about-stat-grid')?.style.gridTemplateColumns).toContain('repeat(3');
   });
 
   it("renders the compact professional headshot and Core Skills", async () => {
@@ -119,6 +122,7 @@ describe("About page", () => {
     expect(container.querySelector('a[href="https://www.linkedin.com/in/lucasrumpler/"]')).not.toBeNull();
     expect(container.querySelector('a[aria-label="Open Lucas Rumpler LinkedIn profile"]')).not.toBeNull();
     expect(container.querySelector('a[aria-label="Open Lucas Rumpler LinkedIn profile from External References"]')).not.toBeNull();
-    expect(container.querySelector('a[href="https://lukerumpler.com/"]')).not.toBeNull();
+    expect(container.querySelector('a[href="https://lukerumpler.com/"]')).toBeNull();
+    expect(container.textContent).not.toContain("Portfolio");
   });
 });
