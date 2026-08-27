@@ -187,7 +187,6 @@ describe("data-source status center", () => {
       ["mlb-scores", { lastSuccess: 1_700_000_000_000 }],
       ["mlb-stats", { lastSuccess: 1_700_000_100_000 }],
       ["boxscore", { lastSuccess: 1_700_000_200_000 }],
-      ["fangraphs", { lastSuccess: 1_700_000_300_000 }],
     ]);
     expect(
       resolveProviderRow({ feedKeys: ["mlb-scores", "mlb-stats"] }, rows)
@@ -207,14 +206,13 @@ describe("data-source status center", () => {
         successes={{
           "mlb-stats": Date.now(),
           boxscore: Date.now(),
-          fangraphs: Date.now(),
           savant: Date.now(),
           ncaa: Date.now(),
           "roster-insights": Date.now(),
         }}
       />
     );
-    expect(screen.getAllByText(/Last success/)).toHaveLength(6);
+    expect(screen.getAllByText(/Last success/)).toHaveLength(5);
     expect(
       screen.queryByText("No successful response recorded")
     ).not.toBeInTheDocument();
@@ -234,7 +232,7 @@ describe("data-source status center", () => {
       />
     );
     await user.click(
-      screen.getByRole("button", { name: "Retry MLB Stats API" })
+      view.getAllByRole("button", { name: "Retry MLB Stats API" })[0]
     );
     expect(retryProvider).toHaveBeenCalledWith("mlb");
     expect(
@@ -247,40 +245,24 @@ describe("data-source status center", () => {
     const user = userEvent.setup();
     const retry = vi.fn();
     window.addEventListener("skip-provider-retry", retry);
-    render(
+    const view = render(
       <DataSourceStatusCenter
         settings={{ enabled: true, displayMode: "relative" }}
         successes={{}}
       />
     );
-    expect(screen.getByText("MLB Stats API")).toBeInTheDocument();
-    expect(screen.getByText("MLB boxscore feed")).toBeInTheDocument();
-    expect(screen.getByText("NCAA feed")).toBeInTheDocument();
-    expect(screen.getByText("FanGraphs")).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "Retry FanGraphs" }));
-    expect(
-      screen.getByText("Waiting for provider response…")
-    ).toBeInTheDocument();
-    expect(retry).toHaveBeenCalledTimes(1);
-    expect(retry.mock.calls[0][0].detail.provider).toBe("fangraphs");
-    window.dispatchEvent(
-      new CustomEvent("skip-provider-retry-error", {
-        detail: {
-          provider: "fangraphs",
-          message: "FanGraphs is temporarily unavailable.",
-        },
-      })
-    );
-    expect(
-      await screen.findByText(/FanGraphs is temporarily unavailable/)
-    ).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "Retry NCAA feed" }));
-    expect(retry.mock.calls[1][0].detail.provider).toBe("ncaa");
+    expect(view.getAllByText("MLB Stats API").length).toBeGreaterThan(0);
+    expect(view.getAllByText("MLB boxscore feed").length).toBeGreaterThan(0);
+    expect(view.getAllByText("NCAA feed").length).toBeGreaterThan(0);
     await user.click(
-      screen.getByRole("button", { name: "Retry MLB boxscore feed" })
+      view.getAllByRole("button", { name: "Retry NCAA feed" })[0]
     );
-    expect(retry.mock.calls[2][0].detail.provider).toBe("boxscore");
-    expect(retry).toHaveBeenCalledTimes(3);
+    expect(retry.mock.calls[0][0].detail.provider).toBe("ncaa");
+    await user.click(
+      view.getAllByRole("button", { name: "Retry MLB boxscore feed" })[0]
+    );
+    expect(retry.mock.calls[1][0].detail.provider).toBe("boxscore");
+    expect(retry).toHaveBeenCalledTimes(2);
     window.removeEventListener("skip-provider-retry", retry);
   });
 });

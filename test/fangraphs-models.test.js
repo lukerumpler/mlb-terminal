@@ -41,7 +41,7 @@ describe("FanGraphs model source adapter", () => {
     const result = parseFanGraphsModelHtml({ oddsHtml, warHtml }, "LAD", 2026);
     expect(result.playoffOdds).toBe(87.5);
     expect(result.teamWar).toBe(42.7);
-    expect(result.source).toBe("FanGraphs");
+    expect(result.source).toBe("FanGraphs fixture parser only");
     expect(result.season).toBe(2026);
     expect(result.advancedMetrics.projectedWins).toBe(95.4);
     expect(result.advancedMetrics.projectedLosses).toBe(66.6);
@@ -108,30 +108,28 @@ describe("FanGraphs model source adapter", () => {
     expect(diagnoseFanGraphsTeamWarMiss(noWarValue, "SD")).toBe('no-war-value');
   });
 
-  it("returns a provider-blocked Team WAR diagnostic when FanGraphs serves a Cloudflare challenge", async () => {
+  it("does not call FanGraphs when the retired endpoint is requested", async () => {
     vi.stubGlobal('fetch', vi.fn(async () => new Response('<title>Just a moment...</title> Cloudflare challenge', { status: 403 })));
     const result = response();
 
     await handler({ method: 'GET', url: '/api/fangraphs-models?team=SD&season=2026', headers: {}, socket: { remoteAddress: '198.51.100.8' } }, result);
 
-    expect(result.statusCode).toBe(502);
+    expect(fetch).not.toHaveBeenCalled();
+    expect(result.statusCode).toBe(410);
     expect(result.body).toMatchObject({
-      providerBlocked: true,
-      teamWarMissReason: 'provider-blocked',
+      retired: true,
+      access: 'authorization-required',
+      teamWarMissReason: 'authorization-required',
     });
-    expect(result.body).not.toHaveProperty('teamWar');
+    expect(result.body.teamWar).toBeNull();
   });
 });
 
 describe("Overview model freshness and retry contract", () => {
-  it("renders model freshness metadata and exposes a retry action for live-feed errors", () => {
+  it("keeps Team Overview on the source-transparent Team WAR model boundary", () => {
     expect(overviewSource).toContain("getTeamModelSources");
-    expect(overviewSource).toContain("FanGraphs");
-    expect(overviewSource).toContain("retrieved");
-    expect(overviewSource).toContain("stale-local");
-    expect(overviewSource).toContain("local cached");
-    expect(overviewSource).toContain("provider-blocked");
-    expect(overviewSource).toContain("provider blocked by upstream protection");
+    expect(overviewSource).toContain("authorization-required");
+    expect(overviewSource).toContain("authorized current-season Team WAR provider is not connected");
     expect(overviewSource).toContain("setMlbRetryToken");
     expect(overviewSource).toContain(">RETRY</button>");
   });

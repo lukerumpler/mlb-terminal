@@ -116,10 +116,10 @@ let requestTraceSequence = 0;
 const providerJsonCache = new Map();
 const providerJsonInFlight = new Map();
 const PROVIDER_JSON_TTL_MS = 10 * 60_000;
-const FANGRAPHS_MODEL_LOCAL_CACHE_KEY = "skip-fangraphs-model-snapshot-v1";
-const FANGRAPHS_AGGREGATE_LOCAL_CACHE_KEY =
-  "skip-fangraphs-aggregate-snapshot-v1";
-const FANGRAPHS_LOCAL_MAX_AGE_MS = 7 * 24 * 60 * 60_000;
+const RETIRED_FANGRAPHS_SNAPSHOT_PREFIXES = [
+  "skip-fangraphs-model-snapshot-v1",
+  "skip-fangraphs-aggregate-snapshot-v1",
+];
 
 function nextUtcMidnightMs(now = Date.now()) {
   const next = new Date(now);
@@ -164,8 +164,9 @@ export function __resetFanGraphsLocalSnapshotForTests() {
     for (let index = window.localStorage.length - 1; index >= 0; index -= 1) {
       const key = window.localStorage.key(index);
       if (
-        key?.startsWith(FANGRAPHS_MODEL_LOCAL_CACHE_KEY) ||
-        key?.startsWith(FANGRAPHS_AGGREGATE_LOCAL_CACHE_KEY)
+        RETIRED_FANGRAPHS_SNAPSHOT_PREFIXES.some(prefix =>
+          key?.startsWith(prefix)
+        )
       ) {
         window.localStorage.removeItem(key);
       }
@@ -211,11 +212,6 @@ async function fetchProviderJson(
         );
       }
       const data = await response.json();
-      if (
-        url.startsWith("/api/fangraphs-models") &&
-        data?.freshness !== "stale-cached"
-      )
-        recordFeedSuccess("fangraphs");
       providerJsonCache.set(url, { data, expiresAt: Date.now() + ttlMs });
       writePersistentProviderSnapshot(persistentCacheKey, data);
       return data;
@@ -3434,68 +3430,21 @@ export async function getTeamAggregateWar(
   divisionTeamNames = [],
   season = SEASON
 ) {
-  if (!teamName) return null;
-  const params = new URLSearchParams({
-    mode: "aggregate",
-    season: String(season),
-  });
-  try {
-    const url = `/api/fangraphs-models?${params.toString()}`;
-    const data = await fetchProviderJson(url, {
-      timeoutMs: 15_000,
-      ttlMs: fanGraphsDailyTtlMs(),
-      persistentCacheKey: `${FANGRAPHS_AGGREGATE_LOCAL_CACHE_KEY}:${url}`,
-    });
-    const teams = data?.teams || [];
-    const selected = teams.find(
-      row => canonicalTeamName(row.team) === canonicalTeamName(teamName)
-    );
-    let divisionAverageWAR = null;
-    let divisionTeams = [];
-    if (divisionTeamNames.length && teams.length) {
-      const divisionKeys = new Set(divisionTeamNames.map(canonicalTeamName));
-      const divRows = teams.filter(
-        row =>
-          divisionKeys.has(canonicalTeamName(row.team)) && row.totalWAR != null
-      );
-      divisionTeams = divRows.map(row => ({
-        team: row.team,
-        totalWAR: row.totalWAR ?? null,
-        offensiveWAR:
-          row.battingWAR ?? row.offensiveWAR ?? row.offenseWAR ?? null,
-        defensiveWAR: row.defenseWAR ?? row.defensiveWAR ?? null,
-        pitchingWAR: row.pitchingWAR ?? null,
-      }));
-      if (divRows.length) {
-        divisionAverageWAR = Number(
-          (
-            divRows.reduce((sum, r) => sum + Number(r.totalWAR), 0) /
-            divRows.length
-          ).toFixed(1)
-        );
-      }
-    }
-    return {
-      teamWar: selected?.totalWAR ?? null,
-      offensiveWAR:
-        selected?.battingWAR ??
-        selected?.offensiveWAR ??
-        selected?.offenseWAR ??
-        null,
-      defensiveWAR: selected?.defenseWAR ?? selected?.defensiveWAR ?? null,
-      divisionAverageWAR,
-      divisionTeams,
-      source: "FanGraphs aggregate Team WAR",
-      freshness: data.freshness || "live",
-      retrievedAt: data.retrievedAt || data.servedAt,
-      status:
-        data.statuses?.batting === "live" && data.statuses?.pitching === "live"
-          ? "live"
-          : "partial",
-    };
-  } catch {
-    return null;
-  }
+  void teamName;
+  void divisionTeamNames;
+  __resetFanGraphsLocalSnapshotForTests();
+  return {
+    teamWar: null,
+    offensiveWAR: null,
+    defensiveWAR: null,
+    divisionAverageWAR: null,
+    divisionTeams: [],
+    source: "Authorized Team WAR source not connected",
+    freshness: "unavailable",
+    status: "authorization-required",
+    reason:
+      "SKIP does not retrieve or display FanGraphs aggregate Team WAR without an authorized production access path.",
+  };
 }
 export async function getTeamCalculatedIntelligence(teamId, season = SEASON) {
   if (!teamId) return null;
@@ -3530,45 +3479,27 @@ export async function getSecondaryPlayoffOdds(teamAbbr) {
 }
 
 export async function getTeamModelSources(teamAbbr, season = SEASON) {
-  const params = new URLSearchParams({
-    team: String(teamAbbr || "").toUpperCase(),
-    season: String(season),
-  });
-  try {
-    const url = `/api/fangraphs-models?${params.toString()}`;
-    return await fetchProviderJson(url, {
-      timeoutMs: 12_000,
-      ttlMs: fanGraphsDailyTtlMs(),
-      persistentCacheKey: `${FANGRAPHS_MODEL_LOCAL_CACHE_KEY}:${url}`,
-    });
-  } catch (error) {
-    const providerBlocked = Boolean(
-      error?.providerBlocked || error?.payload?.providerBlocked
-    );
-    const teamWarMissReason =
-      error?.payload?.teamWarMissReason ||
-      (providerBlocked ? "provider-blocked" : "request-failed");
-    return {
-      found: false,
-      providerBlocked,
-      retrievedAt: new Date().toISOString(),
-      source: "FanGraphs",
-      sourceUrls: {
-        playoffOdds: "https://www.fangraphs.com/standings/playoff-odds/fg/mlb",
-        teamWar: "https://www.fangraphs.com/depthcharts.aspx?position=Team",
-      },
-      playoffOdds: null,
-      teamWar: null,
-      teamWarMissReason,
-      statuses: {
-        playoffOdds: "request-failed",
-        teamWar:
-          teamWarMissReason === "provider-blocked"
-            ? "provider-blocked"
-            : "request-failed",
-      },
-    };
-  }
+  __resetFanGraphsLocalSnapshotForTests();
+  return {
+    found: false,
+    retired: true,
+    retrievedAt: null,
+    source: "Authorized Team WAR source not connected",
+    access: "authorization-required",
+    playoffOdds: null,
+    teamWar: null,
+    teamWarMissReason: "authorization-required",
+    advancedMetrics: {},
+    freshness: "unavailable",
+    statuses: {
+      playoffOdds: "authorization-required",
+      teamWar: "authorization-required",
+    },
+    reason:
+      "SKIP does not retrieve or display FanGraphs data without an authorized production access path.",
+    season: Number(season),
+    teamAbbr: String(teamAbbr || "").toUpperCase(),
+  };
 }
 
 export const MILB_STANDINGS_LEAGUES = {

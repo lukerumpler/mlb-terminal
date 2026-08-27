@@ -145,18 +145,15 @@ describe('Team Overview compact navigation', () => {
     window.removeEventListener('skip-navigate', onNavigate);
   });
 
-  it('loads the lightweight FanGraphs Team WAR source on Briefing for the sWAR headline', async () => {
+  it('keeps the sWAR headline on the authorization-required state without a retired FanGraphs request', async () => {
     render(<OverviewPage />);
 
     await screen.findByRole('button', { name: 'Briefing' });
-    await waitFor(() => {
-      expect(fetch.mock.calls.some(([url]) => String(url).includes('/api/fangraphs-models'))).toBe(true);
-    });
+    expect(await screen.findByTestId('team-war-source-scope')).toHaveTextContent(/authorized current-season Team WAR provider is not connected/i);
+    expect(fetch.mock.calls.some(([url]) => String(url).includes('/api/fangraphs-models'))).toBe(false);
 
     fireEvent.click(screen.getByRole('button', { name: 'Performance' }));
-    await waitFor(() => {
-      expect(fetch.mock.calls.some(([url]) => String(url).includes('/api/fangraphs-models'))).toBe(true);
-    });
+    expect(fetch.mock.calls.some(([url]) => String(url).includes('/api/fangraphs-models'))).toBe(false);
   });
 
   it('defers the official club-news request until Team News is explicitly opened', async () => {
@@ -171,7 +168,7 @@ describe('Team Overview compact navigation', () => {
     expect(screen.getByRole('tabpanel', { name: 'San Diego Padres headlines' })).toBeInTheDocument();
   });
 
-  it('loads one cached/coalesced calculated-intelligence result with the lightweight Team sWAR source on Briefing', async () => {
+  it('loads one cached/coalesced calculated-intelligence result while keeping the Team sWAR source unavailable', async () => {
     window.localStorage.clear();
     const teamSnapshot = {
       standings: { w: 75, l: 51, pct: 0.595, rs: 627, ra: 485, diff: 142 },
@@ -185,12 +182,12 @@ describe('Team Overview compact navigation', () => {
     await waitFor(() => {
       expect(fetch.mock.calls.filter(([url]) => String(url).includes('/api/intelligence-calculations'))).toHaveLength(1);
     });
-    expect(fetch.mock.calls.some(([url]) => String(url).includes('/api/fangraphs-models'))).toBe(true);
+    expect(fetch.mock.calls.some(([url]) => String(url).includes('/api/fangraphs-models'))).toBe(false);
 
     fireEvent.click(screen.getByRole('button', { name: 'Performance' }));
     await waitFor(() => {
       expect(fetch.mock.calls.some(([url]) => String(url).includes('/api/intelligence-calculations'))).toBe(true);
-      expect(fetch.mock.calls.some(([url]) => String(url).includes('/api/fangraphs-models'))).toBe(true);
+      expect(fetch.mock.calls.some(([url]) => String(url).includes('/api/fangraphs-models'))).toBe(false);
     });
     expect(fetch.mock.calls.filter(([url]) => String(url).includes('/api/intelligence-calculations'))).toHaveLength(1);
     window.localStorage.clear();

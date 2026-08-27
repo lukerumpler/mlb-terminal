@@ -116,6 +116,9 @@ export function getTeamSwarUnavailableReason(teamModelData) {
   if (teamWarStatus === 'provider-blocked') {
     return 'sWAR unavailable · FanGraphs blocked the server request before the current-season Team WAR table could be retrieved; no proxy is displayed.';
   }
+  if (teamWarStatus === 'authorization-required') {
+    return 'sWAR unavailable · an authorized current-season Team WAR provider is not connected; no proxy is displayed.';
+  }
   if (teamWarStatus === 'unparsed') {
     return 'sWAR unavailable · FanGraphs returned no parseable current-season Team WAR, and an independent second team-WAR feed is not connected.';
   }
@@ -2112,7 +2115,7 @@ function OverviewPage({ rosterDefaults = { battingPa:0, pitchingIp:0 }, defaultT
   const teamWarScopeLabel = teamWarResolution.mode === 'blended'
     ? `Blended sWAR · average of ${teamWarResolution.sources.map(source => source.source).join(' + ')}`
     : teamWarResolution.mode === 'single-source'
-      ? 'sWAR · FanGraphs only until a second verified same-season team source is connected'
+      ? `sWAR · ${teamWarResolution.sourceLabel} only until a second verified same-season Team WAR source is connected`
       : getTeamSwarUnavailableReason(teamModelData);
   const divisionWarData = useMemo(() => (Array.isArray(teamModelData?.divisionTeams) ? teamModelData.divisionTeams : [])
     .filter(row => row?.team && row?.totalWAR != null)
@@ -2128,7 +2131,9 @@ function OverviewPage({ rosterDefaults = { battingPa:0, pitchingIp:0 }, defaultT
   const formatDivisionWar = value => value == null || !Number.isFinite(Number(value)) ? '—' : `${Number(value) >= 0 ? '+' : ''}${Number(value).toFixed(1)}`;
   const fanGraphsHealthStatus = teamModelState === 'loading'
     ? 'loading'
-    : teamModelData?.providerBlocked
+    : teamModelData?.access === 'authorization-required'
+      ? 'authorization-required'
+      : teamModelData?.providerBlocked
       ? 'provider-blocked'
       : ['stale-cached', 'stale-local'].includes(teamModelData?.freshness)
       ? 'cached-fallback'
@@ -2141,8 +2146,8 @@ function OverviewPage({ rosterDefaults = { battingPa:0, pitchingIp:0 }, defaultT
   const projectedLossesValue = teamModelData?.advancedMetrics?.projectedLosses ?? calculatedMetrics.projectedLosses;
   const pythagoreanWinsValue = finiteMetric(calculatedMetrics.pythagoreanProjectedWins);
   const pythagoreanLossesValue = finiteMetric(calculatedMetrics.pythagoreanProjectedLosses);
-  const calculatedModelSource = teamModelData?.advancedMetrics?.projectedWins != null ? 'FanGraphs' : projectedWinsValue != null ? 'MLB Stats API · calculated' : 'FanGraphs';
-  const calculatedModelStatus = teamModelData?.advancedMetrics?.projectedWins != null ? fanGraphsHealthStatus : projectedWinsValue != null ? 'calculated' : fanGraphsHealthStatus;
+  const calculatedModelSource = projectedWinsValue != null ? 'MLB Stats API · calculated' : 'MLB Stats API';
+  const calculatedModelStatus = projectedWinsValue != null ? 'calculated' : 'unavailable';
   const pythagoreanModelStatus = pythagoreanWinsValue != null && pythagoreanLossesValue != null ? 'calculated' : calculatedIntelligenceState === 'loading' ? 'loading' : 'unavailable';
   const calculationProviderStatus = calculatedIntelligenceState === 'loading' ? 'loading' : calculatedIntelligence ? (calculatedIntelligence.freshness === 'stale-cached' ? 'cached-fallback' : 'calculated') : 'unavailable';
   const fanGraphsMetricStatus = value => resolveMetricProviderStatus(value, fanGraphsHealthStatus);
@@ -2159,8 +2164,10 @@ function OverviewPage({ rosterDefaults = { battingPa:0, pitchingIp:0 }, defaultT
         : affiliateSavant?.status === 'live' || affiliateSavant?.status === 'ready'
           ? 'verified'
           : affiliateSavant?.status ? 'unavailable' : 'loading';
-  const modelFreshness = teamModelData?.providerBlocked
-    ? 'provider blocked by upstream protection'
+  const modelFreshness = teamModelData?.access === 'authorization-required'
+    ? 'authorized provider not connected'
+    : teamModelData?.providerBlocked
+      ? 'provider blocked by upstream protection'
     : teamModelData?.freshness === 'stale-local'
       ? `local cached ${freshnessLabel(teamModelData?.retrievedAt)}`
       : freshnessLabel(teamModelData?.retrievedAt);
@@ -2773,13 +2780,13 @@ function OverviewPage({ rosterDefaults = { battingPa:0, pitchingIp:0 }, defaultT
         {val:<MetricValue value={fmtScorebookRate(team.avg)} loading={liveTeamDataMode === 'loading'} />,lbl:'Batting Avg',sub:'Contact'},
         {val:<MetricValue value={formatTeamMetric(team.k)} loading={liveTeamDataMode === 'loading'} />,     lbl:'Strikeouts', sub:'K'},
         {val:<MetricValue value={formatTeamMetric(team.sb)} loading={liveTeamDataMode === 'loading'} />,    lbl:'Stolen Bases',sub:'Speed'},
-        {val:<MetricValue value={teamWarValue} loading={liveTeamDataMode === 'loading'} />,lbl:teamWarHeadlineLabel, sub:<div><OverviewSourceBadge provider={teamWarResolution.mode === 'blended' ? 'Blended WAR' : 'FanGraphs'} status={fanGraphsHealthStatus} title={`${teamWarResolution.sourceLabel} Team WAR source: ${humanizeFeedStatus(teamModelData?.statuses?.teamWar || teamModelState)}`} />{teamModelData?.divisionAverageWAR != null && teamModelData?.teamWar != null && <div style={{fontSize:8,color:C.text3,marginTop:2}}>{team.div}: {Number(Number(teamModelData.teamWar) - Number(teamModelData.divisionAverageWAR)) >= 0 ? `+${(Number(teamModelData.teamWar) - Number(teamModelData.divisionAverageWAR)).toFixed(1)}` : (Number(teamModelData.teamWar) - Number(teamModelData.divisionAverageWAR)).toFixed(1)} div avg</div>}</div>, color:teamWarValue === 'Unavailable' ? C.text4 : C.purple},
+        {val:<MetricValue value={teamWarValue} loading={liveTeamDataMode === 'loading'} />,lbl:teamWarHeadlineLabel, sub:<div><OverviewSourceBadge provider={teamWarResolution.mode === 'blended' ? 'Blended WAR' : 'Team WAR source'} status={fanGraphsHealthStatus} title={`${teamWarResolution.sourceLabel} Team WAR source: ${humanizeFeedStatus(teamModelData?.statuses?.teamWar || teamModelState)}`} />{teamModelData?.divisionAverageWAR != null && teamModelData?.teamWar != null && <div style={{fontSize:8,color:C.text3,marginTop:2}}>{team.div}: {Number(Number(teamModelData.teamWar) - Number(teamModelData.divisionAverageWAR)) >= 0 ? `+${(Number(teamModelData.teamWar) - Number(teamModelData.divisionAverageWAR)).toFixed(1)}` : (Number(teamModelData.teamWar) - Number(teamModelData.divisionAverageWAR)).toFixed(1)} div avg</div>}</div>, color:teamWarValue === 'Unavailable' ? C.text4 : C.purple},
       ]}/>}
 
       {overviewView === 'performance' && <>
-      {/* Moved Unavailable / FanGraphs model panels toward the bottom as requested */}
+      {/* Moved unavailable model panels toward the bottom as requested. */}
       <div style={{display:'flex',justifyContent:'space-between',gap:12,flexWrap:'wrap',padding:'7px 10px',border:`1px solid ${C.borderLight}`,borderRadius:7,background:C.surface2,...sans({fontSize:9.5,color:C.text3})}}>
-        <span>Model source: <strong style={{color:C.text2}}>FanGraphs</strong> · {modelFreshness}</span>
+        <span>Team model source: <strong style={{color:C.text2}}>{teamModelData?.source || 'Authorized provider not connected'}</strong> · {modelFreshness}</span>
         <span>Playoff odds: {playoffOddsSource} · {teamWarHeadlineLabel}: {teamWarResolution.mode === 'blended' ? `average of ${teamWarResolution.sources.length} verified sources` : humanizeFeedStatus(teamModelData?.statuses?.teamWar || teamModelState)}</span>
       </div>
       <Panel title="Postseason Standing Context" accent={C.teal} badge="MLB Stats API">
@@ -2797,14 +2804,14 @@ function OverviewPage({ rosterDefaults = { battingPa:0, pitchingIp:0 }, defaultT
           <div style={sans({padding:'0 14px 10px',fontSize:9,color:C.text3,lineHeight:1.4})}>{standingsContext.divisionName} leader: <strong style={{color:C.text2}}>{standingsContext.divisionLeader} ({standingsContext.divisionLeaderRecord})</strong> · verified MLB standings context, not a projected probability.</div>
         </> : <OverviewEmptyState status={liveTeamDataMode === 'loading' ? 'Loading' : 'Unavailable'} message="Postseason standings context" detail="Verified division and Wild Card position will appear when the current MLB standings snapshot is available." />}
       </Panel>
-      <Panel title="Divisional WAR Comparison" accent={C.purple} badge={<span className="skip-overview-source-badges" style={{gap:10}}><OverviewSourceBadge provider="FanGraphs" status={fanGraphsHealthStatus} /></span>}>
+      <Panel title="Divisional WAR Comparison" accent={C.purple} badge={<span className="skip-overview-source-badges" style={{gap:10}}><OverviewSourceBadge provider="Team WAR source" status={fanGraphsHealthStatus} /></span>}>
         <div style={{ padding:'8px 14px 0', display:'flex', justifyContent:'space-between', gap:10, flexWrap:'wrap', alignItems:'baseline' }}>
-          <span style={sans({ fontSize:9.5, color:C.text3 })}>{teamModelData?.providerBlocked ? (divisionWarData.length ? 'Cached verified rows · provider blocked' : 'Provider blocked · no verified rows') : 'Verified WAR by division'}</span>
+          <span style={sans({ fontSize:9.5, color:C.text3 })}>{teamModelData?.access === 'authorization-required' ? 'Authorized Team WAR source not connected' : teamModelData?.providerBlocked ? (divisionWarData.length ? 'Cached verified rows · provider blocked' : 'Provider blocked · no verified rows') : 'Verified WAR by division'}</span>
           <span style={px({ fontSize:9, color:C.text4 })}>{divisionWarData.length ? `${divisionWarData.length} teams` : 'No verified rows'}</span>
         </div>
         {divisionWarData.length ? <Suspense fallback={<div role="status" style={{ height:178, display:'flex', alignItems:'center', justifyContent:'center', color:C.text3, ...px({ fontSize:10 }) }}>Loading WAR chart…</div>}>
           <DivisionalWarChart data={divisionWarData} selectedTeam={team.abbr} selectedTeamAccent={teamAccent} />
-        </Suspense> : <OverviewEmptyState status={teamModelData?.providerBlocked ? 'Provider blocked' : 'Unavailable'} message="Divisional WAR rows" detail="No verified FanGraphs divisional WAR rows are available for this view, so SKIP does not reserve chart-sized space for an empty comparison." />}
+        </Suspense> : <OverviewEmptyState status={teamModelData?.access === 'authorization-required' ? 'Source not connected' : teamModelData?.providerBlocked ? 'Provider blocked' : 'Unavailable'} message="Divisional WAR rows" detail="No verified authorized divisional Team WAR rows are available for this view, so SKIP does not reserve chart-sized space for an empty comparison." />}
         {divisionWarData.length > 0 && <div className="skip-divisional-war-table-wrap">
           <table className="skip-divisional-war-table" aria-label="Exact divisional WAR values">
             <thead><tr><th scope="col">Team</th><th scope="col">Total</th><th scope="col">Off</th><th scope="col">Pitch</th><th scope="col">Def</th></tr></thead>
@@ -2817,23 +2824,23 @@ function OverviewPage({ rosterDefaults = { battingPa:0, pitchingIp:0 }, defaultT
             </tr>)}</tbody>
           </table>
         </div>}
-        <div style={sans({ padding:'0 14px 10px', fontSize:9, color:C.text4, lineHeight:1.4 })}>{teamModelData?.providerBlocked ? (divisionWarData.length ? 'Historical cache; not live.' : 'No cached divisional WAR available.') : divisionWarData.length ? <><span style={{ color:teamAccent, fontWeight:800 }}>{team.abbr} highlighted in club color</span><span> · division peers remain neutral purple · missing components shown as —.</span></> : 'No verified divisional WAR available.'}</div>
+        <div style={sans({ padding:'0 14px 10px', fontSize:9, color:C.text4, lineHeight:1.4 })}>{teamModelData?.access === 'authorization-required' ? 'Authorized Team WAR source not connected.' : teamModelData?.providerBlocked ? (divisionWarData.length ? 'Historical cache; not live.' : 'No cached divisional WAR available.') : divisionWarData.length ? <><span style={{ color:teamAccent, fontWeight:800 }}>{team.abbr} highlighted in club color</span><span> · division peers remain neutral purple · missing components shown as —.</span></> : 'No verified divisional WAR available.'}</div>
       </Panel>
       <Panel title="Advanced Models & Savant" accent={C.purple}>
         <div className="skip-overview-panel-status" role="status" aria-label="Advanced models data sources">
           <span>Sources</span>
-          <OverviewSourceBadge provider="FanGraphs" status={fanGraphsHealthStatus} />
+          <OverviewSourceBadge provider="Team WAR source" status={fanGraphsHealthStatus} />
           <OverviewSourceBadge provider="MLB Stats API" status={calculationProviderStatus} />
           <OverviewSourceBadge provider="Savant" status={savantHealthStatus} />
         </div>
         <div className="skip-balanced-grid" style={{padding:'10px 14px',display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(90px,1fr))',gap:8}}>
-          {[['Win pace W',projectedWinsValue,1,calculatedModelSource,calculatedModelStatus],['Win pace L',projectedLossesValue,1,calculatedModelSource,calculatedModelStatus],['Pythag W',pythagoreanWinsValue,1,'MLB Stats API',pythagoreanModelStatus],['Pythag L',pythagoreanLossesValue,1,'MLB Stats API',pythagoreanModelStatus],['Off WAR',teamModelData?.advancedMetrics?.offenseWar,1,'FanGraphs',fanGraphsHealthStatus],['Def WAR',teamModelData?.advancedMetrics?.defenseWar,1,'FanGraphs',fanGraphsHealthStatus],['xwOBA',teamSavantDisplayData?.expectedWOBA,3,'Savant',savantHealthStatus],['Exit velo',teamSavantDisplayData?.exitVelocity,1,'Savant',savantHealthStatus]].map(([label,value,digits,provider,status])=>{
-            const metricStatus = provider === 'FanGraphs' ? fanGraphsMetricStatus(value) : status;
-            const metricTitle = provider === 'FanGraphs' ? fanGraphsMetricTitle(label, value) : `${provider} metric source health`;
+          {[['Win pace W',projectedWinsValue,1,calculatedModelSource,calculatedModelStatus],['Win pace L',projectedLossesValue,1,calculatedModelSource,calculatedModelStatus],['Pythag W',pythagoreanWinsValue,1,'MLB Stats API',pythagoreanModelStatus],['Pythag L',pythagoreanLossesValue,1,'MLB Stats API',pythagoreanModelStatus],['Off WAR',teamModelData?.advancedMetrics?.offenseWar,1,'Authorized WAR source',fanGraphsHealthStatus],['Def WAR',teamModelData?.advancedMetrics?.defenseWar,1,'Authorized WAR source',fanGraphsHealthStatus],['xwOBA',teamSavantDisplayData?.expectedWOBA,3,'Savant',savantHealthStatus],['Exit velo',teamSavantDisplayData?.exitVelocity,1,'Savant',savantHealthStatus]].map(([label,value,digits,provider,status])=>{
+            const metricStatus = provider === 'Authorized WAR source' ? fanGraphsMetricStatus(value) : status;
+            const metricTitle = provider === 'Authorized WAR source' ? (value == null ? `An authorized provider has not supplied a verified ${label} value.` : `${provider} metric source health`) : `${provider} metric source health`;
             return <div key={label} title={metricTitle} style={{padding:'8px',border:`1px solid ${C.borderLight}`,borderRadius:6,background:C.surface2}}><div style={px({fontSize:14,fontWeight:800,color:value==null?C.text3:C.text})}>{value==null?'—':Number(value).toFixed(digits)}</div><div style={{display:'flex',justifyContent:'space-between',alignItems:'center',marginTop:4}}><span style={sans({fontSize:8.5,color:C.text3,textTransform:'uppercase',letterSpacing:'.05em'})}>{label}</span>{value == null && <span style={px({fontSize:8,color:C.text4,letterSpacing:'.04em'})}>—</span>}</div></div>;
           })}
         </div>
-        <div title="Playoff odds and Team WAR are shown only when FanGraphs returns a source-backed team-specific value. Current win pace and Pythagorean pace are calculated from verified MLB standings and shown separately." style={{padding:'0 14px 10px',display:'flex',alignItems:'center',gap:8,flexWrap:'wrap',...sans({fontSize:9,color:C.text3})}}>{(calculatedModelSource === 'MLB Stats API · calculated' || pythagoreanWinsValue != null) ? 'MLB calculated · pace: record · pythag: RS/RA · Team WAR: FanGraphs only · playoff odds: FanGraphs only' : `FanGraphs projections · ${modelFreshness}`} · {teamSavantDisplayData?.source || 'Baseball Savant'} · <SavantFreshnessText data={teamSavantDisplayData} /></div>
+        <div title="Team WAR is shown only when an authorized provider returns a source-backed team-specific value. Current win pace and Pythagorean pace are calculated from verified MLB standings and shown separately." style={{padding:'0 14px 10px',display:'flex',alignItems:'center',gap:8,flexWrap:'wrap',...sans({fontSize:9,color:C.text3})}}>{(calculatedModelSource === 'MLB Stats API · calculated' || pythagoreanWinsValue != null) ? 'MLB calculated · pace: record · pythag: RS/RA · Team WAR: authorized provider only · playoff odds: source-backed only' : `Authorized model source · ${modelFreshness}`} · {teamSavantDisplayData?.source || 'Baseball Savant'} · <SavantFreshnessText data={teamSavantDisplayData} /></div>
       </Panel>
       </>}
       {overviewView === 'operations' && <BallparkWeatherPanel teamKey={selTeam} />}

@@ -128,8 +128,8 @@
 - [x] Add regression coverage for the confirmed live table shape and production failure diagnostics, validate the real Team Overview result, and publish the repair.
 
 - [x] Inventory all current FanGraphs network retrieval paths, their API routes, caches, and affected Team Overview or Player Profile displays.
-- [ ] Hard-disable unapproved FanGraphs retrieval without using browser cookies, header workarounds, proxies, or alternate access-control evasion.
-- [ ] Preserve explicit provider-blocked or unavailable UI states and remove any stale FanGraphs snapshot that could be presented as fresh verified data.
+- [x] Hard-disable unapproved FanGraphs retrieval without using browser cookies, header workarounds, proxies, or alternate access-control evasion.
+- [x] Preserve explicit provider-blocked or unavailable UI states and remove any stale FanGraphs snapshot that could be presented as fresh verified data.
 - [ ] Add no-network regressions for each retired FanGraphs retrieval path, validate affected screens, document the remaining licensing requirement, and publish the remediation.
 
 - [x] Verify whether the supplied `fangraphs-player-advanced` path exists in the canonical project and distinguish it from current player advanced-data providers.
@@ -169,3 +169,5 @@
 - [x] Define a reusable backend consensus gate that accepts only authorized, equivalent, exact-season metric records and reports agreement without claiming a 95% accuracy guarantee.
 - [x] Require at least 65% eligible-source agreement for a consensus output, retain every source input and rejected-record reason, and prevent incompatible metric families from blending.
 - [x] Keep source-transparent sWAR restricted to provider WAR inputs; label any future calculated metric as model-derived and expose its separate provenance and confidence state.
+
+- [ ] Save and publish the completed FanGraphs production-retirement remediation after verifying the final tracked state.

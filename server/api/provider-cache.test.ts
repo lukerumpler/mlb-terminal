@@ -70,160 +70,44 @@ afterEach(() => {
   __resetNcaaProxyStateForTests();
 });
 
-describe("FanGraphs provider cache", () => {
-  it("coalesces identical model loads and serves the second read from cache", async () => {
-    const fetchMock = vi.fn(
-      async (url: string) =>
-        new Response(html("TST", "72.4%", "18.2"), {
-          status: 200,
-          headers: { "content-type": "text/html" },
-        })
-    );
+describe("retired FanGraphs route", () => {
+  it("makes no upstream request and returns an authorization-required Team WAR contract", async () => {
+    const fetchMock = vi.fn();
     vi.stubGlobal("fetch", fetchMock);
-    const first = response();
-    const second = response();
+    const result = response();
     await fangraphsHandler(
-      req("/api/fangraphs-models?team=TST&season=2099"),
-      first
+      req("/api/fangraphs-models?team=LAD&season=2099"),
+      result
     );
-    await fangraphsHandler(
-      req("/api/fangraphs-models?team=TST&season=2099"),
-      second
-    );
-    expect(fetchMock).toHaveBeenCalledTimes(2);
-    expect(first.statusCode).toBe(200);
-    expect(second.headers["X-Provider-Cache"]).toBe("HIT");
-    expect((second.body as { freshness: string }).freshness).toBe("cached");
-  });
 
-  it("cools down repeated FanGraphs model failures instead of reopening both sources immediately", async () => {
-    const fetchMock = vi.fn(async () => {
-      throw Object.assign(new Error("FanGraphs unavailable"), { status: 502 });
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(result.statusCode).toBe(410);
+    expect(result.body).toMatchObject({
+      found: false,
+      retired: true,
+      access: "authorization-required",
+      teamWar: null,
+      swar: { value: null, mode: "unavailable" },
     });
+  });
+
+  it("returns no aggregate rows and never serves a stale snapshot", async () => {
+    const fetchMock = vi.fn();
     vi.stubGlobal("fetch", fetchMock);
-    const first = response();
+    const result = response();
     await fangraphsHandler(
-      req("/api/fangraphs-models?team=LAD&season=2093"),
-      first
+      req("/api/fangraphs-models?mode=aggregate&season=2099"),
+      result
     );
-    const second = response();
-    await fangraphsHandler(
-      req("/api/fangraphs-models?team=LAD&season=2093"),
-      second
-    );
-    expect(first.statusCode).toBe(502);
-    expect(second.statusCode).toBe(503);
-    expect(second.body).toMatchObject({
-      error: "FanGraphs daily refresh already attempted",
-      retryAfter: expect.any(Number),
+
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(result.statusCode).toBe(410);
+    expect(result.body).toMatchObject({
+      retired: true,
+      access: "authorization-required",
+      teams: [],
+      freshness: "unavailable",
     });
-    expect(fetchMock).toHaveBeenCalledTimes(2);
-  });
-
-  it("keeps a 429 cooldown distinct from same-key daily suppression", async () => {
-    const fetchMock = vi.fn(
-      async () =>
-        new Response("busy", { status: 429, headers: { "Retry-After": "12" } })
-    );
-    vi.stubGlobal("fetch", fetchMock);
-
-    const first = response();
-    await fangraphsHandler(
-      req("/api/fangraphs-models?team=AAA&season=2091"),
-      first
-    );
-    const differentKey = response();
-    await fangraphsHandler(
-      req("/api/fangraphs-models?team=BBB&season=2091"),
-      differentKey
-    );
-    expect(first.statusCode).toBe(429);
-    expect(differentKey.statusCode).toBe(429);
-    expect(differentKey.headers["Retry-After"]).toBeDefined();
-    expect(differentKey.body).toMatchObject({
-      error: "FanGraphs rate limit cooldown active",
-    });
-    expect(fetchMock).toHaveBeenCalledTimes(2);
-  });
-
-  it("allows one new FanGraphs refresh after the UTC day boundary", async () => {
-    vi.useFakeTimers();
-    vi.setSystemTime(new Date("2026-08-16T23:44:00.000Z"));
-    const fetchMock = vi
-      .fn()
-      .mockResolvedValueOnce(
-        new Response(html("DAY", "55.0%", "9.1"), { status: 200 })
-      )
-      .mockResolvedValueOnce(
-        new Response(html("DAY", "55.0%", "9.1"), { status: 200 })
-      )
-      .mockResolvedValueOnce(
-        new Response(html("DAY", "56.0%", "9.4"), { status: 200 })
-      )
-      .mockResolvedValueOnce(
-        new Response(html("DAY", "56.0%", "9.4"), { status: 200 })
-      );
-    vi.stubGlobal("fetch", fetchMock);
-
-    const first = response();
-    await fangraphsHandler(
-      req("/api/fangraphs-models?team=DAY&season=2097"),
-      first
-    );
-    vi.setSystemTime(new Date("2026-08-16T23:59:59.000Z"));
-    const sameDay = response();
-    await fangraphsHandler(
-      req("/api/fangraphs-models?team=DAY&season=2097"),
-      sameDay
-    );
-    expect(sameDay.headers["X-Provider-Cache"]).toBe("HIT");
-    expect(fetchMock).toHaveBeenCalledTimes(2);
-
-    vi.setSystemTime(new Date("2026-08-17T00:00:01.000Z"));
-    const nextDay = response();
-    await fangraphsHandler(
-      req("/api/fangraphs-models?team=DAY&season=2097"),
-      nextDay
-    );
-    expect(nextDay.statusCode).toBe(200);
-    expect(fetchMock).toHaveBeenCalledTimes(4);
-  });
-
-  it("serves a verified stale model when FanGraphs returns 429 after cache expiry", async () => {
-    vi.useFakeTimers();
-    vi.setSystemTime(new Date("2026-08-16T23:59:00.000Z"));
-    const fetchMock = vi
-      .fn()
-      .mockResolvedValueOnce(
-        new Response(html("STA", "61.0%", "11.4"), { status: 200 })
-      )
-      .mockResolvedValueOnce(
-        new Response(html("STA", "61.0%", "11.4"), { status: 200 })
-      )
-      .mockResolvedValueOnce(
-        new Response("busy", { status: 429, headers: { "Retry-After": "9" } })
-      )
-      .mockResolvedValueOnce(
-        new Response("busy", { status: 429, headers: { "Retry-After": "9" } })
-      );
-    vi.stubGlobal("fetch", fetchMock);
-    const seeded = response();
-    await fangraphsHandler(
-      req("/api/fangraphs-models?team=STA&season=2098"),
-      seeded
-    );
-    vi.setSystemTime(new Date("2026-08-17T00:00:01.000Z"));
-    const stale = response();
-    await fangraphsHandler(
-      req("/api/fangraphs-models?team=STA&season=2098"),
-      stale
-    );
-    expect(stale.statusCode).toBe(200);
-    expect(stale.headers["X-Provider-Cache"]).toBe("STALE");
-    expect((stale.body as { freshness: string }).freshness).toBe(
-      "stale-cached"
-    );
-    expect((stale.body as { playoffOdds: number }).playoffOdds).toBe(61);
   });
 });
 

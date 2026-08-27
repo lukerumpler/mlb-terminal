@@ -530,8 +530,8 @@ function DivisionalWarTooltip({ active, payload }) {
             lineHeight: 1.35,
           }}
         >
-          Separate defensive WAR was not returned by the verified FanGraphs
-          aggregate feed.
+          Separate defensive WAR is unavailable because an authorized Team WAR
+          source is not connected.
         </div>
       )}
     </div>

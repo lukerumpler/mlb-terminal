@@ -1,10 +1,10 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
-  __resetMlbClientStateForTests,
   __resetFanGraphsLocalSnapshotForTests,
+  __resetMlbClientStateForTests,
   getTeamAggregateWar,
   getTeamModelSources,
-} from "../client/src/api/mlb.js";
+} from '../client/src/api/mlb.js';
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -13,127 +13,52 @@ afterEach(() => {
   localStorage.clear();
 });
 
-describe("browser provider request cache", () => {
-  it("reuses FanGraphs model responses within the provider TTL", async () => {
-    const fetchMock = vi.fn(async () => new Response(JSON.stringify({
-      found: true,
-      teamWar: 42.4,
-      playoffOdds: 88.1,
-      statuses: { teamWar: "live", playoffOdds: "live" },
-    }), { status: 200, headers: { "content-type": "application/json" } }));
-    vi.stubGlobal("fetch", fetchMock);
+describe('retired browser FanGraphs source boundary', () => {
+  it('returns an authorization-required Team WAR state without making a browser request', async () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal('fetch', fetchMock);
 
-    await getTeamModelSources("LAD", 2026);
-    await getTeamModelSources("LAD", 2026);
+    const result = await getTeamModelSources('LAD', 2026);
 
-    expect(fetchMock).toHaveBeenCalledTimes(1);
-  });
-
-  it("serves the last verified model snapshot when FanGraphs refresh returns 502", async () => {
-    const success = new Response(JSON.stringify({
-      found: true,
-      teamWar: 42.4,
-      playoffOdds: 88.1,
-      statuses: { teamWar: "live", playoffOdds: "live" },
-    }), { status: 200, headers: { "content-type": "application/json" } });
-    const fetchMock = vi.fn()
-      .mockResolvedValueOnce(success)
-      .mockResolvedValueOnce(new Response(JSON.stringify({ error: "FanGraphs model sources unavailable" }), { status: 502 }));
-    vi.stubGlobal("fetch", fetchMock);
-
-    await getTeamModelSources("LAD", 2026);
-    __resetMlbClientStateForTests();
-    const fallback = await getTeamModelSources("LAD", 2026);
-
-    expect(fetchMock).toHaveBeenCalledTimes(2);
-    expect(fallback).toEqual(expect.objectContaining({ found: true, teamWar: 42.4, playoffOdds: 88.1, freshness: "stale-local" }));
-    expect(fallback.staleAgeMs).toBeGreaterThanOrEqual(0);
-  });
-
-  it("retries after a failed stale refresh and replaces the snapshot after success", async () => {
-    localStorage.setItem("skip-fangraphs-model-snapshot-v1:/api/fangraphs-models?team=LAD&season=2026", JSON.stringify({
-      savedAt: Date.now() - 60 * 60_000,
-      data: { found: true, teamWar: 40.1, playoffOdds: 80.2 },
-    }));
-    const fetchMock = vi.fn()
-      .mockResolvedValueOnce(new Response("temporary failure", { status: 502 }))
-      .mockResolvedValueOnce(new Response(JSON.stringify({ found: true, teamWar: 42.4, playoffOdds: 88.1, freshness: "live" }), { status: 200 }));
-    vi.stubGlobal("fetch", fetchMock);
-
-    const stale = await getTeamModelSources("LAD", 2026);
-    __resetMlbClientStateForTests();
-    const fresh = await getTeamModelSources("LAD", 2026);
-
-    expect(stale.freshness).toBe("stale-local");
-    expect(stale.teamWar).toBe(40.1);
-    expect(fresh.freshness).toBe("live");
-    expect(fresh.teamWar).toBe(42.4);
-    expect(fetchMock).toHaveBeenCalledTimes(2);
-  });
-
-  it("does not use a local snapshot older than seven days", async () => {
-    localStorage.setItem("skip-fangraphs-model-snapshot-v1:/api/fangraphs-models?team=LAD&season=2026", JSON.stringify({
-      savedAt: Date.now() - 8 * 24 * 60 * 60_000,
-      data: { found: true, teamWar: 42.4, playoffOdds: 88.1 },
-    }));
-    vi.stubGlobal("fetch", vi.fn(async () => new Response("upstream unavailable", { status: 502 })));
-
-    const result = await getTeamModelSources("LAD", 2026);
-
-    expect(result.found).toBe(false);
-    expect(result.teamWar).toBeNull();
-    expect(result.statuses.teamWar).toBe("request-failed");
-  });
-
-  it("preserves an explicit FanGraphs protection block in the Team WAR fallback state", async () => {
-    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({
-      error: "FanGraphs provider blocked the model request",
-      providerBlocked: true,
-      teamWarMissReason: "provider-blocked",
-    }), { status: 502, headers: { "content-type": "application/json" } })));
-
-    const result = await getTeamModelSources("SD", 2026);
-
-    expect(result).toEqual(expect.objectContaining({
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(result).toMatchObject({
       found: false,
-      providerBlocked: true,
+      retired: true,
+      source: 'Authorized Team WAR source not connected',
+      access: 'authorization-required',
       teamWar: null,
-      teamWarMissReason: "provider-blocked",
-    }));
-    expect(result.statuses.teamWar).toBe("provider-blocked");
+      teamWarMissReason: 'authorization-required',
+      statuses: { teamWar: 'authorization-required', playoffOdds: 'authorization-required' },
+    });
   });
 
-  it("keeps model and aggregate local snapshots in separate shapes", async () => {
-    const fetchMock = vi.fn()
-      .mockResolvedValueOnce(new Response(JSON.stringify({ found: true, teamWar: 42.4, playoffOdds: 88.1 }), { status: 200 }))
-      .mockResolvedValueOnce(new Response(JSON.stringify({ teams: [{ team: "Los Angeles Dodgers", totalWAR: 42.4, battingWAR: 24.3, pitchingWAR: 18.1 }] }), { status: 200 }));
-    vi.stubGlobal("fetch", fetchMock);
+  it('clears old local FanGraphs snapshots instead of serving them as a stale Team WAR value', async () => {
+    const legacyKey = 'skip-fangraphs-model-snapshot-v1:/api/fangraphs-models?team=LAD&season=2026';
+    localStorage.setItem(legacyKey, JSON.stringify({ savedAt: Date.now(), data: { found: true, teamWar: 42.4 } }));
+    const fetchMock = vi.fn();
+    vi.stubGlobal('fetch', fetchMock);
 
-    await getTeamModelSources("LAD", 2026);
-    await getTeamAggregateWar("Los Angeles Dodgers", ["Los Angeles Dodgers"], 2026);
+    const result = await getTeamModelSources('LAD', 2026);
 
-    expect(JSON.parse(localStorage.getItem("skip-fangraphs-model-snapshot-v1:/api/fangraphs-models?team=LAD&season=2026")).data.teamWar).toBe(42.4);
-    expect(JSON.parse(localStorage.getItem("skip-fangraphs-aggregate-snapshot-v1:/api/fangraphs-models?mode=aggregate&season=2026")).data.teams).toHaveLength(1);
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(localStorage.getItem(legacyKey)).toBeNull();
+    expect(result).toMatchObject({ teamWar: null, freshness: 'unavailable', retired: true });
   });
 
-  it("coalesces concurrent aggregate WAR requests", async () => {
-    let resolveResponse;
-    const responsePromise = new Promise(resolve => { resolveResponse = resolve; });
-    const fetchMock = vi.fn(() => responsePromise);
-    vi.stubGlobal("fetch", fetchMock);
+  it('returns no aggregate or divisional WAR values without making a browser request', async () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal('fetch', fetchMock);
 
-    const first = getTeamAggregateWar("Los Angeles Dodgers", ["Los Angeles Dodgers"], 2026);
-    const second = getTeamAggregateWar("Los Angeles Dodgers", ["Los Angeles Dodgers"], 2026);
-    expect(fetchMock).toHaveBeenCalledTimes(1);
+    const result = await getTeamAggregateWar('Los Angeles Dodgers', ['Los Angeles Dodgers'], 2026);
 
-    resolveResponse(new Response(JSON.stringify({
-      teams: [{ team: "Los Angeles Dodgers", totalWAR: 42.4, battingWAR: 24.3, pitchingWAR: 18.1 }],
-      freshness: "live",
-    }), { status: 200, headers: { "content-type": "application/json" } }));
-
-    await expect(Promise.all([first, second])).resolves.toEqual([
-      expect.objectContaining({ teamWar: 42.4, divisionAverageWAR: 42.4 }),
-      expect.objectContaining({ teamWar: 42.4, divisionAverageWAR: 42.4 }),
-    ]);
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(result).toMatchObject({
+      teamWar: null,
+      offensiveWAR: null,
+      defensiveWAR: null,
+      divisionAverageWAR: null,
+      divisionTeams: [],
+      status: 'authorization-required',
+    });
   });
 });

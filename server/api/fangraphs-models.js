@@ -1,131 +1,80 @@
-import { applyCors, isRateLimited, rateLimitResponse } from "./_shared.js";
-
-import { createHash } from 'node:crypto';
-import { readDurableCache, writeDurableCache } from '../durable-cache';
-import { hasAttemptedProviderToday, nextUtcMidnightMs, utcDayKey } from './daily-provider-policy.js';
+import { applyCors } from './_shared.js';
 import { resolveSwar } from '../swar.js';
 
 const DEFAULT_SEASON = 2026;
 const TEAM_CODE = /^[A-Z]{2,3}$/;
-const ODDS_URL = "https://www.fangraphs.com/standings/playoff-odds/fg/mlb";
-const WAR_URL = "https://www.fangraphs.com/depthcharts.aspx?position=Team";
-const AGGREGATE_WAR_URL = (season, stats) =>
-  `https://www.fangraphs.com/leaders-legacy.aspx?pos=all&stats=${stats}&lg=all&qual=y&type=8&season=${season}&season1=${season}&month=0&ind=0&team=0%2Cts&rost=0&age=0%2C100&filter=&players=&page=1_50`;
-const UA = "Mozilla/5.0 (compatible; SKIPBaseball/1.0)";
-const CACHE_TTL_MS = 15 * 60_000;
-const STALE_TTL_MS = 60 * 60_000;
-const DEFAULT_COOLDOWN_MS = 30_000;
-const FANGRAPHS_FAILURE_COOLDOWN_MS = 15_000;
-const modelCache = new Map();
-const modelInFlight = new Map();
-const aggregateWarCache = new Map();
-const aggregateWarInFlight = new Map();
-let fanGraphsCooldownUntil = 0;
-const modelFailureCooldownUntil = new Map();
-const modelDailyAttemptDay = new Map();
-const aggregateDailyAttemptDay = new Map();
 const TEAM_NAME_ALIASES = {
-  ARI: ["Diamondbacks"], ATH: ["Athletics"], ATL: ["Braves"],
-  BAL: ["Orioles"], BOS: ["Red Sox"], CHC: ["Cubs"], CIN: ["Reds"],
-  CLE: ["Guardians"], COL: ["Rockies"], CWS: ["White Sox"], DET: ["Tigers"],
-  HOU: ["Astros"], KC: ["Royals"], KCR: ["Royals"], LAA: ["Angels"],
-  LAD: ["Dodgers"], MIA: ["Marlins"], MIL: ["Brewers"], MIN: ["Twins"],
-  NYM: ["Mets"], NYY: ["Yankees"], OAK: ["Athletics"], PHI: ["Phillies"],
-  PIT: ["Pirates"], SD: ["Padres"], SEA: ["Mariners"], SF: ["Giants"],
-  STL: ["Cardinals"], TB: ["Rays"], TEX: ["Rangers"], TOR: ["Blue Jays"],
-  WSH: ["Nationals"],
+  ARI: ['Diamondbacks'], ATH: ['Athletics'], ATL: ['Braves'],
+  BAL: ['Orioles'], BOS: ['Red Sox'], CHC: ['Cubs'], CIN: ['Reds'],
+  CLE: ['Guardians'], COL: ['Rockies'], CWS: ['White Sox'], DET: ['Tigers'],
+  HOU: ['Astros'], KC: ['Royals'], KCR: ['Royals'], LAA: ['Angels'],
+  LAD: ['Dodgers'], MIA: ['Marlins'], MIL: ['Brewers'], MIN: ['Twins'],
+  NYM: ['Mets'], NYY: ['Yankees'], OAK: ['Athletics'], PHI: ['Phillies'],
+  PIT: ['Pirates'], SD: ['Padres'], SEA: ['Mariners'], SF: ['Giants'],
+  STL: ['Cardinals'], TB: ['Rays'], TEX: ['Rangers'], TOR: ['Blue Jays'],
+  WSH: ['Nationals'],
 };
 
-export function __seedFanGraphsModelCacheForTests(teamAbbr, season, data, { expiresAt, staleExpiresAt } = {}) {
-  modelCache.set(modelKey(teamAbbr, season), {
-    data,
-    expiresAt: expiresAt ?? Date.now() - 1,
-    staleExpiresAt: staleExpiresAt ?? Date.now() + 60_000,
-  });
+/**
+ * Retained only as a migration-safe test helper. No FanGraphs record can be
+ * hydrated, cached, or served through production SKIP routes without a later
+ * authorized production access path.
+ */
+export function ensureBackendTeamSwar(data) {
+  if (!data || typeof data !== 'object') return data;
+  const season = Number.isInteger(Number(data.season)) ? Number(data.season) : DEFAULT_SEASON;
+  return {
+    ...data,
+    source: 'Authorized Team WAR source not connected',
+    teamWar: null,
+    swar: resolveSwar({ season, candidates: [] }),
+    statuses: { ...(data.statuses || {}), teamWar: 'authorization-required' },
+  };
+}
+
+export function __seedFanGraphsModelCacheForTests() {
+  // Retired intentionally: stale FanGraphs snapshots must not reach production.
 }
 
 export function __resetFanGraphsProviderStateForTests() {
-  modelCache.clear();
-  modelInFlight.clear();
-  aggregateWarCache.clear();
-  aggregateWarInFlight.clear();
-  modelFailureCooldownUntil.clear();
-  modelDailyAttemptDay.clear();
-  aggregateDailyAttemptDay.clear();
-  fanGraphsCooldownUntil = 0;
+  // Retired intentionally: there is no FanGraphs provider state in production.
 }
 
 export function isFanGraphsProviderBlockedResponse(status, body) {
   return Number(status) === 403 && /cloudflare|just a moment|challenge/i.test(String(body || ''));
 }
 
-function parseRetryAfterMs(response) {
-  const value = response?.headers?.get?.("Retry-After");
-  if (!value) return DEFAULT_COOLDOWN_MS;
-  const seconds = Number(value);
-  if (Number.isFinite(seconds))
-    return Math.max(1_000, Math.min(120_000, seconds * 1_000));
-  const date = Date.parse(value);
-  return Number.isFinite(date)
-    ? Math.max(1_000, Math.min(120_000, date - Date.now()))
-    : DEFAULT_COOLDOWN_MS;
-}
-
-function durableFanGraphsKey(scope) {
-  return `fangraphs:${createHash('sha256').update(scope).digest('hex')}`;
-}
-
-function modelKey(teamAbbr, season) {
-  return `${teamAbbr}:${season}`;
-}
-
-function staleModel(cacheEntry) {
-  return cacheEntry && cacheEntry.staleExpiresAt > Date.now()
-    ? cacheEntry
-    : null;
-}
-
-export function ensureBackendTeamSwar(data) {
-  if (!data || typeof data !== 'object') return data;
-  if (data.swar?.mode === 'blended' || data.swar?.mode === 'single-source' || data.swar?.mode === 'unavailable') return data;
-  const season = Number.isInteger(Number(data.season)) ? Number(data.season) : DEFAULT_SEASON;
-  const verifiedTeamWar = data.teamWar != null && Number.isFinite(Number(data.teamWar)) ? Number(data.teamWar) : null;
-  return {
-    ...data,
-    swar: resolveSwar({
-      season,
-      candidates: [{ sourceId: 'fangraphs', source: 'FanGraphs', value: verifiedTeamWar, season, verified: true }],
-    }),
-  };
-}
-
 function stripTags(value) {
-  return String(value || "")
-    .replace(/<[^>]+>/g, " ")
-    .replace(/&amp;/g, "&")
+  return String(value || '')
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/&amp;/g, '&')
     .replace(/&#39;/g, "'")
     .replace(/&quot;/g, '"')
-    .replace(/\s+/g, " ")
+    .replace(/\s+/g, ' ')
     .trim();
 }
 
 function cellsFromRow(row) {
-  return [
-    ...String(row || "").matchAll(/<t[dh][^>]*>([\s\S]*?)<\/t[dh]>/gi),
-  ].map(match => stripTags(match[1]));
+  return [...String(row || '').matchAll(/<t[dh][^>]*>([\s\S]*?)<\/t[dh]>/gi)].map(match => stripTags(match[1]));
 }
 
 function tablesFromHtml(html) {
-  return [
-    ...String(html || "").matchAll(/<table[^>]*>([\s\S]*?)<\/table>/gi),
-  ].map(match => match[1]);
+  return [...String(html || '').matchAll(/<table[^>]*>([\s\S]*?)<\/table>/gi)].map(match => match[1]);
 }
 
 function numeric(value) {
-  const match = String(value || "")
-    .replace(/,/g, "")
-    .match(/-?\d+(?:\.\d+)?/);
+  const match = String(value || '').replace(/,/g, '').match(/-?\d+(?:\.\d+)?/);
   return match ? Number(match[0]) : null;
+}
+
+function normalizeMetricKey(value) {
+  return String(value || '').toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');
+}
+
+function matchesTeamName(cell, teamAbbr) {
+  const upper = String(teamAbbr).toUpperCase();
+  const aliases = [upper, ...(TEAM_NAME_ALIASES[upper] || [])];
+  return aliases.some(alias => new RegExp(`(?:^|\\s)${alias.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?:\\s|$)`, 'i').test(cell));
 }
 
 function findTeamRow(html, teamAbbr) {
@@ -138,44 +87,20 @@ function findTeamRow(html, teamAbbr) {
   return null;
 }
 
-function parsePercentage(value) {
-  const match = String(value || "").match(/(\d+(?:\.\d+)?)\s*%/);
-  return match ? Number(match[1]) : null;
-}
-
-function normalizeMetricKey(value) {
-  return String(value || "")
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "_")
-    .replace(/^_|_$/g, "");
-}
-
-function matchesTeamName(cell, teamAbbr) {
-  const upper = String(teamAbbr).toUpperCase();
-  const aliases = [upper, ...(TEAM_NAME_ALIASES[upper] || [])];
-  return aliases.some(alias =>
-    new RegExp(
-      `(?:^|\\s)${alias.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?:\\s|$)`,
-      "i"
-    ).test(cell)
-  );
-}
-
 function findTeamRowDetails(html, teamAbbr) {
   for (const table of tablesFromHtml(html)) {
     const headerMatch = table.match(/<tr[^>]*>([\s\S]*?)<\/tr>/i);
     const headers = headerMatch ? cellsFromRow(headerMatch[1]) : [];
     for (const row of table.matchAll(/<tr[^>]*>([\s\S]*?)<\/tr>/gi)) {
       const cells = cellsFromRow(row[1]);
-      if (cells.some(cell => matchesTeamName(cell, teamAbbr))) {
-        const metrics = {};
-        cells.forEach((cell, index) => {
-          const key = normalizeMetricKey(headers[index]);
-          const value = numeric(cell);
-          if (key && value != null) metrics[key] = value;
-        });
-        return { cells, metrics };
-      }
+      if (!cells.some(cell => matchesTeamName(cell, teamAbbr))) continue;
+      const metrics = {};
+      cells.forEach((cell, index) => {
+        const key = normalizeMetricKey(headers[index]);
+        const value = numeric(cell);
+        if (key && value != null) metrics[key] = value;
+      });
+      return { cells, metrics };
     }
   }
   return null;
@@ -189,90 +114,59 @@ export function diagnoseFanGraphsTeamWarMiss(html, teamAbbr) {
 }
 
 export function parseFanGraphsProviderUpdatedText(html) {
-  const text = stripTags(html);
-  const match = text.match(/\bUpdated:\s*([^\n]+?\b(?:ET|EST|EDT))\b/i);
+  const match = stripTags(html).match(/\bUpdated:\s*([^\n]+?\b(?:ET|EST|EDT))\b/i);
   return match ? match[1].trim() : null;
 }
 
-export function parseFanGraphsModelHtml(
-  { oddsHtml, warHtml },
-  teamAbbr,
-  season = DEFAULT_SEASON
-) {
+/**
+ * Fixture-only parser retained to regression-test historical markup diagnosis.
+ * It is not connected to an upstream request, cache, or production response.
+ */
+export function parseFanGraphsModelHtml({ oddsHtml, warHtml }, teamAbbr, season = DEFAULT_SEASON) {
   const oddsDetails = findTeamRowDetails(oddsHtml, teamAbbr);
   const warDetails = findTeamRowDetails(warHtml, teamAbbr);
   const oddsRow = oddsDetails?.cells || findTeamRow(oddsHtml, teamAbbr);
   const warRow = warDetails?.cells || findTeamRow(warHtml, teamAbbr);
-  const metrics = {
-    ...(oddsDetails?.metrics || {}),
-    ...(warDetails?.metrics || {}),
-  };
-  const pick = (...keys) =>
-    keys.map(key => metrics[key]).find(value => value != null) ?? null;
-  const playoffOdds = pick(
-    "make_playoffs",
-    "playoff_odds",
-    "make_postseason",
-    "postseason_odds"
-  ) ?? (oddsRow
-    ? (oddsRow.map(parsePercentage).find(value => value != null) ?? null)
-    : null);
-  const teamWar = pick("war", "team_war", "total_war") ?? (warRow
-    ? (warRow.map(numeric).find(value => value != null) ?? null)
-    : null);
+  const metrics = { ...(oddsDetails?.metrics || {}), ...(warDetails?.metrics || {}) };
+  const pick = (...keys) => keys.map(key => metrics[key]).find(value => value != null) ?? null;
+  const playoffOdds = pick('make_playoffs', 'playoff_odds', 'make_postseason', 'postseason_odds')
+    ?? (oddsRow ? oddsRow.map(value => {
+      const match = String(value || '').match(/(\d+(?:\.\d+)?)\s*%/);
+      return match ? Number(match[1]) : null;
+    }).find(value => value != null) ?? null : null);
+  const teamWar = pick('war', 'team_war', 'total_war') ?? (warRow ? warRow.map(numeric).find(value => value != null) ?? null : null);
   return {
     playoffOdds,
     teamWar,
-    teamWarMissReason: teamWar == null
-      ? diagnoseFanGraphsTeamWarMiss(warHtml, teamAbbr)
-      : null,
-    swar: resolveSwar({
-      season,
-      candidates: [{ sourceId: 'fangraphs', source: 'FanGraphs', value: teamWar, season, verified: true }],
-    }),
+    teamWarMissReason: teamWar == null ? diagnoseFanGraphsTeamWarMiss(warHtml, teamAbbr) : null,
+    swar: resolveSwar({ season, candidates: [{ sourceId: 'fangraphs-fixture', source: 'FanGraphs fixture only', value: teamWar, season, verified: true }] }),
     season,
     teamAbbr,
-    source: "FanGraphs",
-    sourceUrls: { playoffOdds: ODDS_URL, teamWar: WAR_URL },
+    source: 'FanGraphs fixture parser only',
     providerUpdatedText: parseFanGraphsProviderUpdatedText(oddsHtml),
     advancedMetrics: {
-      projectedWins: pick("projected_wins", "proj_w", "wins", "w"),
-      projectedLosses: pick("projected_losses", "proj_l", "losses", "l"),
-      projectedRuns: pick("projected_runs", "runs", "r"),
-      projectedRunsAllowed: pick(
-        "projected_runs_allowed",
-        "runs_allowed",
-        "ra"
-      ),
-      offenseWar: pick("offense_war", "off_war", "batting_war"),
-      defenseWar: pick("defense_war", "def_war", "fielding_war"),
-      bullpenWar: pick("bullpen_war", "relief_war"),
-      projectedWrcPlus: pick("projected_wrc_plus", "wrc_plus"),
-      projectedFip: pick("projected_fip", "fip"),
+      projectedWins: pick('projected_wins', 'proj_w', 'wins', 'w'),
+      projectedLosses: pick('projected_losses', 'proj_l', 'losses', 'l'),
+      projectedRuns: pick('projected_runs', 'runs', 'r'),
+      projectedRunsAllowed: pick('projected_runs_allowed', 'runs_allowed', 'ra'),
+      offenseWar: pick('offense_war', 'off_war', 'batting_war'),
+      defenseWar: pick('defense_war', 'def_war', 'fielding_war'),
+      bullpenWar: pick('bullpen_war', 'relief_war'),
+      projectedWrcPlus: pick('projected_wrc_plus', 'wrc_plus'),
+      projectedFip: pick('projected_fip', 'fip'),
     },
   };
 }
 
-export function parseFanGraphsAggregateWarHtml(
-  { battingHtml, pitchingHtml },
-  season = DEFAULT_SEASON
-) {
+export function parseFanGraphsAggregateWarHtml({ battingHtml, pitchingHtml }, season = DEFAULT_SEASON) {
   const parseRows = html => {
     const rows = new Map();
     for (const table of tablesFromHtml(html)) {
       const matches = [...table.matchAll(/<tr[^>]*>([\s\S]*?)<\/tr>/gi)];
       if (!matches.length) continue;
       const headers = cellsFromRow(matches[0][1]);
-      const teamIndex = headers.findIndex(
-        header =>
-          normalizeMetricKey(header) === "team" ||
-          normalizeMetricKey(header).includes("team")
-      );
-      const warIndex = headers.findIndex(
-        header =>
-          normalizeMetricKey(header) === "war" ||
-          normalizeMetricKey(header).endsWith("_war")
-      );
+      const teamIndex = headers.findIndex(header => normalizeMetricKey(header) === 'team' || normalizeMetricKey(header).includes('team'));
+      const warIndex = headers.findIndex(header => normalizeMetricKey(header) === 'war' || normalizeMetricKey(header).endsWith('_war'));
       if (teamIndex < 0 || warIndex < 0) continue;
       for (const match of matches.slice(1)) {
         const cells = cellsFromRow(match[1]);
@@ -293,529 +187,54 @@ export function parseFanGraphsAggregateWarHtml(
       team,
       battingWAR: batting.get(team) ?? null,
       pitchingWAR: pitching.get(team) ?? null,
-      totalWAR:
-        batting.has(team) && pitching.has(team)
-          ? Number((batting.get(team) + pitching.get(team)).toFixed(1))
-          : null,
+      totalWAR: batting.has(team) && pitching.has(team) ? Number((batting.get(team) + pitching.get(team)).toFixed(1)) : null,
     })),
   };
 }
 
-async function fetchHtml(url) {
-  const response = await fetch(url, {
-    headers: {
-      "User-Agent": UA,
-      Accept: "text/html,application/xhtml+xml,*/*",
-    },
-    redirect: "follow",
-    signal: AbortSignal.timeout(10_000),
-  });
-  if (!response.ok) {
-    const retryAfterMs =
-      response.status === 429 ? parseRetryAfterMs(response) : 0;
-    let providerBlocked = false;
-    if (response.status === 403) {
-      const body = await response.text().catch(() => '');
-      providerBlocked = isFanGraphsProviderBlockedResponse(response.status, body);
-    }
-    throw Object.assign(
-      new Error(`FanGraphs returned HTTP ${response.status}`),
-      { status: response.status, retryAfterMs, providerBlocked }
-    );
-  }
-  return response.text();
-}
-
-async function loadAggregateWar(season) {
-  const key = String(season);
-  let cached = aggregateWarCache.get(key);
-  if (cached && cached.expiresAt > Date.now())
-    return { data: cached.data, cache: "HIT" };
-  if (process.env.NODE_ENV !== "test" && (!cached || cached.expiresAt <= Date.now())) {
-    const durable = await readDurableCache(durableFanGraphsKey(`aggregate:${season}`));
-    if (durable) {
-      cached = {
-        data: durable.data,
-        expiresAt: new Date(durable.freshUntil).getTime(),
-        staleExpiresAt: new Date(durable.staleUntil).getTime(),
-      };
-      aggregateWarCache.set(key, cached);
-      if (cached.expiresAt > Date.now()) return { data: cached.data, cache: "DURABLE-HIT" };
-    }
-  }
-  const day = utcDayKey();
-  const existing = aggregateWarInFlight.get(key);
-  if (existing) return { data: await existing, cache: "COALESCED" };
-  if (hasAttemptedProviderToday(aggregateDailyAttemptDay.get(key), Date.now())) {
-    if (cached) return { data: { ...cached.data, freshness: 'daily-cached' }, cache: 'DAILY' };
-    const error = new Error('FanGraphs aggregate daily refresh already attempted');
-    error.status = 503;
-    throw error;
-  }
-  if (fanGraphsCooldownUntil > Date.now()) {
-    if (cached && cached.staleExpiresAt > Date.now())
-      return {
-        data: {
-          ...cached.data,
-          freshness: "stale-cached",
-          staleReason: "FanGraphs rate limit cooldown",
-        },
-        cache: "STALE",
-      };
-    const error = new Error("FanGraphs aggregate rate limit cooldown active");
-    error.status = 429;
-    error.retryAfter = Math.ceil((fanGraphsCooldownUntil - Date.now()) / 1000);
-    throw error;
-  }
-  aggregateDailyAttemptDay.set(key, day);
-  const request = (async () => {
-    const [battingResult, pitchingResult] = await Promise.allSettled([
-      fetchHtml(AGGREGATE_WAR_URL(season, "bat")),
-      fetchHtml(AGGREGATE_WAR_URL(season, "pit")),
-    ]);
-    const throttled = [battingResult, pitchingResult].filter(
-      result => result.status === "rejected" && result.reason?.status === 429
-    );
-    if (throttled.length)
-      fanGraphsCooldownUntil = Math.max(
-        fanGraphsCooldownUntil,
-        Date.now() +
-          Math.max(
-            ...throttled.map(
-              result => result.reason?.retryAfterMs || DEFAULT_COOLDOWN_MS
-            )
-          )
-      );
-    const parsed = parseFanGraphsAggregateWarHtml(
-      {
-        battingHtml:
-          battingResult.status === "fulfilled" ? battingResult.value : "",
-        pitchingHtml:
-          pitchingResult.status === "fulfilled" ? pitchingResult.value : "",
-      },
-      season
-    );
-    const hasRows = parsed.teams.some(team => team.totalWAR != null);
-    if (
-      !hasRows &&
-      battingResult.status === "rejected" &&
-      pitchingResult.status === "rejected"
-    ) {
-      const providerBlocked = [battingResult, pitchingResult].some(
-        result => result.status === "rejected" && result.reason?.providerBlocked
-      );
-      const error = new Error(
-        providerBlocked
-          ? "FanGraphs provider blocked the aggregate WAR request"
-          : "FanGraphs aggregate Team WAR unavailable"
-      );
-      error.status = throttled.length ? 429 : 502;
-      error.providerBlocked = providerBlocked;
-      if (throttled.length)
-        error.retryAfter = Math.ceil(
-          Math.max(
-            ...throttled.map(
-              result => result.reason?.retryAfterMs || DEFAULT_COOLDOWN_MS
-            )
-          ) / 1000
-        );
-      throw error;
-    }
+function retiredFanGraphsResponse({ season, teamAbbr, aggregate = false }) {
+  if (aggregate) {
     return {
-      found: hasRows,
-      ...parsed,
-      source: "FanGraphs",
-      sourceUrls: {
-        batting: AGGREGATE_WAR_URL(season, "bat"),
-        pitching: AGGREGATE_WAR_URL(season, "pit"),
-      },
-      retrievedAt: new Date().toISOString(),
-      freshness: "live",
-      statuses: {
-        batting:
-          battingResult.status === "fulfilled" && battingResult.value
-            ? "live"
-            : "upstream-unavailable",
-        pitching:
-          pitchingResult.status === "fulfilled" && pitchingResult.value
-            ? "live"
-            : "upstream-unavailable",
-      },
+      found: false,
+      retired: true,
+      season,
+      teams: [],
+      source: 'FanGraphs retrieval disabled pending authorization',
+      access: 'authorization-required',
+      freshness: 'unavailable',
+      statuses: { batting: 'authorization-required', pitching: 'authorization-required' },
+      reason: 'SKIP does not retrieve or serve FanGraphs data without an authorized production access path.',
     };
-  })();
-  aggregateWarInFlight.set(key, request);
-  try {
-    const data = await request;
-      const expiresAt = nextUtcMidnightMs();
-      const staleExpiresAt = expiresAt + STALE_TTL_MS;
-      aggregateWarCache.set(key, {
-        data,
-        expiresAt,
-        staleExpiresAt,
-      });
-      void writeDurableCache({
-        cacheKey: durableFanGraphsKey(`aggregate:${season}`),
-        source: 'FanGraphs',
-        data,
-        freshUntil: new Date(expiresAt),
-        staleUntil: new Date(staleExpiresAt),
-        lastAttemptDay: day,
-      });
-    return { data, cache: "MISS" };
-  } catch (error) {
-    if (cached && cached.staleExpiresAt > Date.now())
-      return {
-        data: {
-          ...cached.data,
-          freshness: "stale-cached",
-          staleReason:
-            error.status === 429
-              ? "FanGraphs rate limit"
-              : "FanGraphs upstream unavailable",
-        },
-        cache: "STALE",
-      };
-    throw error;
-  } finally {
-    if (aggregateWarInFlight.get(key) === request)
-      aggregateWarInFlight.delete(key);
   }
+  return {
+    found: false,
+    retired: true,
+    season,
+    teamAbbr,
+    source: 'Authorized Team WAR source not connected',
+    access: 'authorization-required',
+    freshness: 'unavailable',
+    playoffOdds: null,
+    teamWar: null,
+    teamWarMissReason: 'authorization-required',
+    advancedMetrics: {},
+    statuses: { playoffOdds: 'authorization-required', teamWar: 'authorization-required' },
+    swar: resolveSwar({ season, candidates: [] }),
+    reason: 'SKIP does not retrieve or serve FanGraphs data without an authorized production access path.',
+  };
 }
 
 export default async function handler(req, res) {
   applyCors(req, res);
-  if (req.method === "OPTIONS") return res.status(204).end();
-  if (req.method !== "GET")
-    return res.status(405).json({ error: "Method not allowed" });
-  const url = new URL(req.url, "https://placeholder.invalid");
-  const teamAbbr = String(url.searchParams.get("team") || "")
-    .trim()
-    .toUpperCase();
-  const seasonValue = Number(url.searchParams.get("season") || DEFAULT_SEASON);
+  if (req.method === 'OPTIONS') return res.status(204).end();
+  if (req.method !== 'GET') return res.status(405).json({ error: 'Method not allowed' });
+  const url = new URL(req.url, 'https://placeholder.invalid');
+  const seasonValue = Number(url.searchParams.get('season') || DEFAULT_SEASON);
   const season = Number.isInteger(seasonValue) ? seasonValue : DEFAULT_SEASON;
-  if (url.searchParams.get("mode") === "aggregate") {
-    if (isRateLimited(req, "fangraphs")) return rateLimitResponse(res);
-    try {
-      const result = await loadAggregateWar(season);
-      res.setHeader(
-        "Cache-Control",
-        "public, s-maxage=3600, stale-while-revalidate=1800"
-      );
-      res.setHeader("X-Provider-Cache", result.cache);
-      return res
-        .status(200)
-        .json({ ...result.data, servedAt: new Date().toISOString() });
-    } catch (error) {
-      if (error?.retryAfter)
-        res.setHeader("Retry-After", String(error.retryAfter));
-          return res
-        .status(error?.status || 502)
-        .json({
-          found: false,
-          season,
-          teams: [],
-          statuses: { batting: "unavailable", pitching: "unavailable" },
-          providerBlocked: Boolean(error?.providerBlocked),
-          error: error?.providerBlocked
-            ? "FanGraphs provider blocked the aggregate WAR request"
-            : "FanGraphs aggregate Team WAR unavailable",
-        });
-    }
+  if (url.searchParams.get('mode') === 'aggregate') {
+    return res.status(410).json({ ...retiredFanGraphsResponse({ season, aggregate: true }), servedAt: new Date().toISOString() });
   }
-  if (!TEAM_CODE.test(teamAbbr))
-    return res
-      .status(400)
-      .json({ error: "Missing or invalid team abbreviation" });
-
-  const key = modelKey(teamAbbr, season);
-  let cached = modelCache.get(key);
-  if (cached) cached.data = ensureBackendTeamSwar(cached.data);
-  if (cached && cached.expiresAt > Date.now()) {
-    res.setHeader(
-      "Cache-Control",
-      "public, s-maxage=900, stale-while-revalidate=1800"
-    );
-    res.setHeader("X-Provider-Cache", "HIT");
-    return res
-      .status(200)
-      .json({
-        ...cached.data,
-        freshness: "cached",
-        servedAt: new Date().toISOString(),
-      });
-  }
-  if (process.env.NODE_ENV !== "test" && (!cached || cached.expiresAt <= Date.now())) {
-    const durable = await readDurableCache(durableFanGraphsKey(`model:${teamAbbr}:${season}`));
-    if (durable) {
-      cached = {
-        data: ensureBackendTeamSwar(durable.data),
-        expiresAt: new Date(durable.freshUntil).getTime(),
-        staleExpiresAt: new Date(durable.staleUntil).getTime(),
-      };
-      modelCache.set(key, cached);
-      if (cached.expiresAt > Date.now()) {
-        res.setHeader('X-Provider-Cache', 'DURABLE-HIT');
-        return res.status(200).json({ ...cached.data, freshness: 'cached', servedAt: new Date().toISOString() });
-      }
-    }
-  }
-
-  const day = utcDayKey();
-  const existing = modelInFlight.get(key);
-  if (existing) {
-    try {
-      const data = await existing;
-      res.setHeader(
-        "Cache-Control",
-        "public, s-maxage=900, stale-while-revalidate=1800"
-      );
-      res.setHeader("X-Provider-Cache", "COALESCED");
-      return res
-        .status(200)
-        .json({
-          ...data,
-          freshness: "live",
-          servedAt: new Date().toISOString(),
-        });
-    } catch (error) {
-      if (error?.retryAfter)
-        res.setHeader("Retry-After", String(error.retryAfter));
-      return res
-        .status(error?.status || 502)
-        .json(error?.payload || { error: "FanGraphs request failed" });
-    }
-  }
-
-  if (hasAttemptedProviderToday(modelDailyAttemptDay.get(key), Date.now())) {
-    if (cached) {
-      res.setHeader('X-Provider-Cache', 'DAILY');
-      return res.status(200).json({ ...cached.data, freshness: 'daily-cached', servedAt: new Date().toISOString() });
-    }
-    const staleDaily = staleModel(cached);
-    if (staleDaily) {
-      res.setHeader('X-Provider-Cache', 'STALE');
-      return res.status(200).json({ ...staleDaily.data, freshness: 'stale-cached', servedAt: new Date().toISOString(), staleReason: 'FanGraphs daily refresh already attempted' });
-    }
-    return res.status(503).json({ error: 'FanGraphs daily refresh already attempted', retryAfter: Math.ceil((nextUtcMidnightMs() - Date.now()) / 1000) });
-  }
-
-  const stale = staleModel(cached);
-  if (fanGraphsCooldownUntil > Date.now()) {
-    if (stale) {
-      res.setHeader(
-        "Cache-Control",
-        "public, s-maxage=60, stale-while-revalidate=300"
-      );
-      res.setHeader("X-Provider-Cache", "STALE");
-      return res
-        .status(200)
-        .json({
-          ...stale.data,
-          freshness: "stale-cached",
-          servedAt: new Date().toISOString(),
-          staleReason: "FanGraphs rate limit cooldown",
-        });
-    }
-    const retryAfter = Math.ceil((fanGraphsCooldownUntil - Date.now()) / 1000);
-    res.setHeader("Retry-After", String(retryAfter));
-    return res
-      .status(429)
-      .json({ error: "FanGraphs rate limit cooldown active", retryAfter });
-  }
-  const failureUntil = modelFailureCooldownUntil.get(key) || 0;
-  if (failureUntil > Date.now()) {
-    if (stale) {
-      res.setHeader(
-        "Cache-Control",
-        "public, s-maxage=60, stale-while-revalidate=300"
-      );
-      res.setHeader("X-Provider-Cache", "STALE");
-      return res
-        .status(200)
-        .json({
-          ...stale.data,
-          freshness: "stale-cached",
-          servedAt: new Date().toISOString(),
-          staleReason: "FanGraphs recent upstream failure",
-        });
-    }
-    const retryAfter = Math.ceil((failureUntil - Date.now()) / 1000);
-    res.setHeader("Retry-After", String(retryAfter));
-    return res
-      .status(503)
-      .json({
-        error: "FanGraphs temporary upstream cooldown active",
-        retryAfter,
-      });
-  }
-  if (failureUntil) modelFailureCooldownUntil.delete(key);
-
-  if (isRateLimited(req, "fangraphs")) return rateLimitResponse(res);
-  modelDailyAttemptDay.set(key, day);
-  const upstreamRequest = (async () => {
-    const retrievedAt = new Date().toISOString();
-    const [oddsResult, warResult] = await Promise.allSettled([
-      fetchHtml(ODDS_URL),
-      fetchHtml(WAR_URL),
-    ]);
-    const throttledResults = [oddsResult, warResult].filter(
-      result => result.status === "rejected" && result.reason?.status === 429
-    );
-    const rateLimited = throttledResults.length > 0;
-    if (rateLimited) {
-      const cooldownMs = Math.max(
-        ...throttledResults.map(
-          result => result.reason?.retryAfterMs || DEFAULT_COOLDOWN_MS
-        )
-      );
-      fanGraphsCooldownUntil = Math.max(
-        fanGraphsCooldownUntil,
-        Date.now() + cooldownMs
-      );
-    }
-    const parsed = parseFanGraphsModelHtml(
-      {
-        oddsHtml: oddsResult.status === "fulfilled" ? oddsResult.value : "",
-        warHtml: warResult.status === "fulfilled" ? warResult.value : "",
-      },
-      teamAbbr,
-      season
-    );
-    const teamWarProviderBlocked =
-      warResult.status === "rejected" && Boolean(warResult.reason?.providerBlocked);
-    const teamWarMissReason = parsed.teamWar != null
-      ? null
-      : teamWarProviderBlocked
-        ? "provider-blocked"
-        : warResult.status === "rejected"
-          ? "upstream-unavailable"
-          : parsed.teamWarMissReason;
-    if (
-      !parsed.found &&
-      oddsResult.status === "rejected" &&
-      warResult.status === "rejected"
-    ) {
-      const retryAfter = rateLimited
-        ? Math.ceil(
-            Math.max(
-              ...throttledResults.map(
-                result => result.reason?.retryAfterMs || DEFAULT_COOLDOWN_MS
-              )
-            ) / 1000
-          )
-        : undefined;
-      const providerBlocked = [oddsResult, warResult].some(
-        result => result.status === "rejected" && result.reason?.providerBlocked
-      );
-      throw {
-        status: rateLimited ? 429 : 502,
-        retryAfter,
-        providerBlocked,
-        payload: {
-          error: rateLimited
-            ? "FanGraphs rate limited both model sources"
-            : providerBlocked
-              ? "FanGraphs provider blocked the model request"
-              : "FanGraphs model sources unavailable",
-          providerBlocked,
-          teamWarMissReason: providerBlocked
-            ? "provider-blocked"
-            : "upstream-unavailable",
-        },
-      };
-    }
-    return {
-      found: parsed.playoffOdds != null || parsed.teamWar != null,
-      retrievedAt,
-      source: parsed.source,
-      sourceUrls: parsed.sourceUrls,
-      season,
-      teamAbbr,
-      playoffOdds: parsed.playoffOdds,
-      teamWar: parsed.teamWar,
-      teamWarMissReason,
-      advancedMetrics: parsed.advancedMetrics,
-      statuses: {
-        playoffOdds:
-          parsed.playoffOdds != null
-            ? "live"
-            : oddsResult.status === "fulfilled"
-              ? "unparsed"
-              : "upstream-unavailable",
-        teamWar:
-          parsed.teamWar != null
-            ? "live"
-            : warResult.status === "fulfilled"
-              ? "unparsed"
-              : teamWarProviderBlocked
-                ? "provider-blocked"
-                : "upstream-unavailable",
-      },
-      freshness: "live",
-    };
-  })();
-  modelInFlight.set(key, upstreamRequest);
-  try {
-    const data = await upstreamRequest;
-    modelFailureCooldownUntil.delete(key);
-    const expiresAt = nextUtcMidnightMs();
-    const staleExpiresAt = expiresAt + STALE_TTL_MS;
-    modelCache.set(key, {
-      data,
-      expiresAt,
-      staleExpiresAt,
-    });
-    void writeDurableCache({
-      cacheKey: durableFanGraphsKey(`model:${teamAbbr}:${season}`),
-      source: 'FanGraphs',
-      data,
-      freshUntil: new Date(expiresAt),
-      staleUntil: new Date(staleExpiresAt),
-      lastAttemptDay: day,
-    });
-    if (modelCache.size > 200)
-      modelCache.delete(modelCache.keys().next().value);
-    res.setHeader(
-      "Cache-Control",
-      "public, s-maxage=900, stale-while-revalidate=1800"
-    );
-    res.setHeader("X-Provider-Cache", "MISS");
-    return res
-      .status(200)
-      .json({ ...data, servedAt: new Date().toISOString() });
-  } catch (error) {
-    if (error?.status >= 500)
-      modelFailureCooldownUntil.set(
-        key,
-        Date.now() + FANGRAPHS_FAILURE_COOLDOWN_MS
-      );
-    const fallback = staleModel(cached);
-    if (fallback) {
-      res.setHeader(
-        "Cache-Control",
-        "public, s-maxage=60, stale-while-revalidate=300"
-      );
-      res.setHeader("X-Provider-Cache", "STALE");
-      return res
-        .status(200)
-        .json({
-          ...fallback.data,
-          freshness: "stale-cached",
-          servedAt: new Date().toISOString(),
-            staleReason:
-              error?.status === 429
-                ? "FanGraphs rate limit"
-                : error?.providerBlocked
-                  ? "FanGraphs provider blocked the request"
-                  : "FanGraphs upstream unavailable",
-        });
-    }
-    if (error?.retryAfter)
-      res.setHeader("Retry-After", String(error.retryAfter));
-    return res
-      .status(error?.status || 502)
-      .json(error?.payload || { error: "FanGraphs request failed" });
-  } finally {
-    if (modelInFlight.get(key) === upstreamRequest) modelInFlight.delete(key);
-  }
+  const teamAbbr = String(url.searchParams.get('team') || '').trim().toUpperCase();
+  if (!TEAM_CODE.test(teamAbbr)) return res.status(400).json({ error: 'Missing or invalid team abbreviation' });
+  return res.status(410).json({ ...retiredFanGraphsResponse({ season, teamAbbr }), servedAt: new Date().toISOString() });
 }
