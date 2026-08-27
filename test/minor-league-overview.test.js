@@ -4,9 +4,11 @@ import path from "node:path";
 import {
   MILB_STANDINGS_LEAGUES,
   __resetMlbClientStateForTests,
+  auditMinorLeagueStandingsMappings,
   getTeamAffiliates,
   getMinorLeagueTeamOverview,
   getMinorLeagueTeamSchedule,
+  getMinorLeagueTeamStandings,
 } from "../client/src/api/mlb.js";
 import {
   TEAMS,
@@ -41,8 +43,12 @@ describe("minor-league team overview contract", () => {
     );
   });
 
-  it("keeps Triple-A on the MLB Stats API sport and standings mapping", () => {
+  it("keeps every verified active MiLB level on its official standings mapping", () => {
     expect(MILB_STANDINGS_LEAGUES[11]).toBe("117,112");
+    expect(MILB_STANDINGS_LEAGUES[12]).toBe("113,111,109");
+    expect(MILB_STANDINGS_LEAGUES[13]).toBe("116,118,126");
+    expect(MILB_STANDINGS_LEAGUES[14]).toBe("110,122,123");
+    expect(MILB_STANDINGS_LEAGUES[16]).toBe("121,124,130");
     expect(mlbSource).toContain("/teams/${mlbTeamId}/affiliates");
     expect(mlbSource).toContain("getMinorLeagueTeamOverview");
   });
@@ -54,6 +60,8 @@ describe("minor-league team overview contract", () => {
     expect(overviewSource).toContain(
       "The MLB parent overview remains available above."
     );
+    expect(overviewSource).toContain("AUDIT LEAGUE MAPPING");
+    expect(overviewSource).toContain("no additional standings request");
     expect(typeof getTeamAffiliates).toBe("function");
     expect(typeof getMinorLeagueTeamOverview).toBe("function");
   });
@@ -106,8 +114,75 @@ describe("minor-league team overview contract", () => {
         level: "Triple-A",
         levelId: 11,
         league: "Pacific Coast League",
+        leagueId: 112,
       },
     ]);
+  });
+
+  it("audits verified, mismatched, and unmapped affiliate league metadata without fetching standings", () => {
+    const results = auditMinorLeagueStandingsMappings([
+      {
+        id: 4904,
+        name: "El Paso Chihuahuas",
+        level: "Triple-A",
+        levelId: 11,
+        league: "Pacific Coast League",
+        leagueId: 112,
+      },
+      {
+        id: 999,
+        name: "Incorrect club",
+        level: "Double-A",
+        levelId: 12,
+        league: "Pacific Coast League",
+        leagueId: 112,
+      },
+      {
+        id: 1000,
+        name: "No configured level",
+        level: "Low-A",
+        levelId: 15,
+        league: "Unmapped League",
+        leagueId: 999,
+      },
+    ]);
+
+    expect(results.map(result => result.status)).toEqual([
+      "verified",
+      "mismatch",
+      "not-mapped",
+    ]);
+    expect(results[0]).toMatchObject({
+      label: "Verified mapping",
+      leagueId: 112,
+    });
+    expect(results[1].reason).toContain("Official league ID 112");
+    expect(results[2].reason).toContain("no standings request is approved");
+  });
+
+  it("uses a verified rookie affiliate league ID and avoids standings requests for absent or mismatched mappings", async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValue(
+        new Response(JSON.stringify({ records: [] }), { status: 200 })
+      );
+    vi.stubGlobal("fetch", fetchMock);
+
+    await expect(
+      getMinorLeagueTeamStandings(410, 16, 2096, 121)
+    ).resolves.toMatchObject({ rows: [], status: "source-gap" });
+    expect(fetchMock.mock.calls[0][0]).toContain("leagueId=121");
+
+    fetchMock.mockClear();
+    await expect(
+      getMinorLeagueTeamStandings(410, 16, 2096, 999)
+    ).resolves.toMatchObject({ rows: [], status: "mapping-mismatch" });
+    expect(fetchMock).not.toHaveBeenCalled();
+
+    await expect(
+      getMinorLeagueTeamStandings(1000, 15, 2096, 999)
+    ).resolves.toMatchObject({ rows: [], status: "source-gap" });
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 
   it("reports an unavailable affiliate overview when no official metadata or metrics were returned", async () => {

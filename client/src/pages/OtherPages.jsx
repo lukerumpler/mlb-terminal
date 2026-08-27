@@ -46,6 +46,10 @@ import {
   getRankings,
   getNcaaResponseMeta,
 } from "../api/ncaa.js";
+import {
+  NCAA_OFFICIAL_LEADER_SNAPSHOT,
+  buildNcaaOfficialLeaderCards,
+} from "../constants/ncaaOfficialLeaders.js";
 import { fmt, fmtScorebookRate, fmtWinPct } from "../lib/formatting.js";
 import { downloadMlbStandingsCsv } from "../lib/csvExports.js";
 import { openPlayerProfile, openTab } from "../lib/navigation.js";
@@ -321,6 +325,138 @@ export function getNcaaCacheTooltipCopy(meta = {}) {
   return `Cached NCAA data was last verified and stored at ${timestamp}. ${reason} This view shows only that recent verified snapshot and does not estimate missing scores.`;
 }
 
+export function NcaaOfficialLeaderCards({
+  snapshot = NCAA_OFFICIAL_LEADER_SNAPSHOT,
+}) {
+  const leaders = buildNcaaOfficialLeaderCards(snapshot);
+  return (
+    <section
+      aria-labelledby="ncaa-official-leader-heading"
+      data-testid="ncaa-official-leader-cards"
+      style={{
+        padding: "10px 14px 12px",
+        borderBottom: `0.5px solid ${C.borderLight}`,
+        background: C.surface2,
+      }}
+    >
+      <div
+        style={{
+          display: "flex",
+          alignItems: "flex-start",
+          justifyContent: "space-between",
+          gap: 10,
+          flexWrap: "wrap",
+        }}
+      >
+        <div>
+          <h3
+            id="ncaa-official-leader-heading"
+            style={{
+              ...sans({
+                fontSize: 10,
+                fontWeight: 800,
+                letterSpacing: ".075em",
+                textTransform: "uppercase",
+                color: C.text2,
+              }),
+              margin: 0,
+            }}
+          >
+            Official NCAA leaders
+          </h3>
+          <p
+            style={{
+              ...sans({ fontSize: 9, color: C.text3, lineHeight: 1.4 }),
+              margin: "3px 0 0",
+            }}
+          >
+            {snapshot.division} · {snapshot.season} · through games of{" "}
+            {snapshot.throughGames}
+          </p>
+        </div>
+        <a
+          href={snapshot.sourceUrl}
+          target="_blank"
+          rel="noreferrer"
+          aria-label={`Open the ${snapshot.division} ${snapshot.season} official NCAA statistics source`}
+          style={px({
+            fontSize: 8.5,
+            fontWeight: 800,
+            letterSpacing: ".045em",
+            color: C.teal,
+            textTransform: "uppercase",
+            textDecoration: "none",
+          })}
+        >
+          NCAA.com ↗
+        </a>
+      </div>
+      <div
+        role="note"
+        aria-label="Official reference snapshot, not live data"
+        style={{
+          ...sans({ fontSize: 9, color: C.amberDark, lineHeight: 1.35 }),
+          marginTop: 6,
+        }}
+      >
+        Official reference snapshot · not live data
+      </div>
+      <div
+        style={{
+          display: "grid",
+          gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))",
+          gap: 7,
+          marginTop: 8,
+        }}
+      >
+        {leaders.map(leader => (
+          <article
+            key={`${leader.abbreviation}-${leader.player}`}
+            style={{
+              padding: "8px 9px",
+              border: `1px solid ${C.borderLight}`,
+              borderRadius: 6,
+              background: C.surface,
+            }}
+          >
+            <div
+              style={px({
+                fontSize: 8,
+                color: C.text3,
+                fontWeight: 800,
+                letterSpacing: ".06em",
+              })}
+            >
+              {leader.metric.toUpperCase()}
+            </div>
+            <div
+              style={{
+                display: "flex",
+                alignItems: "baseline",
+                justifyContent: "space-between",
+                gap: 8,
+                marginTop: 3,
+              }}
+            >
+              <strong style={sans({ fontSize: 12, color: C.text })}>
+                {leader.player}
+              </strong>
+              <span
+                style={px({ fontSize: 16, fontWeight: 800, color: C.teal })}
+              >
+                {leader.value}
+              </span>
+            </div>
+            <div style={sans({ fontSize: 9, color: C.text3, marginTop: 2 })}>
+              {leader.team} · {leader.abbreviation}
+            </div>
+          </article>
+        ))}
+      </div>
+    </section>
+  );
+}
+
 export function NcaaWatchPanel() {
   const [games, setGames] = useState([]);
   const [rankings, setRankings] = useState([]);
@@ -474,6 +610,7 @@ export function NcaaWatchPanel() {
         )
       }
     >
+      <NcaaOfficialLeaderCards />
       {loading && (
         <div style={{ padding: "10px 14px" }}>
           <SkeletonRows count={3} height={30} />

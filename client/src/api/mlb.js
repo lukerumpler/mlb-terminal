@@ -61,9 +61,10 @@ export function getMlbScheduleDate(now = new Date()) {
 // MiLB league IDs for standings calls
 export const MILB_LEAGUES = {
   tripleA: { ids: "117,112", name: "Triple-A" }, // International + Pacific Coast
-  doubleA: { ids: "113,110,111", name: "Double-A" },
-  highA: { ids: "214,215,223", name: "High-A" },
-  singleA: { ids: "302,303", name: "Single-A" },
+  doubleA: { ids: "113,111,109", name: "Double-A" },
+  highA: { ids: "116,118,126", name: "High-A" },
+  singleA: { ids: "110,122,123", name: "Single-A" },
+  rookie: { ids: "121,124,130", name: "Rookie" },
 };
 
 // MiLB sportId values
@@ -2904,6 +2905,7 @@ export async function getTeamAffiliates(mlbTeamId, season = SEASON) {
       level: t.sport?.name || "",
       levelId: t.sport?.id || 0,
       league: t.league?.name || "",
+      leagueId: t.league?.id || 0,
     }))
     .sort((a, b) => a.levelId - b.levelId);
 }
@@ -3609,10 +3611,62 @@ export async function getTeamModelSources(teamAbbr, season = SEASON) {
 
 export const MILB_STANDINGS_LEAGUES = {
   11: "117,112",
-  12: "113,110,111",
-  13: "214,215,223",
-  14: "302,303",
+  12: "113,111,109",
+  13: "116,118,126",
+  14: "110,122,123",
+  16: "121,124,130",
 };
+
+function splitLeagueIds(value) {
+  return String(value || "")
+    .split(",")
+    .map(id => Number(id.trim()))
+    .filter(id => Number.isInteger(id) && id > 0);
+}
+
+// This is an intentionally pure configuration audit. It compares official
+// affiliate metadata already loaded for the selector against this client's
+// configured standings IDs; it performs no separate standings fetch.
+export function auditMinorLeagueStandingsMappings(affiliates = []) {
+  return (Array.isArray(affiliates) ? affiliates : []).map(affiliate => {
+    const levelId = Number(affiliate?.levelId);
+    const leagueId = Number(affiliate?.leagueId);
+    const configuredLeagueIds = splitLeagueIds(MILB_STANDINGS_LEAGUES[levelId]);
+    const base = {
+      affiliateId: Number(affiliate?.id) || null,
+      name: affiliate?.name || "Affiliate unavailable",
+      level: affiliate?.level || "Minor league",
+      levelId: Number.isInteger(levelId) ? levelId : null,
+      league: affiliate?.league || "Official league unavailable",
+      leagueId: Number.isInteger(leagueId) && leagueId > 0 ? leagueId : null,
+      configuredLeagueIds,
+      source: "Official MLB Stats API affiliate metadata",
+    };
+    if (!base.leagueId || configuredLeagueIds.length === 0) {
+      return {
+        ...base,
+        status: "not-mapped",
+        label: "Not yet mapped",
+        reason:
+          "No verified standings league is configured for this official affiliate level; no standings request is approved.",
+      };
+    }
+    if (!configuredLeagueIds.includes(base.leagueId)) {
+      return {
+        ...base,
+        status: "mismatch",
+        label: "Mapping mismatch",
+        reason: `Official league ID ${base.leagueId} is not in the configured ${base.level} standings set (${configuredLeagueIds.join(", ")}).`,
+      };
+    }
+    return {
+      ...base,
+      status: "verified",
+      label: "Verified mapping",
+      reason: `Official league ID ${base.leagueId} is present in the configured ${base.level} standings set.`,
+    };
+  });
+}
 
 export async function getMinorLeagueTeamOverview(
   teamId,
@@ -3711,15 +3765,28 @@ export async function getMinorLeagueTeamOverview(
 export async function getMinorLeagueTeamStandings(
   teamId,
   levelId = 11,
-  season = SEASON
+  season = SEASON,
+  officialLeagueId = null
 ) {
-  const leagueId = MILB_STANDINGS_LEAGUES[levelId];
-  if (!teamId || !leagueId)
+  const configuredLeagueIds = splitLeagueIds(MILB_STANDINGS_LEAGUES[levelId]);
+  const requestedLeagueId = Number(officialLeagueId);
+  const hasOfficialLeagueId =
+    Number.isInteger(requestedLeagueId) && requestedLeagueId > 0;
+  if (!teamId || configuredLeagueIds.length === 0)
     return {
       rows: [],
       retrievedAt: new Date().toISOString(),
       status: "source-gap",
     };
+  if (hasOfficialLeagueId && !configuredLeagueIds.includes(requestedLeagueId))
+    return {
+      rows: [],
+      retrievedAt: new Date().toISOString(),
+      status: "mapping-mismatch",
+    };
+  const leagueId = hasOfficialLeagueId
+    ? String(requestedLeagueId)
+    : MILB_STANDINGS_LEAGUES[levelId];
   try {
     const data = await fetchStandings(leagueId, season);
     const rows = Object.values(data)

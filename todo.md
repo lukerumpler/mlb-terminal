@@ -11447,3 +11447,7 @@
 - [x] Audit NCAA and minor-league source responses, adapters, and visible availability states against verified provider payloads.
 - [x] Implement and regression-test only confirmed NCAA or minor-league data-quality corrections.
 - [x] Publish the validated NCAA and minor-league data-quality release.
+- [x] Define source-bounded NCAA Division I leader-card metrics and their unavailable-state behavior.
+- [x] Verify official NCAA leader rows and official MLB rookie-level league metadata for the mapping audit.
+- [x] Implement and regression-test NCAA leader cards with explicit provenance and a rookie-standings mapping audit panel.
+- [x] Complete full validation, responsive review, source-audit documentation, and publish the release.
