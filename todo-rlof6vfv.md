@@ -53,5 +53,11 @@
 - [x] Make the LinkedIn profile link clearly accessible from the About page and preserve the exact profile URL.
 - [x] Add or update focused tests for headshot sizing and LinkedIn link presentation.
 - [x] Verify the About page at desktop and mobile sizes, then save a published checkpoint.
-- [ ] Save a successful checkpoint for the smaller-headshot and LinkedIn-link About-page revision and record its version URI.
+- [x] Save a successful checkpoint for the smaller-headshot and LinkedIn-link About-page revision and record its version URI.
+- [x] After checkpointing, confirm the desktop/mobile verification and published revision are complete.
+- [x] Restore the headshot border/frame to its original 205px height.
+- [x] Scale the portrait down inside the original frame and adjust positioning so the full face remains visible.
+- [x] Update focused tests for the restored frame and uncropped face treatment.
+- [x] Verify the correction at desktop and mobile widths, then save a published checkpoint.
+- [ ] Save a successful checkpoint for the headshot-frame correction revision and record its version URI.
 - [ ] After checkpointing, confirm the desktop/mobile verification and published revision are complete.

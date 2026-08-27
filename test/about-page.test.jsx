@@ -75,7 +75,9 @@ describe("About page", () => {
 
     expect(container.querySelector('[aria-label="Professional headshot of Lucas Rumpler"]')).not.toBeNull();
     expect(container.querySelector('img[alt="Lucas Rumpler in a suit in front of a city skyline"]')?.getAttribute('src')).toBe('/manus-storage/lucas-rumpler-headshot_ef3db5b7.jpg');
-    expect(container.querySelector('.skip-about-headshot')?.style.height).toBe('170px');
+    expect(container.querySelector('.skip-about-headshot')?.style.height).toBe('205px');
+    expect(container.querySelector('img[alt="Lucas Rumpler in a suit in front of a city skyline"]')?.style.height).toBe('180px');
+    expect(container.querySelector('img[alt="Lucas Rumpler in a suit in front of a city skyline"]')?.style.objectFit).toBe('contain');
     expect(container.querySelector('form')).not.toBeNull();
     expect(container.querySelector('textarea[required]')).not.toBeNull();
     expect(container.querySelector('a[href="mailto:lukerumpler@gmail.com"]')).not.toBeNull();
