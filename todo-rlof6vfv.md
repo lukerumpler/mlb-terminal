@@ -47,5 +47,11 @@
 - [x] Add or update focused tests for Core Skills, the primary resume action, and the photo asset.
 - [x] Verify the updated About page at desktop and mobile sizes, then save a published checkpoint.
 - [x] Adjust the resume-button test to assert the project CSS token value rather than browser-resolved RGB in jsdom.
-- [ ] Save a successful checkpoint for the About-page revision that adds Core Skills, promotes the resume link, and replaces the headshot placeholder with the uploaded portrait.
+- [x] Save a successful checkpoint for the About-page revision that adds Core Skills, promotes the resume link, and replaces the headshot placeholder with the uploaded portrait.
+- [x] After checkpointing, confirm the desktop/mobile verification and published revision are complete.
+- [x] Reduce the headshot’s rendered size while preserving the SKIP terminal frame and responsive behavior.
+- [x] Make the LinkedIn profile link clearly accessible from the About page and preserve the exact profile URL.
+- [x] Add or update focused tests for headshot sizing and LinkedIn link presentation.
+- [x] Verify the About page at desktop and mobile sizes, then save a published checkpoint.
+- [ ] Save a successful checkpoint for the smaller-headshot and LinkedIn-link About-page revision and record its version URI.
 - [ ] After checkpointing, confirm the desktop/mobile verification and published revision are complete.

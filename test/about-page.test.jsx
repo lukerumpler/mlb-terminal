@@ -65,7 +65,7 @@ describe("About page", () => {
     expect(container.textContent).toContain("platform is in development");
   });
 
-  it("renders the headshot placeholder and lightweight email form", async () => {
+  it("renders the compact professional headshot and lightweight email form", async () => {
     const container = document.createElement("div");
     document.body.appendChild(container);
     await act(async () => {
@@ -75,6 +75,7 @@ describe("About page", () => {
 
     expect(container.querySelector('[aria-label="Professional headshot of Lucas Rumpler"]')).not.toBeNull();
     expect(container.querySelector('img[alt="Lucas Rumpler in a suit in front of a city skyline"]')?.getAttribute('src')).toBe('/manus-storage/lucas-rumpler-headshot_ef3db5b7.jpg');
+    expect(container.querySelector('.skip-about-headshot')?.style.height).toBe('170px');
     expect(container.querySelector('form')).not.toBeNull();
     expect(container.querySelector('textarea[required]')).not.toBeNull();
     expect(container.querySelector('a[href="mailto:lukerumpler@gmail.com"]')).not.toBeNull();
@@ -162,6 +163,8 @@ describe("About page", () => {
 
     expect(container.querySelector('a[href="mailto:lukerumpler@gmail.com"]')).not.toBeNull();
     expect(container.querySelector('a[href="https://www.linkedin.com/in/lucasrumpler/"]')).not.toBeNull();
+    expect(container.querySelector('a[aria-label="Open Lucas Rumpler LinkedIn profile"]')).not.toBeNull();
+    expect(container.querySelector('a[aria-label="Open Lucas Rumpler LinkedIn profile from External References"]')).not.toBeNull();
     expect(container.querySelector('a[href="https://lukerumpler.com/"]')).not.toBeNull();
   });
 });
