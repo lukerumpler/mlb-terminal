@@ -20,7 +20,13 @@ const ARTIFACT_DIRECTORY =
   process.env.SKIP_VISUAL_ARTIFACT_DIR ||
   "/home/ubuntu/webdev-static-assets/skip-mobile-visual-baselines";
 const PROVIDER_PROXY_ROUTE =
-  /\/api\/(?:mlb|savant|fangraphs|baseball-reference|ncaa|news)(?:[/?]|$)/;
+  /\/api\/(?:mlb|savant|fangraphs-models|baseball-reference|ncaa|news|playoffstatus-odds|team-financials|player-advanced|player-identity)(?:[/?]|$)/;
+const CACHE_HEALTH_ROUTE = /\/api\/cache-health(?:[/?]|$)/;
+const CACHE_HEALTH_FIXTURE = Object.freeze({
+  day: "2026-08-27",
+  providers: {},
+  source: "SKIP cache telemetry",
+});
 
 let browser;
 
@@ -142,6 +148,13 @@ async function createStableMobilePage() {
         error:
           "Visual regression fixture intentionally disables live provider data.",
       }),
+    })
+  );
+  await page.route(CACHE_HEALTH_ROUTE, route =>
+    route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify(CACHE_HEALTH_FIXTURE),
     })
   );
   return { context, page };

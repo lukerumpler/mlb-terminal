@@ -18,7 +18,7 @@ export const MOBILE_VISUAL_WORKSPACES = Object.freeze([
     route: "/",
     quickWorkspace: "Overview",
     readySelector: 'select[aria-label="Select team"]',
-    baselineUrl: "/manus-storage/skip-mobile-overview_51f4de58.png",
+    baselineUrl: "/manus-storage/skip-mobile-overview_a45d8a45.png",
     expectsBottomNavigation: true,
   },
   {
@@ -26,7 +26,7 @@ export const MOBILE_VISUAL_WORKSPACES = Object.freeze([
     route: "/",
     quickWorkspace: "Talent",
     readySelector: 'input[aria-label="Search any MLB player by name"]',
-    baselineUrl: "/manus-storage/skip-mobile-players_c33827cd.png",
+    baselineUrl: "/manus-storage/skip-mobile-players_3450ed75.png",
     expectsBottomNavigation: true,
   },
   {
@@ -34,7 +34,7 @@ export const MOBILE_VISUAL_WORKSPACES = Object.freeze([
     route: "/",
     quickWorkspace: "Intelligence",
     readySelector: '[aria-label="Intelligence data provenance"]',
-    baselineUrl: "/manus-storage/skip-mobile-intelligence_16a017b1.png",
+    baselineUrl: "/manus-storage/skip-mobile-intelligence_31b41f77.png",
     expectsBottomNavigation: true,
   },
   {
@@ -42,14 +42,14 @@ export const MOBILE_VISUAL_WORKSPACES = Object.freeze([
     route: "/",
     quickWorkspace: "Settings",
     readySelector: 'select[aria-label="Default Team Overview"]',
-    baselineUrl: "/manus-storage/skip-mobile-settings_268fbd6e.png",
+    baselineUrl: "/manus-storage/skip-mobile-settings_df804928.png",
     expectsBottomNavigation: true,
   },
   {
     key: "player-profile",
     route: "/?preview=player-profile",
     readySelector: "#player-profile-previews-title",
-    baselineUrl: "/manus-storage/skip-mobile-player-profile_c87208d1.png",
+    baselineUrl: "/manus-storage/skip-mobile-player-profile_560ca83b.png",
     expectsBottomNavigation: false,
   },
 ]);

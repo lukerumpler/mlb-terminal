@@ -1,5 +1,5 @@
 import { describe, it, expect, afterEach } from "vitest";
-import { getScoreboard } from "../client/src/api/ncaa.js";
+import { getNcaaResponseMeta, getScoreboard } from "../client/src/api/ncaa.js";
 
 // Same regression class as test/mlb-defensive-json.test.jsx, found while
 // auditing for the same bug pattern elsewhere: ncaa()'s ok-response path
@@ -37,5 +37,27 @@ describe("ncaa() — non-JSON response handling", () => {
       expect(err.message).not.toMatch(/Unexpected token/);
       expect(err.message).toMatch(/unreadable response/i);
     }
+  });
+
+  it("retains source freshness metadata when a stale proxy response is normalized", async () => {
+    global.fetch = () =>
+      Promise.resolve({
+        ok: true,
+        status: 200,
+        headers: new Headers({
+          "X-Proxy-Cache": "STALE",
+          "X-Proxy-Freshness": "stale-cached",
+          "X-Proxy-Stale-Reason": "upstream-rate-limit",
+        }),
+        json: () => Promise.resolve({ games: [] }),
+      });
+
+    const games = await getScoreboard("2099/05");
+    expect(games).toEqual([]);
+    expect(getNcaaResponseMeta(games)).toEqual({
+      freshness: "stale-cached",
+      cache: "STALE",
+      staleReason: "upstream-rate-limit",
+    });
   });
 });

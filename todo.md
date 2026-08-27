@@ -11436,3 +11436,9 @@
 
 - [x] Add fixed-size screenshot comparisons for the selected mobile workspace states using stable visual baselines.
 - [x] Add fast mobile layout regressions for navigation, touch targets, overflow, and source-safe loading states.
+
+- [x] Audit the current shared release, logs, test health, provider boundaries, and rendering performance for verified optimization targets.
+- [x] Implement and regression-test only confirmed reliability, request-efficiency, data-integrity, or interface corrections.
+- [x] Complete full validation, update the audit record, and publish the debugging and optimization release.
+
+- [x] Add source-labeled NCAA stale-on-error caching so a verified recent response remains available during transient upstream failure.

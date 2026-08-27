@@ -17,6 +17,8 @@ import { applyCors, isRateLimited, rateLimitResponse } from "./_shared.js";
 const NCAA_BASE = "https://ncaa-api.henrygd.me";
 const responseCache = new Map();
 const inFlightRequests = new Map();
+const upstreamFailureUntil = new Map();
+const NCAA_FAILURE_COOLDOWN_MS = 30_000;
 
 const CACHE_RULES = {
   "/scoreboard": { s: 30, swr: 15 }, // live scores — short TTL
@@ -35,6 +37,44 @@ function getCacheRule(path) {
     if (prefix !== "default" && path.startsWith(prefix)) return rule;
   }
   return CACHE_RULES.default;
+}
+
+export function __resetNcaaProxyStateForTests() {
+  responseCache.clear();
+  inFlightRequests.clear();
+  upstreamFailureUntil.clear();
+}
+
+function setProxyHeaders(res, rule, source, cacheStatus, freshness = "fresh") {
+  res.setHeader(
+    "Cache-Control",
+    `public, s-maxage=${rule.s}, stale-while-revalidate=${rule.swr}`
+  );
+  res.setHeader("X-Proxy-Source", source);
+  res.setHeader("X-Proxy-Cache", cacheStatus);
+  res.setHeader("X-Proxy-Freshness", freshness);
+}
+
+function getStaleEntry(entry) {
+  return entry && entry.staleExpiresAt > Date.now() ? entry : null;
+}
+
+function shouldCooldown(error) {
+  return error?.status === 429 || Number(error?.status) >= 500;
+}
+
+function staleReasonFor(error) {
+  return error?.status === 429 ? "upstream-rate-limit" : "upstream-unavailable";
+}
+
+function serveStale(res, rule, entry, reason) {
+  setProxyHeaders(res, rule, entry.source, "STALE", "stale-cached");
+  res.setHeader("X-Proxy-Stale-Reason", reason);
+  res.setHeader(
+    "Cache-Control",
+    "public, s-maxage=60, stale-while-revalidate=300"
+  );
+  return res.status(200).json(entry.data);
 }
 
 export default async function handler(req, res) {
@@ -68,33 +108,43 @@ export default async function handler(req, res) {
   const cacheKey = `${path}?${forwardedQs}`;
   const cached = responseCache.get(cacheKey);
   if (cached && cached.expiresAt > Date.now()) {
-    res.setHeader(
-      "Cache-Control",
-      `public, s-maxage=${rule.s}, stale-while-revalidate=${rule.swr}`
-    );
-    res.setHeader("X-Proxy-Source", ncaaUrl);
-    res.setHeader("X-Proxy-Cache", "HIT");
+    setProxyHeaders(res, rule, cached.source, "HIT");
     return res.status(200).json(cached.data);
   }
-  if (cached) responseCache.delete(cacheKey);
+  if (cached && !getStaleEntry(cached)) responseCache.delete(cacheKey);
   const existingRequest = inFlightRequests.get(cacheKey);
   if (existingRequest) {
     try {
       const data = await existingRequest;
-      res.setHeader(
-        "Cache-Control",
-        `public, s-maxage=${rule.s}, stale-while-revalidate=${rule.swr}`
-      );
-      res.setHeader("X-Proxy-Source", ncaaUrl);
-      res.setHeader("X-Proxy-Cache", "COALESCED");
+      setProxyHeaders(res, rule, ncaaUrl, "COALESCED");
       return res.status(200).json(data);
     } catch (error) {
+      if (getStaleEntry(cached))
+        return serveStale(res, rule, cached, staleReasonFor(error));
       return res
         .status(error?.status || 502)
         .json(error?.payload || { error: "NCAA upstream request failed" });
     }
   }
-  if (isRateLimited(req, "ncaa")) return rateLimitResponse(res);
+
+  const failureUntil = upstreamFailureUntil.get(cacheKey) || 0;
+  if (failureUntil > Date.now()) {
+    if (getStaleEntry(cached))
+      return serveStale(res, rule, cached, "recent-upstream-failure");
+    const retryAfter = Math.ceil((failureUntil - Date.now()) / 1000);
+    res.setHeader("Retry-After", String(retryAfter));
+    return res.status(503).json({
+      error: "NCAA resource temporary upstream cooldown active",
+      retryAfter,
+      path,
+    });
+  }
+  if (failureUntil) upstreamFailureUntil.delete(cacheKey);
+  if (isRateLimited(req, "ncaa")) {
+    if (getStaleEntry(cached))
+      return serveStale(res, rule, cached, "local-rate-limit");
+    return rateLimitResponse(res);
+  }
 
   const upstreamRequest = (async () => {
     let ncaaRes;
@@ -122,8 +172,10 @@ export default async function handler(req, res) {
 
     if (!ncaaRes.ok) {
       const body = await ncaaRes.text().catch(() => "");
+      const retryAfter = ncaaRes.headers?.get?.("Retry-After");
       throw {
         status: ncaaRes.status,
+        retryAfter,
         payload: {
           error: `NCAA API responded with ${ncaaRes.status}`,
           url: ncaaUrl,
@@ -148,18 +200,20 @@ export default async function handler(req, res) {
     const data = await upstreamRequest;
     responseCache.set(cacheKey, {
       data,
+      source: ncaaUrl,
       expiresAt: Date.now() + rule.s * 1000,
+      staleExpiresAt: Date.now() + (rule.s + rule.swr) * 1000,
     });
     if (responseCache.size > 300)
       responseCache.delete(responseCache.keys().next().value);
-    res.setHeader(
-      "Cache-Control",
-      `public, s-maxage=${rule.s}, stale-while-revalidate=${rule.swr}`
-    );
-    res.setHeader("X-Proxy-Source", ncaaUrl);
-    res.setHeader("X-Proxy-Cache", "MISS");
+    setProxyHeaders(res, rule, ncaaUrl, "MISS");
     return res.status(200).json(data);
   } catch (error) {
+    if (shouldCooldown(error))
+      upstreamFailureUntil.set(cacheKey, Date.now() + NCAA_FAILURE_COOLDOWN_MS);
+    if (getStaleEntry(cached))
+      return serveStale(res, rule, cached, staleReasonFor(error));
+    if (error?.retryAfter) res.setHeader("Retry-After", error.retryAfter);
     return res
       .status(error?.status || 502)
       .json(error?.payload || { error: "NCAA upstream request failed" });
