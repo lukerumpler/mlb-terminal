@@ -107,4 +107,4 @@
 - [x] Reconfirm the sole Savant Heartbeat task, deployed callback route, authentication contract, and production reachability after the missing execution window
 - [x] Diagnose the missing scheduler execution record without adding a duplicate job or changing the daily refresh budget
 - [x] Apply and validate only an evidence-backed non-duplicating scheduler repair, or document the control-plane limitation precisely
-- [ ] Publish and report the verified scheduler diagnosis or repair while preserving the live ticker release
+- [x] Publish and report the verified scheduler diagnosis or repair while preserving the live ticker release
