@@ -276,6 +276,7 @@ describe("NCAA proxy error handling", () => {
     expect(stale.headers["X-Proxy-Cache"]).toBe("STALE");
     expect(stale.headers["X-Proxy-Freshness"]).toBe("stale-cached");
     expect(stale.headers["X-Proxy-Stale-Reason"]).toBe("upstream-rate-limit");
+    expect(stale.headers["X-Proxy-Cached-At"]).toBe("2026-08-26T00:00:00.000Z");
     expect(stale.body).toMatchObject({
       standings: { conferences: [{ name: "Verified NCAA sample" }] },
     });

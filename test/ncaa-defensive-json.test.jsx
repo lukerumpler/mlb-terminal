@@ -48,6 +48,7 @@ describe("ncaa() — non-JSON response handling", () => {
           "X-Proxy-Cache": "STALE",
           "X-Proxy-Freshness": "stale-cached",
           "X-Proxy-Stale-Reason": "upstream-rate-limit",
+          "X-Proxy-Cached-At": "2026-08-27T05:30:00.000Z",
         }),
         json: () => Promise.resolve({ games: [] }),
       });
@@ -58,6 +59,7 @@ describe("ncaa() — non-JSON response handling", () => {
       freshness: "stale-cached",
       cache: "STALE",
       staleReason: "upstream-rate-limit",
+      cachedAt: "2026-08-27T05:30:00.000Z",
     });
   });
 });

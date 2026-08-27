@@ -35,6 +35,11 @@ const cache = new Map();
 const inFlight = new Map();
 const RESPONSE_META_KEY = "__skipResponseMeta";
 
+export function __resetNcaaClientStateForTests() {
+  cache.clear();
+  inFlight.clear();
+}
+
 function setResponseMeta(data, meta) {
   if (!data || (typeof data !== "object" && typeof data !== "function"))
     return data;
@@ -100,6 +105,7 @@ async function ncaa(
       freshness,
       cache: res.headers?.get?.("X-Proxy-Cache") || "MISS",
       staleReason: res.headers?.get?.("X-Proxy-Stale-Reason") || null,
+      cachedAt: res.headers?.get?.("X-Proxy-Cached-At") || null,
     });
     if (useCache) cache.set(url, { data, expires: Date.now() + ttl });
     if (freshness !== "stale-cached") recordFeedSuccess("ncaa");

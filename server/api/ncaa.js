@@ -45,7 +45,14 @@ export function __resetNcaaProxyStateForTests() {
   upstreamFailureUntil.clear();
 }
 
-function setProxyHeaders(res, rule, source, cacheStatus, freshness = "fresh") {
+function setProxyHeaders(
+  res,
+  rule,
+  source,
+  cacheStatus,
+  freshness = "fresh",
+  cachedAt = null
+) {
   res.setHeader(
     "Cache-Control",
     `public, s-maxage=${rule.s}, stale-while-revalidate=${rule.swr}`
@@ -53,6 +60,7 @@ function setProxyHeaders(res, rule, source, cacheStatus, freshness = "fresh") {
   res.setHeader("X-Proxy-Source", source);
   res.setHeader("X-Proxy-Cache", cacheStatus);
   res.setHeader("X-Proxy-Freshness", freshness);
+  if (cachedAt) res.setHeader("X-Proxy-Cached-At", cachedAt);
 }
 
 function getStaleEntry(entry) {
@@ -68,7 +76,14 @@ function staleReasonFor(error) {
 }
 
 function serveStale(res, rule, entry, reason) {
-  setProxyHeaders(res, rule, entry.source, "STALE", "stale-cached");
+  setProxyHeaders(
+    res,
+    rule,
+    entry.source,
+    "STALE",
+    "stale-cached",
+    entry.cachedAt
+  );
   res.setHeader("X-Proxy-Stale-Reason", reason);
   res.setHeader(
     "Cache-Control",
@@ -108,7 +123,7 @@ export default async function handler(req, res) {
   const cacheKey = `${path}?${forwardedQs}`;
   const cached = responseCache.get(cacheKey);
   if (cached && cached.expiresAt > Date.now()) {
-    setProxyHeaders(res, rule, cached.source, "HIT");
+    setProxyHeaders(res, rule, cached.source, "HIT", "fresh", cached.cachedAt);
     return res.status(200).json(cached.data);
   }
   if (cached && !getStaleEntry(cached)) responseCache.delete(cacheKey);
@@ -201,6 +216,7 @@ export default async function handler(req, res) {
     responseCache.set(cacheKey, {
       data,
       source: ncaaUrl,
+      cachedAt: new Date().toISOString(),
       expiresAt: Date.now() + rule.s * 1000,
       staleExpiresAt: Date.now() + (rule.s + rule.swr) * 1000,
     });

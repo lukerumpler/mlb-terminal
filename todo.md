@@ -11442,3 +11442,8 @@
 - [x] Complete full validation, update the audit record, and publish the debugging and optimization release.
 
 - [x] Add source-labeled NCAA stale-on-error caching so a verified recent response remains available during transient upstream failure.
+
+- [x] Define and add an accessible NCAA Watch cache-freshness tooltip that distinguishes live, cached, and stale-cached data.
+- [x] Audit NCAA and minor-league source responses, adapters, and visible availability states against verified provider payloads.
+- [x] Implement and regression-test only confirmed NCAA or minor-league data-quality corrections.
+- [x] Publish the validated NCAA and minor-league data-quality release.

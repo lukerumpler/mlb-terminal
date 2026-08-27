@@ -9,8 +9,13 @@ import {
   buildTeamDataQualityPayload,
   buildTeamDataQualityCsv,
 } from "../client/src/lib/dataQuality.js";
-import DataSourceStatusCenter, { resolveProviderRow } from "../client/src/components/DataSourceStatusCenter.jsx";
-import { filterAndSortNcaaGames } from "../client/src/pages/OtherPages.jsx";
+import DataSourceStatusCenter, {
+  resolveProviderRow,
+} from "../client/src/components/DataSourceStatusCenter.jsx";
+import {
+  filterAndSortNcaaGames,
+  getNcaaCacheTooltipCopy,
+} from "../client/src/pages/OtherPages.jsx";
 import { filterAndSortBoxscoreGames } from "../client/src/pages/PlayersPage.jsx";
 
 describe("data-quality reconciliation and export helpers", () => {
@@ -143,6 +148,16 @@ describe("date/team navigation helpers", () => {
       filterAndSortNcaaGames(games, { sort: "date-asc" })[0].startDate
     ).toBe("2026-05-01");
   });
+  it("explains the exact verified NCAA cache timestamp without implying a live refresh", () => {
+    expect(
+      getNcaaCacheTooltipCopy({
+        cachedAt: "2026-08-27T05:30:00.000Z",
+        staleReason: "upstream-rate-limit",
+      })
+    ).toBe(
+      "Cached NCAA data was last verified and stored at 2026-08-27 05:30 UTC. The live NCAA source is temporarily rate-limited. This view shows only that recent verified snapshot and does not estimate missing scores."
+    );
+  });
   it("filters and sorts MLB boxscore games by date and opponent", () => {
     const games = [
       {
@@ -174,9 +189,15 @@ describe("data-source status center", () => {
       ["boxscore", { lastSuccess: 1_700_000_200_000 }],
       ["fangraphs", { lastSuccess: 1_700_000_300_000 }],
     ]);
-    expect(resolveProviderRow({ feedKeys: ["mlb-scores", "mlb-stats"] }, rows)).toEqual({ lastSuccess: 1_700_000_100_000 });
-    expect(resolveProviderRow({ feedKeys: ["boxscore"] }, rows)).toEqual({ lastSuccess: 1_700_000_200_000 });
-    expect(resolveProviderRow({ feedKeys: ["roster-insights"] }, rows)).toBeNull();
+    expect(
+      resolveProviderRow({ feedKeys: ["mlb-scores", "mlb-stats"] }, rows)
+    ).toEqual({ lastSuccess: 1_700_000_100_000 });
+    expect(resolveProviderRow({ feedKeys: ["boxscore"] }, rows)).toEqual({
+      lastSuccess: 1_700_000_200_000,
+    });
+    expect(
+      resolveProviderRow({ feedKeys: ["roster-insights"] }, rows)
+    ).toBeNull();
   });
 
   it("shows connected provider state when canonical freshness keys are present", () => {
@@ -194,13 +215,17 @@ describe("data-source status center", () => {
       />
     );
     expect(screen.getAllByText(/Last success/)).toHaveLength(6);
-    expect(screen.queryByText("No successful response recorded")).not.toBeInTheDocument();
+    expect(
+      screen.queryByText("No successful response recorded")
+    ).not.toBeInTheDocument();
     view.unmount();
   });
 
   it("uses the independent retry callback when Settings provides one", async () => {
     const user = userEvent.setup();
-    const retryProvider = vi.fn().mockResolvedValue("MLB schedule and standings refreshed.");
+    const retryProvider = vi
+      .fn()
+      .mockResolvedValue("MLB schedule and standings refreshed.");
     const view = render(
       <DataSourceStatusCenter
         settings={{ enabled: true, displayMode: "relative" }}
@@ -208,9 +233,13 @@ describe("data-source status center", () => {
         onRetryProvider={retryProvider}
       />
     );
-    await user.click(screen.getByRole("button", { name: "Retry MLB Stats API" }));
+    await user.click(
+      screen.getByRole("button", { name: "Retry MLB Stats API" })
+    );
     expect(retryProvider).toHaveBeenCalledWith("mlb");
-    expect(await screen.findByText(/MLB schedule and standings refreshed/)).toBeInTheDocument();
+    expect(
+      await screen.findByText(/MLB schedule and standings refreshed/)
+    ).toBeInTheDocument();
     view.unmount();
   });
 

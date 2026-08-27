@@ -18,7 +18,7 @@ export const MOBILE_VISUAL_WORKSPACES = Object.freeze([
     route: "/",
     quickWorkspace: "Overview",
     readySelector: 'select[aria-label="Select team"]',
-    baselineUrl: "/manus-storage/skip-mobile-overview_a45d8a45.png",
+    baselineUrl: "/manus-storage/skip-mobile-overview_086347b3.png",
     expectsBottomNavigation: true,
   },
   {

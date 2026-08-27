@@ -306,12 +306,29 @@ export function filterAndSortNcaaGames(
         : dateB.localeCompare(dateA);
     });
 }
-function NcaaWatchPanel() {
+
+export function getNcaaCacheTooltipCopy(meta = {}) {
+  const cachedAt = Date.parse(meta?.cachedAt || "");
+  const timestamp = Number.isFinite(cachedAt)
+    ? `${new Date(cachedAt).toISOString().replace("T", " ").slice(0, 16)} UTC`
+    : "an earlier verified time";
+  const reason =
+    meta?.staleReason === "upstream-rate-limit"
+      ? "The live NCAA source is temporarily rate-limited."
+      : meta?.staleReason === "local-rate-limit"
+        ? "SKIP is temporarily limiting duplicate NCAA requests."
+        : "The latest live NCAA refresh did not succeed.";
+  return `Cached NCAA data was last verified and stored at ${timestamp}. ${reason} This view shows only that recent verified snapshot and does not estimate missing scores.`;
+}
+
+export function NcaaWatchPanel() {
   const [games, setGames] = useState([]);
   const [rankings, setRankings] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [freshness, setFreshness] = useState("fresh");
+  const [cacheMeta, setCacheMeta] = useState(null);
+  const [showCacheTooltip, setShowCacheTooltip] = useState(false);
   const [retryToken, setRetryToken] = useState(0);
   const [dateFilter, setDateFilter] = useState("");
   const [teamFilter, setTeamFilter] = useState("");
@@ -336,12 +353,13 @@ function NcaaWatchPanel() {
           getRankings("d1baseball"),
         ]);
         if (!alive) return;
-        const cachedResponse = [gamesRes, ranksRes].some(
-          result =>
-            result.status === "fulfilled" &&
-            getNcaaResponseMeta(result.value)?.freshness === "stale-cached"
-        );
-        setFreshness(cachedResponse ? "stale-cached" : "fresh");
+        const staleMeta =
+          [gamesRes, ranksRes]
+            .filter(result => result.status === "fulfilled")
+            .map(result => getNcaaResponseMeta(result.value))
+            .find(meta => meta?.freshness === "stale-cached") || null;
+        setFreshness(staleMeta ? "stale-cached" : "fresh");
+        setCacheMeta(staleMeta);
         setGames(gamesRes.status === "fulfilled" ? gamesRes.value || [] : []);
         window.dispatchEvent(
           new CustomEvent(
@@ -396,11 +414,65 @@ function NcaaWatchPanel() {
     [games, dateFilter, teamFilter, sortOrder]
   );
 
+  const cacheTooltipCopy = getNcaaCacheTooltipCopy(cacheMeta);
+
   return (
     <Panel
       title="NCAA Watch"
       accent={C.teal}
-      badge={freshness === "stale-cached" ? "Cached NCAA" : "D1 Baseball"}
+      badge={
+        freshness === "stale-cached" ? (
+          <span
+            role="note"
+            tabIndex={0}
+            aria-label={cacheTooltipCopy}
+            aria-describedby={
+              showCacheTooltip ? "ncaa-cache-freshness-tooltip" : undefined
+            }
+            onMouseEnter={() => setShowCacheTooltip(true)}
+            onMouseLeave={() => setShowCacheTooltip(false)}
+            onFocus={() => setShowCacheTooltip(true)}
+            onBlur={() => setShowCacheTooltip(false)}
+            style={{
+              cursor: "help",
+              display: "inline-flex",
+              position: "relative",
+            }}
+          >
+            <Badge color={C.amberDark} bg={C.amberSoft} border={C.amberMid}>
+              Cached NCAA ⓘ
+            </Badge>
+            {showCacheTooltip && (
+              <span
+                id="ncaa-cache-freshness-tooltip"
+                role="tooltip"
+                style={sans({
+                  position: "absolute",
+                  zIndex: 5,
+                  top: "calc(100% + 7px)",
+                  right: 0,
+                  width: 260,
+                  padding: "8px 9px",
+                  borderRadius: 6,
+                  border: `1px solid ${C.amberMid}`,
+                  background: C.surface,
+                  boxShadow: `0 8px 18px color-mix(in srgb, ${C.navy} 18%, transparent)`,
+                  color: C.text2,
+                  fontSize: 9,
+                  lineHeight: 1.4,
+                  letterSpacing: 0,
+                  textTransform: "none",
+                  whiteSpace: "normal",
+                })}
+              >
+                {cacheTooltipCopy}
+              </span>
+            )}
+          </span>
+        ) : (
+          "D1 Baseball"
+        )
+      }
     >
       {loading && (
         <div style={{ padding: "10px 14px" }}>
@@ -429,8 +501,8 @@ function NcaaWatchPanel() {
           <div
             style={sans({ fontSize: 10.5, color: C.text2, lineHeight: 1.45 })}
           >
-            Cached NCAA data is shown because the latest live refresh did not
-            succeed.
+            Cached NCAA data is shown. Hover or focus the Cached NCAA label for
+            the exact verified cache time and source status.
           </div>
         </div>
       )}
