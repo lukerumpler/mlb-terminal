@@ -37,7 +37,7 @@ function previewPlayerForState(state) {
 export default function PlayerProfilePreviewsPage() {
   const [boxscoreState, setBoxscoreState] = useState('ready');
   const fixturePlayer = useMemo(() => previewPlayerForState(boxscoreState), [boxscoreState]);
-  return <main className="page-enter" aria-labelledby="player-profile-previews-title" style={{ display:'flex', flexDirection:'column', gap:12 }}>
+  return <main className="skip-page-fade-in" aria-labelledby="player-profile-previews-title" style={{ display:'flex', flexDirection:'column', gap:12 }}>
     <header style={{ padding:'12px 14px', border:`1px solid ${C.purpleMid}`, borderRadius:9, background:C.surface2 }}>
       <div style={px({ fontSize:8.5, color:C.purple, fontWeight:800, letterSpacing:'.1em', textTransform:'uppercase' })}>Isolated UI fixture · not live baseball data</div>
       <h1 id="player-profile-previews-title" style={sans({ fontSize:22, fontWeight:800, color:C.text, marginTop:4, letterSpacing:'-.03em' })}>Player Profile feature previews</h1>

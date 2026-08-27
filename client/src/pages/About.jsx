@@ -51,7 +51,7 @@ export default function About() {
   }, []);
 
   return (
-    <div className="skip-about-page" data-about-release="2026-08-27-clean" style={{ display:'flex', flexDirection:'column', gap:12, opacity:isVisible ? 1 : 0, transform:isVisible ? 'translateY(0)' : 'translateY(6px)', transition:reducedMotion ? 'none' : 'opacity 280ms cubic-bezier(.23,1,.32,1), transform 280ms cubic-bezier(.23,1,.32,1)' }}>
+    <div className="skip-page-fade-in skip-about-page" data-about-release="2026-08-27-clean" style={{ display:'flex', flexDirection:'column', gap:12, opacity:isVisible ? 1 : 0, transform:isVisible ? 'translateY(0)' : 'translateY(6px)', transition:reducedMotion ? 'none' : 'opacity 280ms cubic-bezier(.23,1,.32,1), transform 280ms cubic-bezier(.23,1,.32,1)' }}>
       <div className="skip-about-page-header" style={{ display:'flex', alignItems:'flex-start', justifyContent:'space-between', gap:12, flexWrap:'wrap' }}>
         <div>
           <div style={px({ fontSize:9, color:C.text3, letterSpacing:'.05em', marginBottom:5 })}>Overview / About Lucas</div>

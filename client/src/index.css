@@ -1647,18 +1647,18 @@ body[data-scouting-mode="true"] .skip-ticker-game {
 /* About workspace transition and responsive rules: keep the page inside the
    same compact terminal rhythm while making dashboard-to-profile navigation
    feel intentional without moving the surrounding shell. */
-@keyframes skipAboutPageIn {
+@keyframes skipPageFadeIn {
   from { opacity: 0; transform: translateY(6px); }
   to { opacity: 1; transform: translateY(0); }
 }
-.skip-about-page {
-  min-width: 0;
-  animation: skipAboutPageIn 280ms cubic-bezier(.23, 1, .32, 1) both;
+.skip-page-fade-in {
+  animation: skipPageFadeIn 280ms cubic-bezier(.23, 1, .32, 1) both;
   will-change: opacity, transform;
 }
+.skip-about-page { min-width: 0; }
 
 @media (prefers-reduced-motion: reduce) {
-  .skip-about-page { animation: none; }
+  .skip-page-fade-in { animation: none; }
 }
 .skip-about-grid,
 .skip-about-references-grid { min-width: 0; }

@@ -729,7 +729,7 @@ function DashboardApp() {
         </nav>
 
         <a href="/about" className="skip-about-link" aria-current={isAboutPage ? 'page' : undefined} style={{ margin:'0 8px 8px', padding:'8px 10px', display:'flex', alignItems:'center', justifyContent:'space-between', gap:8, border:`1px solid ${isAboutPage ? C.amberMid : C.border}`, borderRadius:7, background:isAboutPage ? C.amberSoft : C.surface2, color:isAboutPage ? C.amberDark : C.text2, textDecoration:'none', ...sans({ fontSize:10.5, fontWeight:700 }) }}>
-          <span><span aria-hidden="true" style={{ marginRight:7, color:C.teal }}>◎</span>About Lucas</span>
+          <span><span aria-hidden="true" style={{ marginRight:7, color:C.teal }}>◎</span>About Me</span>
           <span aria-hidden="true" style={{ color:C.text4 }}>↗</span>
         </a>
 

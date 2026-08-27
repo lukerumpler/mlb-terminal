@@ -34,6 +34,7 @@ describe("About page", () => {
     });
     expect(container.textContent).toContain("About the builder");
     expect(container.querySelector('.skip-about-link')?.getAttribute('aria-current')).toBe('page');
+    expect(container.querySelector('.skip-about-link')?.textContent).toContain('About Me');
     expect(container.querySelector('.skip-ticker-shell')?.textContent).toContain('PROFILE · SKIP About');
     expect(container.querySelector('.skip-ticker-shell')?.textContent).toContain('Static profile view');
   });
@@ -82,10 +83,11 @@ describe("About page", () => {
 
     const page = container.querySelector('.skip-about-page');
     expect(page).not.toBeNull();
+    expect(page?.className).toContain('skip-page-fade-in');
     expect(page?.style.transition).toContain('280ms');
-    expect(cssSource).toContain('@keyframes skipAboutPageIn');
-    expect(cssSource).toContain('animation: skipAboutPageIn 280ms cubic-bezier(.23, 1, .32, 1) both;');
-    expect(cssSource).toContain('.skip-about-page { animation: none; }');
+    expect(cssSource).toContain('@keyframes skipPageFadeIn');
+    expect(cssSource).toContain('animation: skipPageFadeIn 280ms cubic-bezier(.23, 1, .32, 1) both;');
+    expect(cssSource).toContain('.skip-page-fade-in { animation: none; }');
   });
 
   it("renders the compact professional headshot and Core Skills", async () => {

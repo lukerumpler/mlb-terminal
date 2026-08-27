@@ -19,6 +19,14 @@ const playersSource = fs.readFileSync(
   path.join(projectRoot, "client/src/pages/PlayersPage.jsx"),
   "utf8"
 );
+const settingsSource = fs.readFileSync(
+  path.join(projectRoot, "client/src/pages/OtherPages.jsx"),
+  "utf8"
+);
+const profilePreviewSource = fs.readFileSync(
+  path.join(projectRoot, "client/src/pages/PlayerProfilePreviewsPage.jsx"),
+  "utf8"
+);
 const prospectsSource = fs.readFileSync(
   path.join(projectRoot, "client/src/pages/ProspectsPage.jsx"),
   "utf8"
@@ -177,5 +185,20 @@ describe("SKIP motion and responsive UI hooks", () => {
       "import TeamLogo from '../components/TeamLogo.jsx';"
     );
     expect(teamLogoSource).toContain("team-logos/${team.id}.svg");
+    expect(appSource).toContain("About Me");
+    expect(indexSource).toContain("@keyframes skipPageFadeIn");
+    expect(indexSource).toContain(
+      "animation: skipPageFadeIn 280ms cubic-bezier(.23, 1, .32, 1) both;"
+    );
+    expect(indexSource).toContain(
+      ".skip-page-fade-in { animation: none; }"
+    );
+    expect(settingsSource).toContain('className="skip-page-fade-in"');
+    expect(playersSource).toContain(
+      'className="skip-page-fade-in skip-player-page"'
+    );
+    expect(profilePreviewSource).toContain(
+      'className="skip-page-fade-in" aria-labelledby="player-profile-previews-title"'
+    );
   });
 });

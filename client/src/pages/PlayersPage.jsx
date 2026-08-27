@@ -1775,7 +1775,7 @@ function PlayersPage({ initialPlayer = null, onInitialPlayerConsumed }) {
   }, [player]);
 
   return (
-    <div className="page-enter skip-player-page" style={{ display:'flex', flexDirection:'column', gap:12 }}>
+    <div className="skip-page-fade-in skip-player-page" style={{ display:'flex', flexDirection:'column', gap:12 }}>
 
       {/* ── Search ── */}
       <div style={{ position:'relative' }}>

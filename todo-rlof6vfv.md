@@ -102,3 +102,11 @@
 - [x] Run the broader test suite, TypeScript, lint, production build, runtime-log review, and desktop/mobile visual verification.
 - [x] Save a verified checkpoint and confirm the published About transition works.
 - [x] Verify the published About fade-in transition in a live browser session; propagated assets include the keyframes, 280ms animation, reduced-motion CSS, and inline JavaScript fallback.
+- [x] Audit Settings and profile page routes, shared motion styles, and current About navigation labels.
+- [x] Apply the approved smooth fade-in transition to Settings and profile views with reduced-motion support.
+- [x] Rename the About navigation label and accessible text to “About Me” without changing the `/about` route.
+- [x] Add or update focused tests for the Settings/profile transitions and “About Me” label.
+- [x] Run full regression, TypeScript, lint, production build, post-change log review, and desktop/mobile visual verification.
+- [ ] Save a verified checkpoint and confirm the published Settings/profile transitions and “About Me” label.
+- [x] Investigate and resolve the two full-suite unhandled React scheduler errors reported after test teardown in savant-metric-display and mlb-team-loading-sequence tests; added explicit cleanup and corrected the test boundary.
+- [x] Review post-change development and browser logs for new errors or warnings from the Settings/profile transition and “About Me” label update; no new runtime errors or failed network requests found.

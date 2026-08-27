@@ -1,5 +1,5 @@
 import React from 'react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import OverviewPage from '../client/src/pages/OverviewPage.jsx';
 
@@ -7,6 +7,12 @@ describe('Savant metric display and source badge separation', () => {
   beforeEach(() => {
     cleanup();
     vi.restoreAllMocks();
+    localStorage.clear();
+  });
+
+  afterEach(() => {
+    cleanup();
+    vi.unstubAllGlobals();
     localStorage.clear();
   });
 

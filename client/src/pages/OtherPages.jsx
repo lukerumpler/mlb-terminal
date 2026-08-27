@@ -4840,7 +4840,7 @@ function SettingsPage({
   ];
   return (
     <div
-      className="page-enter"
+      className="skip-page-fade-in"
       style={{ display: "flex", flexDirection: "column", gap: 12 }}
     >
       <Panel title="Preferences" accent={C.amber}>
