@@ -67,7 +67,7 @@ describe("ticker and scouting preview contracts", () => {
     expect(appSource).toContain("getTickerRefreshDelay(status, { lowDataMode })");
     expect(appSource).toContain("window.setTimeout(refreshAndSchedule, delay)");
     expect(appSource).not.toContain("setInterval(refreshWhenVisible, 90_000)");
-    expect(appSource).toContain("document.visibilityState !== 'hidden'");
+    expect(appSource).toContain('shouldRefreshTickerOnVisibility({ visibilityState: document.visibilityState, nextRefreshAt })');
   });
 
   it("renders loading, empty, error, stale, and updating states with retry behavior", () => {

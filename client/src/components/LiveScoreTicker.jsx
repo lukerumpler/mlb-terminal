@@ -1,8 +1,9 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { C, px } from '../constants/colors.js';
 import { TICKER_SCROLL_DURATION_SECONDS, tickerSourceLabel } from '../lib/ticker.js';
 
 export default function LiveScoreTicker({ status = 'loading', ticks = [], source = 'MLB Stats API', updatedAt = null, onRetry }) {
+  const [isPointerOverScores, setIsPointerOverScores] = useState(false);
   const hasScores = ticks.length > 0 && ['live', 'refreshing', 'stale', 'scheduled', 'final'].includes(status);
   const label = status === 'profile' ? 'PROFILE' : status === 'live' ? 'LIVE' : status === 'refreshing' ? 'UPDATING' : status === 'stale' ? 'STALE' : status === 'scheduled' ? 'SCHEDULE' : status === 'final' ? 'FINAL' : status === 'error' ? 'OFFLINE' : status === 'empty' ? 'NO GAMES' : 'CONNECTING';
   const sourceLabel = tickerSourceLabel(source);
@@ -14,9 +15,9 @@ export default function LiveScoreTicker({ status = 'loading', ticks = [], source
         <div aria-hidden="true" className="skip-ticker-live-beacon" style={{ width:6, height:6, borderRadius:'50%', background:status === 'live' ? C.teal : status === 'profile' ? C.purple : 'rgba(255,255,255,.3)', animation:status === 'live' ? 'pulse 1.6s ease-in-out infinite' : 'none' }} />
         <span title={statusTitle} aria-label={`${label} ticker · ${statusTitle}`} style={px({ fontSize:10, color:status === 'live' ? C.teal : status === 'profile' ? 'rgba(222,210,255,.86)' : 'rgba(255,255,255,.62)', letterSpacing:'.08em', fontWeight:500 })}>{label} · {sourceLabel}</span>
       </div>
-      <div style={{ overflow:'hidden', flex:1 }}>
+      <div className="skip-ticker-viewport" style={{ overflow:'hidden', flex:1, minWidth:0 }} onMouseEnter={() => setIsPointerOverScores(true)} onMouseLeave={() => setIsPointerOverScores(false)}>
         {hasScores ? (
-          <div className="skip-ticker-scroll" style={{ display:'flex', alignItems:'center', whiteSpace:'nowrap', animation:hasScores ? `scrollx ${TICKER_SCROLL_DURATION_SECONDS}s linear infinite` : 'none', willChange:hasScores ? 'transform' : 'auto', ...px({ fontSize:11, color:'rgba(255,255,255,.72)' }) }}>
+          <div className="skip-ticker-scroll" style={{ display:'flex', alignItems:'center', whiteSpace:'nowrap', animation:hasScores ? `scrollx ${TICKER_SCROLL_DURATION_SECONDS}s linear infinite` : 'none', animationPlayState:isPointerOverScores ? 'paused' : 'running', willChange:hasScores ? 'transform' : 'auto', ...px({ fontSize:11, color:'rgba(255,255,255,.72)' }) }}>
             {[...ticks, ...ticks].map((score, index) => <span key={`${score}-${index}`} style={{ padding:'0 20px', borderRight:'1px solid rgba(255,255,255,.1)' }}>{score}</span>)}
             {status === 'stale' && <span style={{ padding:'0 20px', color:'rgba(255,255,255,.55)' }}>Scores may be out of date · refresh when available</span>}
           </div>

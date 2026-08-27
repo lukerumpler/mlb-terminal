@@ -19,6 +19,10 @@ export function getTickerRefreshDelay(status, { lowDataMode = false } = {}) {
   return Math.max(base, 600_000);
 }
 
+export function shouldRefreshTickerOnVisibility({ visibilityState, nextRefreshAt, now = Date.now() } = {}) {
+  return visibilityState === 'visible' && Number.isFinite(nextRefreshAt) && now >= nextRefreshAt;
+}
+
 function normalizedStatus(game) {
   return String(game?.status || '').trim();
 }

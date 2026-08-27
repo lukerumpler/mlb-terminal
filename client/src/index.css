@@ -1058,6 +1058,8 @@
 
 .skip-utility-section { padding-top:4px; }
 .skip-ticker-message { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.skip-ticker-viewport { min-width:0; mask-image:linear-gradient(90deg,transparent 0,black 18px,black calc(100% - 18px),transparent 100%); -webkit-mask-image:linear-gradient(90deg,transparent 0,black 18px,black calc(100% - 18px),transparent 100%); }
+.skip-ticker-scroll { transform:translate3d(0,0,0); backface-visibility:hidden; }
 @media (prefers-reduced-motion: reduce) {
   .skip-ticker-scroll,
   .skip-ticker-live-beacon { animation:none !important; will-change:auto !important; }
@@ -1066,6 +1068,7 @@
   .skip-utility-section { display:none; }
   .skip-ticker-message { padding-left:12px !important; padding-right:12px !important; }
   .skip-ticker-shell { height:calc(32px + env(safe-area-inset-bottom)) !important; padding-bottom:env(safe-area-inset-bottom); }
+  .skip-ticker-viewport { mask-image:linear-gradient(90deg,transparent 0,black 10px,black calc(100% - 10px),transparent 100%); -webkit-mask-image:linear-gradient(90deg,transparent 0,black 10px,black calc(100% - 10px),transparent 100%); }
 }
 
 @media (max-width:720px) {

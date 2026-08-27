@@ -4,7 +4,7 @@ import { TEAMS } from './constants/data.js';
 import { DEFAULT_ROSTER_DEFAULTS, loadRosterDefaults, saveRosterDefaults, sanitizeRosterDefaults } from './constants/rosterFilters.js';
 import { getDailyInsight } from './constants/alerts.js';
 import { getTodaysGames, getStandings, getSavantData, getTeamModelSources } from './api/mlb.js';
-import { deriveTickerStatus, formatTickerGame, getTickerRefreshDelay } from './lib/ticker.js';
+import { deriveTickerStatus, formatTickerGame, getTickerRefreshDelay, shouldRefreshTickerOnVisibility } from './lib/ticker.js';
 import { getCacheHealth } from './lib/cacheHealthClient.js';
 import { buildOperationalAlerts, countActionableAlerts } from './lib/operationalAlerts.js';
 import { Panel } from './components/atoms.jsx';
@@ -658,7 +658,7 @@ function DashboardApp() {
       });
     };
     const refreshWhenDue = () => {
-      if (document.visibilityState !== 'hidden' || Date.now() < nextRefreshAt) return;
+      if (!shouldRefreshTickerOnVisibility({ visibilityState: document.visibilityState, nextRefreshAt })) return;
       if (timerId != null) window.clearTimeout(timerId);
       refreshAndSchedule();
     };
