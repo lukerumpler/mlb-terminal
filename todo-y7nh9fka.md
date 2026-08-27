@@ -146,7 +146,7 @@
 - [x] Change affected Player Profile provenance and coverage copy to state that an authorized advanced-stat source is not connected.
 - [x] Rebuild the SKIP data source matrix around coverage, technical ingestion, authority, and authorization/usage status; classify API Evangelist as discovery documentation only.
 - [x] Verify the matrix’s source claims against official provider documentation and distinguish public technical access from production authorization.
-- [ ] Save a checkpoint and publish the validated Baseball-Reference source-compliance remediation after the completed full-suite and visual checks.
+- [x] Save a checkpoint and publish the validated Baseball-Reference source-compliance remediation after the completed full-suite and visual checks.
 
 - [x] Review Sportradar’s official baseball overview and seasonal/team statistics schema for a provider-authorized exact-season Team WAR field.
 - [x] Verify required Sportradar license access and whether a corresponding SKIP credential or connector is already configured.
@@ -155,3 +155,8 @@
 - [x] Review `coperyan/statcast-api` for its actual upstream access method, maintenance posture, license, and production suitability.
 - [x] Verify whether the repository returns an independent exact-season Team WAR metric or only Statcast event and batted-ball data.
 - [x] Document whether the repository can contribute to the authorized Team WAR solution without replacing source-provider licensing requirements.
+
+- [x] Inspect the six supplied Statcast, MLB API, scraper-wrapper, and marketplace resources for actual upstream calls, licensing, maintenance, and stated use constraints.
+- [x] Verify the relevant official MLB and Baseball Savant terms so tool or repository licenses are not mistaken for data-use authorization.
+- [x] Classify each resource as production-eligible, conditional on written authorization, research-only, or not suitable for SKIP’s backend-first architecture.
+- [x] Publish the evidence-led assessment and update the source matrix without integrating an unapproved scraper or bypass mechanism.

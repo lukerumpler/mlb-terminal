@@ -24,6 +24,16 @@ MLB’s published site terms prohibit automated scripts that collect information
 | **Sports Info Solutions / Sports Direct** | Commercial sports datasets referenced by Sports Reference for paid-data seekers. | Contract-specific authenticated delivery; normalize through a server adapter. | Depends on purchased dataset and agreement. | **Commercial inquiry required.** Sports Reference names these providers but does not grant SKIP any right through that referral. [5] | Potential future analytical-data options. |
 | **API Evangelist MLB profile** | Independent catalog of discoverable MLB API surfaces and links. | Documentation/research input only; never call it for baseball data. | Independent discovery source, not an MLB data provider. [8] | No authorization or data rights conveyed. | Retain in the research set only. |
 
+## Reviewed public wrappers and code projects
+
+| Resource | Coverage and technical method | Authority | Authorization / usage status | SKIP decision |
+|---|---|---|---|---|
+| **APIs.io MLB Statcast listing** | Descriptive entry linking to Baseball Savant documentation and leaderboards; it does not publish a provider API base URL or contract. [11] | Independent catalog. | It conveys no MLB/Statcast data rights. | **Research-only.** |
+| **coperyan/statcast-api** | MIT-licensed Python request client that retrieves and locally stores Baseball Savant data. It is not a Team WAR provider. [10] | Open-source code project. | The code license does not grant underlying MLB/Statcast rights. | **Architecture reference only; do not run or integrate.** |
+| **Apify Baseball Savant actor** | Community marketplace actor priced per scraped pitch-level record and leaderboard result. [12] | Third-party scraper operator. | An actor token permits actor use, not a provider data sublicense; no MLB authorization is stated. | **Not suitable.** |
+| **Parse Baseball Savant wrapper** | Independent maintained wrapper with two batting-only endpoints for leaderboards and player power stats. Parse explicitly says it is not an official Baseball Savant API. [13] | Third-party wrapper operator. | Reliability monitoring does not establish data-use permission; no Team WAR field is documented. | **Not suitable.** |
+| **alanrkessler/savantscraper** | GPL-3.0 Python scraper that loops through Savant search queries and writes CSV or SQLite data. Its own README warns that scraping may not be welcomed. [14] | Open-source code project. | GPL governs code, not underlying data access; the project does not document MLB authorization. | **Not suitable.** |
+
 ## Current product consequences
 
 The Player Profile retains its **sWAR** and **wRC+** slots, but the disabled Baseball-Reference fallback now yields an explicit unavailable record: `Authorized advanced-stat source not connected`. SKIP does not replace it with zero, an approximation, or a client-side calculation.
@@ -62,3 +72,11 @@ This is an architecture direction only. It does not authorize collection, retent
 [9] [SportsDataIO MLB Data API Documentation](https://sportsdata.io/developers/api-documentation/mlb)
 
 [10] [coperyan/statcast-api](https://github.com/coperyan/statcast-api)
+
+[11] [APIs.io: MLB Statcast (Baseball Savant)](https://apis.io/apis/major-league-baseball/mlb-statcast-baseball-savant/)
+
+[12] [Apify: Baseball Savant Statcast Pitch Data Scraper](https://apify.com/jungle_synthesizer/baseball-savant-statcast-pitch-data-scraper/api/cli)
+
+[13] [Parse: Baseball Savant MLB API](https://parse.bot/marketplace/50643271-6bc7-4b1c-b277-6f25b5e724d5/baseballsavant-mlb-com-api)
+
+[14] [alanrkessler/savantscraper](https://github.com/alanrkessler/savantscraper)
