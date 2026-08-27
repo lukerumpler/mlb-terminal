@@ -11451,3 +11451,5 @@
 - [x] Verify official NCAA leader rows and official MLB rookie-level league metadata for the mapping audit.
 - [x] Implement and regression-test NCAA leader cards with explicit provenance and a rookie-standings mapping audit panel.
 - [x] Complete full validation, responsive review, source-audit documentation, and publish the release.
+- [x] Audit the current synchronized SKIP website across source integrity, low-data behavior, reliability, usability, accessibility, and mobile presentation.
+- [x] Convert confirmed audit evidence into a ranked, practical recommendation for the next development focus.
