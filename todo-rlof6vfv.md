@@ -101,4 +101,4 @@
 - [x] Add or update focused tests for the transition and any code improvements.
 - [x] Run the broader test suite, TypeScript, lint, production build, runtime-log review, and desktop/mobile visual verification.
 - [x] Save a verified checkpoint and confirm the published About transition works.
-- [ ] Verify the published About fade-in transition in a live browser session and confirm the shipped CSS contains the animation rule and reduced-motion fallback.
+- [x] Verify the published About fade-in transition in a live browser session; propagated assets include the keyframes, 280ms animation, reduced-motion CSS, and inline JavaScript fallback.
