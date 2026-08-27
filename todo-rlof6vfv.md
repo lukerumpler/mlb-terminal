@@ -85,5 +85,9 @@
 - [x] Update focused tests for the removed tile and Portfolio link.
 - [x] Verify the revised About page at desktop and mobile sizes, then save a published checkpoint.
 - [x] Add focused assertions that BASEBALL OPS, PADRES, and Operations / systems are absent and the summary grid uses three columns.
-- [ ] Save a successful checkpoint for the tile and Portfolio removal revision and record its version URI.
-- [ ] After checkpointing, confirm the revised About page is published.
+- [x] Save a successful checkpoint for the tile and Portfolio removal revision and record its version URI.
+- [x] After checkpointing, confirm the revised About page is published.
+- [x] Reconcile the published About page with the canonical source so BASEBALL OPS and Portfolio are absent in the live revision.
+- [ ] Re-run live-site verification after republishing the corrected About page.
+- [ ] Save a new checkpoint after reconciling the canonical About page with the requested tile and Portfolio removals.
+- [ ] Re-run live-site verification and confirm the removed tile and all Portfolio links are absent.
