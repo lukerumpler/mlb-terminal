@@ -440,7 +440,7 @@ function DashboardApp() {
     }
   }, []);
   useEffect(() => {
-    if (isolatedPreview) return undefined;
+    if (isolatedPreview || isAboutPage) return undefined;
     const refreshWhenVisible = () => {
       if (document.visibilityState !== 'hidden') refreshCacheHealth();
     };
@@ -451,7 +451,7 @@ function DashboardApp() {
       window.clearInterval(intervalId);
       document.removeEventListener('visibilitychange', refreshWhenVisible);
     };
-  }, [isolatedPreview, lowDataMode, refreshCacheHealth]);
+  }, [isolatedPreview, isAboutPage, lowDataMode, refreshCacheHealth]);
   const liveAlerts = useMemo(() => buildOperationalAlerts({
     cacheHealth,
     cacheHealthStatus,
@@ -644,7 +644,7 @@ function DashboardApp() {
     }
   }, []);
   useEffect(() => {
-    if (isolatedPreview) return undefined;
+    if (isolatedPreview || isAboutPage) return undefined;
     let disposed = false;
     let timerId = null;
     let nextRefreshAt = 0;
@@ -669,7 +669,7 @@ function DashboardApp() {
       if (timerId != null) window.clearTimeout(timerId);
       document.removeEventListener('visibilitychange', refreshWhenDue);
     };
-  }, [isolatedPreview, lowDataMode, refreshTicker]);
+  }, [isolatedPreview, isAboutPage, lowDataMode, refreshTicker]);
 
   return (
     <>
@@ -728,7 +728,7 @@ function DashboardApp() {
 
         </nav>
 
-        <a href="/about" className="skip-about-link" style={{ margin:'0 8px 8px', padding:'8px 10px', display:'flex', alignItems:'center', justifyContent:'space-between', gap:8, border:`1px solid ${C.border}`, borderRadius:7, background:C.surface2, color:C.text2, textDecoration:'none', ...sans({ fontSize:10.5, fontWeight:700 }) }}>
+        <a href="/about" className="skip-about-link" aria-current={isAboutPage ? 'page' : undefined} style={{ margin:'0 8px 8px', padding:'8px 10px', display:'flex', alignItems:'center', justifyContent:'space-between', gap:8, border:`1px solid ${isAboutPage ? C.amberMid : C.border}`, borderRadius:7, background:isAboutPage ? C.amberSoft : C.surface2, color:isAboutPage ? C.amberDark : C.text2, textDecoration:'none', ...sans({ fontSize:10.5, fontWeight:700 }) }}>
           <span><span aria-hidden="true" style={{ marginRight:7, color:C.teal }}>◎</span>About Lucas</span>
           <span aria-hidden="true" style={{ color:C.text4 }}>↗</span>
         </a>
@@ -752,7 +752,11 @@ function DashboardApp() {
           </div>
           <div style={{ flex:1 }} />
           <RecentHistoryDropdown items={recentHistory} onClear={() => setRecentHistory(readRecentHistory())} />
-          {feedFreshnessSettings.enabled && (
+          {isAboutPage ? (
+            <span className="skip-about-status" aria-label="About profile is a static page" style={{ display:'inline-flex', alignItems:'center', gap:5, minHeight:26, padding:'4px 8px', border:`1px solid ${C.purpleMid}`, borderRadius:999, background:C.purpleSoft, color:C.purple, ...px({ fontSize:9, fontWeight:800, letterSpacing:'.04em' }) }}>
+              <span aria-hidden="true" style={{ width:6, height:6, borderRadius:'50%', background:C.purple }} /> PROFILE · STATIC
+            </span>
+          ) : feedFreshnessSettings.enabled && (
             <button type="button" className="skip-freshness-indicator" onClick={() => setTab('settings')} aria-label="Open data freshness settings" title="Open data freshness settings"
               style={{ display:'inline-flex', alignItems:'center', gap:5, minHeight:26, padding:'4px 8px', border:`1px solid ${feedFreshnessSummary.successful ? C.tealMid : C.border}`, borderRadius:999, background:feedFreshnessSummary.successful ? C.tealSoft : C.surface3, color:feedFreshnessSummary.successful ? C.teal : C.text3, cursor:'pointer', ...px({ fontSize:9, fontWeight:800, letterSpacing:'.04em' }) }}>
               <span aria-hidden="true" style={{ width:6, height:6, borderRadius:'50%', background:feedFreshnessSummary.successful ? C.teal : C.text4 }} />
@@ -903,7 +907,7 @@ function DashboardApp() {
           </nav>
         )}
 
-        {!isolatedPreview && <LiveScoreTicker status={tickerStatus} ticks={liveTicker} source="MLB Stats API" updatedAt={tickerUpdatedAt} onRetry={refreshTicker} />}
+        {!isolatedPreview && <LiveScoreTicker status={isAboutPage ? 'profile' : tickerStatus} ticks={isAboutPage ? [] : liveTicker} source={isAboutPage ? 'SKIP About' : 'MLB Stats API'} updatedAt={isAboutPage ? null : tickerUpdatedAt} onRetry={isAboutPage ? undefined : refreshTicker} />}
 
         {compactMobile && !isolatedPreview && (
           <div style={{ position: 'fixed', bottom: 104, right: 16, display: 'flex', flexDirection: 'column', gap: 12, zIndex: 1000 }}>

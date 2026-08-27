@@ -32,6 +32,9 @@ describe("About page", () => {
       root.render(<App />);
     });
     expect(container.textContent).toContain("About the builder");
+    expect(container.querySelector('.skip-about-link')?.getAttribute('aria-current')).toBe('page');
+    expect(container.querySelector('.skip-ticker-shell')?.textContent).toContain('PROFILE · SKIP About');
+    expect(container.querySelector('.skip-ticker-shell')?.textContent).toContain('Static profile view');
   });
 
   it("renders the live dashboard About entry at the home path", async () => {

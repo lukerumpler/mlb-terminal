@@ -25,4 +25,11 @@
 - [x] Verify About consistency against the dashboard at desktop and mobile widths, then save a revision checkpoint.
 - [x] Test contact-form submission and verify the generated mailto draft contains the correct recipient, subject, and message fields.
 - [x] Add a runtime test that fills and submits the contact form, then asserts navigation to the expected mailto draft URL.
-- [ ] Save a successful checkpoint after the terminal-style About revision and record its version URI.
+- [x] Save a successful checkpoint after the terminal-style About revision and record its version URI.
+- [x] Audit the About page against the active dashboard shell for layout, density, responsive, and accessibility issues.
+- [x] Inspect browser/runtime logs for About-page errors or navigation problems.
+- [x] Optimize the About page without changing the approved terminal-style direction.
+- [x] Debug any contact-form, external-link, or responsive behavior issues found during audit.
+- [x] Add or update focused tests for every fix.
+- [x] Re-run type checks, tests, and desktop/mobile visual verification.
+- [ ] Save a verified optimization checkpoint and record its version URI.
