@@ -107,3 +107,12 @@
 - [x] Reconcile Team Overview local-fallback expectations with the intentional initial lightweight sWAR provider request.
 
 - [x] Reconcile compact-navigation tests with the intentional initial lightweight sWAR provider request while retaining deferred aggregate work.
+
+- [x] Add an explicitly synthetic, test-only backend Team WAR fixture provider behind a test-only gate.
+- [x] Exercise the server-owned Team sWAR blend using synthetic FanGraphs and independent provider inputs without exposing the fixture in production responses.
+- [x] Add production-exclusion and source-label regressions, validate, and publish the test-only blending harness.
+
+- [x] Align the test-only Team WAR fixture with the supplied normalized `value/source/timestamp/freshness/coverage/methodology` backend data envelope.
+- [x] Confirm the fixture remains isolated from production routes, caches, and normalized live Team Overview responses.
+
+- [x] Reconcile or document the concurrent App-shell static-contract test failures that block full-suite validation of this release.
