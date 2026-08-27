@@ -102,4 +102,9 @@
 - [x] Inspect the live ticker implementation, animation/reduced-motion rules, current runtime signals, and synchronized branch state
 - [x] Smooth the ticker’s rendering and update behavior without adding provider requests or obscuring live/cached status
 - [x] Compile and validate the current shared codebase and branch state with targeted and full release checks
-- [ ] Publish the verified ticker improvement and report the deployed version and branch-validation result
+- [x] Publish the verified ticker improvement and report the deployed version and branch-validation result
+
+- [x] Reconfirm the sole Savant Heartbeat task, deployed callback route, authentication contract, and production reachability after the missing execution window
+- [x] Diagnose the missing scheduler execution record without adding a duplicate job or changing the daily refresh budget
+- [x] Apply and validate only an evidence-backed non-duplicating scheduler repair, or document the control-plane limitation precisely
+- [ ] Publish and report the verified scheduler diagnosis or repair while preserving the live ticker release

@@ -6,8 +6,12 @@ The project uses the owner-managed Heartbeat job named `daily-savant-morning-ref
 
 The callback accepts only authenticated scheduled calls. It invokes the existing `warmSavantCache("2026")` operation, which is already covered by daily-cache request limits. The refresh therefore does not bypass the once-per-UTC-day provider policy or fabricate any player, team, or Statcast value.
 
-## Verification
+## Verification and current limitation
 
-The replacement job is enabled and has a future run at 09:00 UTC on 2026-08-27. A direct unauthenticated POST to the deployed callback returned `403` rather than `404`, proving that the deployed route exists and is protected before it can contact a provider. The scheduled callback now also has focused unit coverage for non-cron rejection, a successful one-call warm-up, and a retryable provider failure.
+A direct unauthenticated `POST` to the deployed callback returns `403` rather than `404`, proving that the route exists and rejects callers before it can contact a provider. The callback is also explicitly registered in `server/app.ts`, and focused route/handler coverage passes for cron-only rejection, one trusted warm-up, and retryable provider failures.
 
-Two older scheduler attempts returned `404` before the current deployment was confirmed. The stale job was paused before a fresh job was created, then deleted after the new job was confirmed enabled, so there is exactly one active daily Savant warm-up. The next scheduled run will use the currently deployed route; its run history is available in the project Schedules management view, where it can be paused, resumed, or inspected.
+On August 27, after the scheduled 09:00 UTC window had passed, the Heartbeat control plane still reported **zero runs** for `SdifLoc7Gigxc5Kj3Ff9Rt` and retained the past `next_execution_at` timestamp. The same stale time was visible on the separate uptime and telemetry-cleanup jobs, while the public SKIP application itself returned HTTP 200. This evidence points to stale or delayed scheduler control-plane state, not an absent public route or a code-level callback failure.
+
+As a non-duplicating repair attempt, the existing Savant task was updated with its verified callback path/method, then paused and immediately resumed. It retained the same task UID, `0 0 9 * * *` UTC cadence, and enabled state. The control plane still returned the prior past execution time and no run record immediately afterward. No second Savant schedule was created and no provider request was forced.
+
+The job should remain enabled as the sole daily warm-up. If the control-plane record does not advance on its next daily window, the remaining issue needs platform-side investigation through [Manus Help](https://help.manus.im); changing application code or repeatedly creating jobs would not be evidence-based.
