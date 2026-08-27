@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { ArrowUpRight, BarChart3, Download, ExternalLink, Mail, Radar, ShieldCheck } from 'lucide-react';
 import { C, px, sans } from '../constants/colors.js';
 import { Badge, Panel } from '../components/atoms.jsx';
@@ -27,8 +27,31 @@ function FieldLabel({ children }) {
 }
 
 export default function About() {
+  const [isVisible, setIsVisible] = useState(false);
+  const [reducedMotion, setReducedMotion] = useState(false);
+
+  useEffect(() => {
+    const shouldReduce = typeof window !== 'undefined'
+      && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    setReducedMotion(Boolean(shouldReduce));
+    if (shouldReduce) {
+      setIsVisible(true);
+      return undefined;
+    }
+
+    const reveal = () => setIsVisible(true);
+    const usesAnimationFrame = typeof window !== 'undefined' && Boolean(window.requestAnimationFrame);
+    const frame = usesAnimationFrame
+      ? window.requestAnimationFrame(reveal)
+      : window.setTimeout(reveal, 0);
+    return () => {
+      if (usesAnimationFrame) window.cancelAnimationFrame(frame);
+      else window.clearTimeout(frame);
+    };
+  }, []);
+
   return (
-    <div className="skip-about-page" data-about-release="2026-08-27-clean" style={{ display:'flex', flexDirection:'column', gap:12 }}>
+    <div className="skip-about-page" data-about-release="2026-08-27-clean" style={{ display:'flex', flexDirection:'column', gap:12, opacity:isVisible ? 1 : 0, transform:isVisible ? 'translateY(0)' : 'translateY(6px)', transition:reducedMotion ? 'none' : 'opacity 280ms cubic-bezier(.23,1,.32,1), transform 280ms cubic-bezier(.23,1,.32,1)' }}>
       <div className="skip-about-page-header" style={{ display:'flex', alignItems:'flex-start', justifyContent:'space-between', gap:12, flexWrap:'wrap' }}>
         <div>
           <div style={px({ fontSize:9, color:C.text3, letterSpacing:'.05em', marginBottom:5 })}>Overview / About Lucas</div>

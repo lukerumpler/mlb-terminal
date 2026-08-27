@@ -80,7 +80,9 @@ describe("About page", () => {
       root.render(<About />);
     });
 
-    expect(container.querySelector('.skip-about-page')).not.toBeNull();
+    const page = container.querySelector('.skip-about-page');
+    expect(page).not.toBeNull();
+    expect(page?.style.transition).toContain('280ms');
     expect(cssSource).toContain('@keyframes skipAboutPageIn');
     expect(cssSource).toContain('animation: skipAboutPageIn 280ms cubic-bezier(.23, 1, .32, 1) both;');
     expect(cssSource).toContain('.skip-about-page { animation: none; }');
