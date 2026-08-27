@@ -16,6 +16,12 @@ const principles = [
   { icon: ShieldCheck, title: 'Be honest about uncertainty', detail: 'Missed evaluations are part of the process. Reviewing them is how a framework becomes more useful over time.' },
 ];
 
+const skillGroups = [
+  { label: 'Baseball operations', skills: ['Scouting + player evaluation', 'Roster and player context', 'Clubhouse + event operations', 'BATS, Synergy + Yakkertech'] },
+  { label: 'Analytics + systems', skills: ['SQL + Power BI', 'Player valuation + contracts', 'Data QA + reporting', 'MLB Stats API + Baseball Savant'] },
+  { label: 'Execution', skills: ['Process improvement', 'Cross-functional communication', 'Microsoft Office + Teams', 'Operational accuracy'] },
+];
+
 function FieldLabel({ children }) {
   return <div style={px({ fontSize:9, fontWeight:800, letterSpacing:'.08em', textTransform:'uppercase', color:C.text3 })}>{children}</div>;
 }
@@ -71,12 +77,11 @@ export default function About() {
           </div>
         </Panel>
 
-        <Panel title="Professional headshot" accent={C.purple} badge="Asset placeholder">
+          <Panel title="Professional headshot" accent={C.purple} badge="Profile asset">
           <div style={{ padding:14 }}>
-            <div className="skip-about-headshot" role="img" aria-label="Professional headshot placeholder for Lucas Rumpler" style={{ minHeight:205, display:'flex', flexDirection:'column', alignItems:'center', justifyContent:'center', gap:9, border:`1px dashed ${C.purpleMid}`, borderRadius:9, background:`linear-gradient(145deg, ${C.surface2}, ${C.purpleSoft})`, color:C.text3, textAlign:'center' }}>
-              <div style={{ display:'grid', placeItems:'center', width:72, height:72, borderRadius:'50%', border:`1px solid ${C.purpleMid}`, background:C.surface, color:C.purple, ...sans({ fontSize:25, fontWeight:800, letterSpacing:'-.08em' }) }}>LR</div>
-              <div style={sans({ fontSize:11, fontWeight:800, color:C.text2 })}>Headshot placeholder</div>
-              <div style={sans({ maxWidth:190, fontSize:10, lineHeight:1.45, color:C.text3 })}>Replace this framed placeholder with an approved professional photo when ready.</div>
+            <div className="skip-about-headshot" role="img" aria-label="Professional headshot of Lucas Rumpler" style={{ minHeight:205, overflow:'hidden', position:'relative', border:`1px solid ${C.purpleMid}`, borderRadius:9, background:C.surface2, color:C.text3, textAlign:'center' }}>
+              <img src="/manus-storage/lucas-rumpler-headshot_ef3db5b7.jpg" alt="Lucas Rumpler in a suit in front of a city skyline" style={{ display:'block', width:'100%', height:'100%', minHeight:205, objectFit:'cover', objectPosition:'center 32%' }} />
+              <div style={{ position:'absolute', left:0, right:0, bottom:0, padding:'17px 10px 8px', background:'linear-gradient(transparent, rgba(20,28,37,.8))', color:'#fff', textAlign:'left' }}><div style={px({ fontSize:8, letterSpacing:'.08em', textTransform:'uppercase', opacity:.78 })}>Lucas Rumpler / profile asset</div></div>
             </div>
             <div style={{ display:'flex', justifyContent:'space-between', marginTop:9 }}><FieldLabel>Profile ID</FieldLabel><span style={px({ fontSize:9, color:C.text3 })}>LR-001 / TEMPE, AZ</span></div>
           </div>
@@ -91,6 +96,12 @@ export default function About() {
           ['CONTACT', 'EMAIL', 'lukerumpler@gmail.com'],
         ].map(([label, value, sub], index) => <div key={label} style={{ minWidth:0, padding:'11px 12px', borderRight:index < 3 ? `1px solid ${C.borderLight}` : 'none' }}><FieldLabel>{label}</FieldLabel><div style={px({ marginTop:5, fontSize:15, fontWeight:800, color:index === 1 ? C.teal : C.text, lineHeight:1.1, overflowWrap:'anywhere' })}>{value}</div><div style={sans({ marginTop:3, fontSize:9.5, color:C.text3, lineHeight:1.3, overflowWrap:'anywhere' })}>{sub}</div></div>)}
       </div>
+
+      <Panel title="Core skills" accent={C.purple} badge="Scouting + systems">
+        <div style={{ display:'grid', gridTemplateColumns:'repeat(3,minmax(0,1fr))' }}>
+          {skillGroups.map(({ label, skills }, groupIndex) => <div key={label} style={{ minWidth:0, padding:'12px 14px', borderRight:groupIndex < skillGroups.length - 1 ? `1px solid ${C.borderLight}` : 'none' }}><FieldLabel>{label}</FieldLabel><div style={{ display:'flex', flexDirection:'column', gap:7, marginTop:9 }}>{skills.map((skill) => <div key={skill} style={{ display:'flex', alignItems:'flex-start', gap:7, ...sans({ fontSize:10.5, lineHeight:1.3, color:C.text2, fontWeight:700 }) }}><span style={{ width:5, height:5, flex:'0 0 5px', marginTop:4, borderRadius:'50%', background:C.purple }} />{skill}</div>)}</div></div>)}
+        </div>
+      </Panel>
 
       <div className="skip-about-grid" style={{ display:'grid', gridTemplateColumns:'minmax(0,1fr) minmax(0,1fr)', gap:12 }}>
         <Panel title="How I evaluate" accent={C.amber} badge="Process">
@@ -117,7 +128,7 @@ export default function About() {
 
                   <Panel title="External references" accent={C.slate} badge="Public links + resume">
           <div style={{ padding:14, display:'flex', flexDirection:'column', gap:8 }}>
-            <a href="/manus-storage/LucasRumplerResumeandCV_4ca8c2eb.pdf" download="Lucas-Rumpler-Resume-and-CV.pdf" aria-label="Download Lucas Rumpler resume" style={{ display:'flex', alignItems:'center', justifyContent:'space-between', gap:8, padding:'8px 9px', border:`1px solid ${C.amberMid}`, borderRadius:7, background:C.amberSoft, color:C.text, textDecoration:'none' }}><span style={{ display:'flex', alignItems:'center', gap:7, ...sans({ fontSize:10.5, fontWeight:800 }) }}><Download size={13} color={C.amberDark} /> Download resume</span><ArrowUpRight size={12} color={C.text3} /></a>
+            <a href="/manus-storage/LucasRumplerResumeandCV_4ca8c2eb.pdf" download="Lucas-Rumpler-Resume-and-CV.pdf" aria-label="Download Lucas Rumpler resume" style={{ display:'flex', alignItems:'center', justifyContent:'space-between', gap:8, padding:'10px 11px', border:`1px solid ${C.teal}`, borderRadius:7, background:C.teal, color:'#fff', textDecoration:'none', boxShadow:`0 5px 14px color-mix(in srgb, ${C.teal} 22%, transparent)` }}><span style={{ display:'flex', alignItems:'center', gap:7, ...sans({ fontSize:10.5, fontWeight:800 }) }}><Download size={14} color="#fff" /> Download resume</span><ArrowUpRight size={13} color="#fff" /></a>
             <a href="mailto:lukerumpler@gmail.com" style={{ display:'flex', alignItems:'center', justifyContent:'space-between', gap:8, padding:'8px 9px', border:`1px solid ${C.border}`, borderRadius:7, background:C.surface2, color:C.text, textDecoration:'none' }}><span style={{ display:'flex', alignItems:'center', gap:7, ...sans({ fontSize:10.5, fontWeight:800 }) }}><Mail size={13} color={C.teal} /> lukerumpler@gmail.com</span><ArrowUpRight size={12} color={C.text3} /></a>
             <a href="https://www.linkedin.com/in/lucasrumpler/" target="_blank" rel="noreferrer" style={{ display:'flex', alignItems:'center', justifyContent:'space-between', gap:8, padding:'8px 9px', border:`1px solid ${C.border}`, borderRadius:7, background:C.surface2, color:C.text, textDecoration:'none', ...sans({ fontSize:10.5, fontWeight:800 }) }}>LinkedIn profile <ExternalLink size={12} color={C.text3} /></a>
             <a href="https://lukerumpler.com/" target="_blank" rel="noreferrer" style={{ display:'flex', alignItems:'center', justifyContent:'space-between', gap:8, padding:'8px 9px', border:`1px solid ${C.border}`, borderRadius:7, background:C.surface2, color:C.text, textDecoration:'none', ...sans({ fontSize:10.5, fontWeight:800 }) }}>Portfolio / selected work <ExternalLink size={12} color={C.text3} /></a>

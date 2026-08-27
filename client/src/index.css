@@ -1657,3 +1657,19 @@ body[data-scouting-mode="true"] .skip-ticker-game {
   .skip-about-form-fields { grid-template-columns: minmax(0, 1fr) !important; }
   .skip-about-page-header { align-items: flex-start !important; }
 }
+
+@media (max-width: 720px) {
+  .skip-about-page > .skip-panel > div[style*="grid-template-columns: repeat(3"] {
+    grid-template-columns: 1fr !important;
+    gap: 12px;
+  }
+  .skip-about-page > .skip-panel > div[style*="grid-template-columns: repeat(3"] > div {
+    border-right: none !important;
+    border-bottom: 1px solid var(--border-light, #e2ddd3);
+    padding-bottom: 16px !important;
+  }
+  .skip-about-page > .skip-panel > div[style*="grid-template-columns: repeat(3"] > div:last-child {
+    border-bottom: none;
+    padding-bottom: 12px !important;
+  }
+}

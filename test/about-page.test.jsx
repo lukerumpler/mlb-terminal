@@ -73,11 +73,16 @@ describe("About page", () => {
       root.render(<About />);
     });
 
-    expect(container.querySelector('[aria-label="Professional headshot placeholder for Lucas Rumpler"]')).not.toBeNull();
+    expect(container.querySelector('[aria-label="Professional headshot of Lucas Rumpler"]')).not.toBeNull();
+    expect(container.querySelector('img[alt="Lucas Rumpler in a suit in front of a city skyline"]')?.getAttribute('src')).toBe('/manus-storage/lucas-rumpler-headshot_ef3db5b7.jpg');
     expect(container.querySelector('form')).not.toBeNull();
     expect(container.querySelector('textarea[required]')).not.toBeNull();
     expect(container.querySelector('a[href="mailto:lukerumpler@gmail.com"]')).not.toBeNull();
     expect(container.textContent).toContain("Open email draft");
+    expect(container.textContent).toContain("Core skills");
+    expect(container.textContent).toContain("Scouting + player evaluation");
+    expect(container.textContent).toContain("SQL + Power BI");
+    expect(container.textContent).toContain("Cross-functional communication");
   });
 
   it("builds a pre-addressed email draft from contact details", () => {
@@ -142,6 +147,7 @@ describe("About page", () => {
 
     const resumeLink = container.querySelector('a[download="Lucas-Rumpler-Resume-and-CV.pdf"]');
     expect(resumeLink).not.toBeNull();
+    expect(resumeLink.style.background).toBe('var(--teal)');
     expect(resumeLink.getAttribute("href")).toBe("/manus-storage/LucasRumplerResumeandCV_4ca8c2eb.pdf");
     expect(resumeLink.getAttribute("aria-label")).toBe("Download Lucas Rumpler resume");
   });

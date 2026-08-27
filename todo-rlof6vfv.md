@@ -39,5 +39,13 @@
 - [x] Preserve existing headshot-placeholder coverage and add focused resume-link coverage.
 - [x] Verify the About page at desktop and mobile sizes, then save a published checkpoint.
 - [x] Publish the resume download link while leaving the headshot placeholder unchanged pending a future photo upload.
-- [ ] Save a successful checkpoint for the resume-only About-page revision and record its version URI.
-- [ ] Confirm the resume-only revision is published after checkpointing.
+- [x] Save a successful checkpoint for the resume-only About-page revision and record its version URI.
+- [x] Confirm the resume-only revision is published after checkpointing.
+- [x] Add a Core Skills section covering baseball operations and technical expertise.
+- [x] Promote the Download resume link to a prominent primary button while preserving terminal styling.
+- [x] Store the supplied professional portrait in permanent web asset storage and replace the headshot placeholder.
+- [x] Add or update focused tests for Core Skills, the primary resume action, and the photo asset.
+- [x] Verify the updated About page at desktop and mobile sizes, then save a published checkpoint.
+- [x] Adjust the resume-button test to assert the project CSS token value rather than browser-resolved RGB in jsdom.
+- [ ] Save a successful checkpoint for the About-page revision that adds Core Skills, promotes the resume link, and replaces the headshot placeholder with the uploaded portrait.
+- [ ] After checkpointing, confirm the desktop/mobile verification and published revision are complete.
