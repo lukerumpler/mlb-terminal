@@ -107,6 +107,10 @@
 - [x] Rename the About navigation label and accessible text to “About Me” without changing the `/about` route.
 - [x] Add or update focused tests for the Settings/profile transitions and “About Me” label.
 - [x] Run full regression, TypeScript, lint, production build, post-change log review, and desktop/mobile visual verification.
-- [ ] Save a verified checkpoint and confirm the published Settings/profile transitions and “About Me” label.
+- [x] Save a verified checkpoint and confirm the published Settings/profile transitions and “About Me” label.
 - [x] Investigate and resolve the two full-suite unhandled React scheduler errors reported after test teardown in savant-metric-display and mlb-team-loading-sequence tests; added explicit cleanup and corrected the test boundary.
 - [x] Review post-change development and browser logs for new errors or warnings from the Settings/profile transition and “About Me” label update; no new runtime errors or failed network requests found.
+- [x] Verify the published site after checkpoint 104b9ad4 shows the sidebar label “About Me”; the live entry bundle contains the label.
+- [x] Confirm the published Settings and player-profile assets include the shared fade-in transition and reduced-motion fallback; the live CSS contains the shared keyframes and reduced-motion rule, and the entry bundle contains the shared class.
+- [x] Verify the published Settings page root uses the shared `skip-page-fade-in` transition; the live OtherPages chunk contains the Settings Preferences root and shared class.
+- [x] Verify the published player-profile view or preview root uses the shared `skip-page-fade-in` transition; the live player and profile-preview chunks contain the shared class.
