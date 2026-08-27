@@ -88,6 +88,10 @@
 - [x] Save a successful checkpoint for the tile and Portfolio removal revision and record its version URI.
 - [x] After checkpointing, confirm the revised About page is published.
 - [x] Reconcile the published About page with the canonical source so BASEBALL OPS and Portfolio are absent in the live revision.
-- [ ] Re-run live-site verification after republishing the corrected About page.
-- [ ] Save a new checkpoint after reconciling the canonical About page with the requested tile and Portfolio removals.
-- [ ] Re-run live-site verification and confirm the removed tile and all Portfolio links are absent.
+- [x] Re-run live-site verification after republishing the corrected About page; cache-bypassed response reflects the corrected source.
+- [x] Save a new checkpoint after reconciling the canonical About page with the requested tile and Portfolio removals.
+- [x] Re-run live-site verification and confirm the removed tile and all Portfolio links are absent.
+- [x] Investigate service-worker/PWA registration and production asset caching for the published About route; no service-worker registration was found.
+- [x] Add a safe cache-busting or entry-version change if the stale bundle is confirmed; added a non-visible About release marker to force a new hashed bundle.
+- [ ] Rebuild and republish the corrected About page after resolving the cache mismatch.
+- [ ] Verify the published About page in a fresh browser context and confirm BASEBALL OPS/PADRES/Operations / systems and Portfolio are absent.
