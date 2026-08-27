@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { ArrowUpRight, BarChart3, Download, ExternalLink, Mail, Radar, ShieldCheck } from 'lucide-react';
 import { C, px, sans } from '../constants/colors.js';
 import { Badge, Panel } from '../components/atoms.jsx';
@@ -53,7 +53,7 @@ export default function About() {
           </div>
         </Panel>
 
-          <Panel title="Professional headshot" accent={C.purple} badge="Profile asset">
+        <Panel title="Professional headshot" accent={C.purple} badge="Profile asset">
           <div style={{ padding:14 }}>
             <div className="skip-about-headshot" role="img" aria-label="Professional headshot of Lucas Rumpler" style={{ height:205, minHeight:205, overflow:'hidden', position:'relative', display:'flex', alignItems:'center', justifyContent:'center', isolation:'isolate', border:`1px solid ${C.purpleMid}`, borderRadius:9, background:C.surface2, color:C.text3, textAlign:'center' }}>
               <div className="skip-about-headshot-fill" aria-hidden="true" style={{ position:'absolute', inset:-12, backgroundImage:'url(/manus-storage/lucas-rumpler-headshot_ef3db5b7.jpg)', backgroundSize:'cover', backgroundPosition:'center 20%', filter:'blur(10px)', transform:'scale(1.08)', opacity:.34, zIndex:-2 }} />
@@ -71,7 +71,7 @@ export default function About() {
           ['EDUCATION', 'ASU', 'Business + Statistics'],
           ['EVALUATION', 'SKIP', 'Live data + original models'],
           ['CONTACT', 'EMAIL', 'lukerumpler@gmail.com'],
-        ].map(([label, value, sub], index) => <div key={label} style={{ minWidth:0, padding:'11px 12px', borderRight:index < 3 ? `1px solid ${C.borderLight}` : 'none' }}><FieldLabel>{label}</FieldLabel><div style={px({ marginTop:5, fontSize:15, fontWeight:800, color:index === 1 ? C.teal : C.text, lineHeight:1.1, overflowWrap:'anywhere' })}>{value}</div><div style={sans({ marginTop:3, fontSize:9.5, color:C.text3, lineHeight:1.3, overflowWrap:'anywhere' })}>{sub}</div></div>)}
+        ].map(([label, value, sub], index) => <div key={label} style={{ minWidth:0, padding:'11px 12px', borderRight:index < 2 ? `1px solid ${C.borderLight}` : 'none' }}><FieldLabel>{label}</FieldLabel><div style={px({ marginTop:5, fontSize:15, fontWeight:800, color:index === 1 ? C.teal : C.text, lineHeight:1.1, overflowWrap:'anywhere' })}>{value}</div><div style={sans({ marginTop:3, fontSize:9.5, color:C.text3, lineHeight:1.3, overflowWrap:'anywhere' })}>{sub}</div></div>)}
       </div>
 
       <Panel title="Core skills" accent={C.purple} badge="Scouting + systems">
@@ -91,7 +91,7 @@ export default function About() {
       </div>
 
       <div className="skip-about-references-grid" style={{ display:'grid', gridTemplateColumns:'minmax(0,1fr)', gap:12 }}>
-                  <Panel title="External references" accent={C.slate} badge="Public links + resume">
+        <Panel title="External references" accent={C.slate} badge="Public links + resume">
           <div style={{ padding:14, display:'flex', flexDirection:'column', gap:8 }}>
             <a href="/manus-storage/LucasRumplerResumeandCV_4ca8c2eb.pdf" download="Lucas-Rumpler-Resume-and-CV.pdf" aria-label="Download Lucas Rumpler resume" style={{ display:'flex', alignItems:'center', justifyContent:'space-between', gap:8, padding:'10px 11px', border:`1px solid ${C.teal}`, borderRadius:7, background:C.teal, color:'#fff', textDecoration:'none', boxShadow:`0 5px 14px color-mix(in srgb, ${C.teal} 22%, transparent)` }}><span style={{ display:'flex', alignItems:'center', gap:7, ...sans({ fontSize:10.5, fontWeight:800 }) }}><Download size={14} color="#fff" /> Download resume</span><ArrowUpRight size={13} color="#fff" /></a>
             <a href="mailto:lukerumpler@gmail.com" style={{ display:'flex', alignItems:'center', justifyContent:'space-between', gap:8, padding:'8px 9px', border:`1px solid ${C.border}`, borderRadius:7, background:C.surface2, color:C.text, textDecoration:'none' }}><span style={{ display:'flex', alignItems:'center', gap:7, ...sans({ fontSize:10.5, fontWeight:800 }) }}><Mail size={13} color={C.teal} /> lukerumpler@gmail.com</span><ArrowUpRight size={12} color={C.text3} /></a>

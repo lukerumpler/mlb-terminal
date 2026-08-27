@@ -9,6 +9,7 @@ import App from "../client/src/App.jsx";
 
 const projectRoot = process.cwd();
 const appSource = readFileSync(resolve(projectRoot, "client/src/App.jsx"), "utf8");
+const cssSource = readFileSync(resolve(projectRoot, "client/src/index.css"), "utf8");
 let root;
 
 afterEach(() => {
@@ -66,6 +67,23 @@ describe("About page", () => {
     expect(container.textContent).not.toContain("BASEBALL OPS");
     expect(container.textContent).not.toContain("Operations / systems");
     expect(container.querySelector('.skip-about-stat-grid')?.style.gridTemplateColumns).toContain('repeat(3');
+    const summaryCards = container.querySelectorAll('.skip-about-stat-grid > div');
+    expect(summaryCards).toHaveLength(3);
+    expect(summaryCards[2]?.style.borderRight).toBe('');
+  });
+
+  it("adds a restrained entrance transition with a reduced-motion fallback", async () => {
+    const container = document.createElement("div");
+    document.body.appendChild(container);
+    await act(async () => {
+      root = createRoot(container);
+      root.render(<About />);
+    });
+
+    expect(container.querySelector('.skip-about-page')).not.toBeNull();
+    expect(cssSource).toContain('@keyframes skipAboutPageIn');
+    expect(cssSource).toContain('animation: skipAboutPageIn 280ms cubic-bezier(.23, 1, .32, 1) both;');
+    expect(cssSource).toContain('.skip-about-page { animation: none; }');
   });
 
   it("renders the compact professional headshot and Core Skills", async () => {

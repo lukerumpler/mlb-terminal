@@ -93,5 +93,11 @@
 - [x] Re-run live-site verification and confirm the removed tile and all Portfolio links are absent.
 - [x] Investigate service-worker/PWA registration and production asset caching for the published About route; no service-worker registration was found.
 - [x] Add a safe cache-busting or entry-version change if the stale bundle is confirmed; added a non-visible About release marker to force a new hashed bundle.
-- [ ] Rebuild and republish the corrected About page after resolving the cache mismatch.
-- [ ] Verify the published About page in a fresh browser context and confirm BASEBALL OPS/PADRES/Operations / systems and Portfolio are absent.
+- [x] Rebuild and republish the corrected About page after resolving the cache mismatch.
+- [x] Verify the published About page in a fresh browser context and confirm BASEBALL OPS/PADRES/Operations / systems and Portfolio are absent.
+- [x] Audit About-page transition styles, active runtime behavior, logs, and existing regression coverage.
+- [x] Add a smooth About-page fade-in transition with a reduced-motion fallback.
+- [x] Improve any safe, directly related code issues found during the mass debug audit without changing approved About content.
+- [x] Add or update focused tests for the transition and any code improvements.
+- [x] Run the broader test suite, TypeScript, lint, production build, runtime-log review, and desktop/mobile visual verification.
+- [ ] Save a verified checkpoint and confirm the published About transition works.

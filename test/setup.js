@@ -9,6 +9,10 @@ const isBrowserTest =
   typeof window !== "undefined" && typeof document !== "undefined";
 
 if (isBrowserTest) {
+  // React 19 uses this flag to distinguish intentional test updates from
+  // untracked updates and avoid noisy act-environment warnings.
+  globalThis.IS_REACT_ACT_ENVIRONMENT = true;
+
   // Simulate a fully offline environment for browser tests so fallback-to-static-data
   // code paths remain deterministic.
   global.fetch = vi.fn(() =>
