@@ -390,7 +390,7 @@ describe("PlayersPage — player comparison and race conditions", () => {
 
     expect(
       await screen.findByRole("status", { name: "Loading player profile" })
-    ).toBeInTheDocument();
+    ).toHaveClass("skip-profile-skeleton-before-fade");
     expect(
       screen.getByText(
         /Loading profile, season stats, career splits, and Statcast context/

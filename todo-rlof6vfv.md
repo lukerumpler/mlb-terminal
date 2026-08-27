@@ -114,3 +114,10 @@
 - [x] Confirm the published Settings and player-profile assets include the shared fade-in transition and reduced-motion fallback; the live CSS contains the shared keyframes and reduced-motion rule, and the entry bundle contains the shared class.
 - [x] Verify the published Settings page root uses the shared `skip-page-fade-in` transition; the live OtherPages chunk contains the Settings Preferences root and shared class.
 - [x] Verify the published player-profile view or preview root uses the shared `skip-page-fade-in` transition; the live player and profile-preview chunks contain the shared class.
+- [x] Audit sidebar navigation hover hooks, Profile/Settings roots, lifecycle timing, and existing skeleton components.
+- [x] Add a subtle accessible hover effect to every sidebar navigation item, including About Me.
+- [x] Add pre-fade loading skeletons for Profile and Settings pages with reduced-motion-safe behavior.
+- [x] Add or update focused tests for sidebar hover classes and Profile/Settings skeleton-to-fade behavior.
+- [x] Run full regression, TypeScript, lint, production build, logs, and final desktop/mobile visual checks.
+- [ ] Save a verified checkpoint and confirm the published hover and loading states.
+- [x] Investigate and resolve the remaining full-suite unhandled React scheduler teardown error reported by mlb-parent-selection.test.jsx.

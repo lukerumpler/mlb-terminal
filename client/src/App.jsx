@@ -710,8 +710,8 @@ function DashboardApp() {
             {(i === 0 || PRIMARY_TABS[i - 1].section !== t.section) && (
               <div className="skip-nav-section" aria-hidden="true">{t.section}</div>
             )}
-            <button ref={i === 0 ? mobileNavFirstItemRef : undefined} title={t.label} aria-label={t.key === 'settings-workspace' ? `${t.label}: ${workspaceAlertCount} active alerts` : undefined} onClick={() => { setTab(t.defaultTab || t.key); setMobileNavOpen(false); }} aria-current={activePrimaryKey===t.key ? 'page' : undefined}
-              style={{ width:'100%', padding:'7px 8px', display:'flex', alignItems:'center', gap:7, background:activePrimaryKey===t.key?C.amberSoft:'transparent', border:'none', borderRadius:7, cursor:'pointer', color:activePrimaryKey===t.key?C.amberDark:C.text2, transition:'all .12s', textAlign:'left' }}>
+            <button className="skip-sidebar-nav-item" ref={i === 0 ? mobileNavFirstItemRef : undefined} title={t.label} aria-label={t.key === 'settings-workspace' ? `${t.label}: ${workspaceAlertCount} active alerts` : undefined} onClick={() => { setTab(t.defaultTab || t.key); setMobileNavOpen(false); }} aria-current={activePrimaryKey===t.key ? 'page' : undefined}
+              style={{ width:'100%', padding:'7px 8px', display:'flex', alignItems:'center', gap:7, background:activePrimaryKey===t.key?C.amberSoft:'transparent', border:'none', borderRadius:7, cursor:'pointer', color:activePrimaryKey===t.key?C.amberDark:C.text2, textAlign:'left' }}>
               <span style={{ fontSize:14, flexShrink:0, width:20, textAlign:'center' }}>{t.icon}</span>
               <span className="skip-nav-label" style={sans({ fontSize:11.5, fontWeight:600, letterSpacing:'.01em' })}>{t.label}</span>
               {t.key === 'settings-workspace' && (
@@ -728,7 +728,7 @@ function DashboardApp() {
 
         </nav>
 
-        <a href="/about" className="skip-about-link" aria-current={isAboutPage ? 'page' : undefined} style={{ margin:'0 8px 8px', padding:'8px 10px', display:'flex', alignItems:'center', justifyContent:'space-between', gap:8, border:`1px solid ${isAboutPage ? C.amberMid : C.border}`, borderRadius:7, background:isAboutPage ? C.amberSoft : C.surface2, color:isAboutPage ? C.amberDark : C.text2, textDecoration:'none', ...sans({ fontSize:10.5, fontWeight:700 }) }}>
+        <a href="/about" className="skip-sidebar-nav-item skip-about-link" aria-current={isAboutPage ? 'page' : undefined} style={{ margin:'0 8px 8px', padding:'8px 10px', display:'flex', alignItems:'center', justifyContent:'space-between', gap:8, border:`1px solid ${isAboutPage ? C.amberMid : C.border}`, borderRadius:7, background:isAboutPage ? C.amberSoft : C.surface2, color:isAboutPage ? C.amberDark : C.text2, textDecoration:'none', ...sans({ fontSize:10.5, fontWeight:700 }) }}>
           <span><span aria-hidden="true" style={{ marginRight:7, color:C.teal }}>◎</span>About Me</span>
           <span aria-hidden="true" style={{ color:C.text4 }}>↗</span>
         </a>

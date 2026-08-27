@@ -58,6 +58,7 @@ import DataSourceStatusCenter from "../components/DataSourceStatusCenter.jsx";
 import CacheHealthDashboard from "../components/CacheHealthDashboard.jsx";
 import NaturalLanguageMlbQuery from "../components/NaturalLanguageMlbQuery.jsx";
 import ReleaseLedgerPanel from "../components/ReleaseLedgerPanel.jsx";
+import { SettingsPageSkeleton } from "../components/PageSkeletons.jsx";
 
 // FIX: Global tooltip config — z-index 9999 prevents clip behind sibling panels
 const TT = {
@@ -4794,6 +4795,15 @@ function SettingsPage({
   refreshCacheHealth,
   retryProvider,
 }) {
+  const [isPageReady, setIsPageReady] = useState(false);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => setIsPageReady(true), 90);
+    return () => window.clearTimeout(timer);
+  }, []);
+
+  if (!isPageReady) return <SettingsPageSkeleton />;
+
   const infoRows = [
     ["Version", "SKIP MARK5"],
     ["Season", String(SEASON)],

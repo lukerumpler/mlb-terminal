@@ -1774,8 +1774,10 @@ function PlayersPage({ initialPlayer = null, onInitialPlayerConsumed }) {
     };
   }, [player]);
 
+  const profileContentReady = Boolean(player && derived && !loading);
+
   return (
-    <div className="skip-page-fade-in skip-player-page" style={{ display:'flex', flexDirection:'column', gap:12 }}>
+    <div className={profileContentReady ? 'skip-page-fade-in skip-player-page' : 'skip-player-page'} style={{ display:'flex', flexDirection:'column', gap:12 }}>
 
       {/* ── Search ── */}
       <div style={{ position:'relative' }}>
@@ -1829,7 +1831,7 @@ function PlayersPage({ initialPlayer = null, onInitialPlayerConsumed }) {
           Loading verified profile data{switchingPlayerName ? ` for ${switchingPlayerName}` : ''}…
         </div>
       )}
-      {loading && <PlayerProfileSkeleton />}
+      {loading && <PlayerProfileSkeleton beforeFade />}
       {player?.extrasLoading && <PlayerProfileHydrationSkeleton />}
       {error && (
         <div role="alert" style={{ textAlign:'center', padding:24, color:C.rust, fontSize:12,
@@ -1842,7 +1844,7 @@ function PlayersPage({ initialPlayer = null, onInitialPlayerConsumed }) {
 
       {player && derived && !loading && (
         <>
-          <div className="skip-profile-view-transition">
+          <div className="skip-profile-content">
           <PlayerProfile player={player} derived={derived} boxscoreStatus={boxscoreStatus} isFavorite={favorites.some(item => String(item.id) === String(player.id))} onToggleFavorite={() => toggleFavorite(player)} onCompare={() => setCompareOpen(true)} onSwitchPlayer={pickPlayer}           />
           </div>
           {compareOpen && (

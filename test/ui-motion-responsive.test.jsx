@@ -23,6 +23,10 @@ const settingsSource = fs.readFileSync(
   path.join(projectRoot, "client/src/pages/OtherPages.jsx"),
   "utf8"
 );
+const pageSkeletonsSource = fs.readFileSync(
+  path.join(projectRoot, "client/src/components/PageSkeletons.jsx"),
+  "utf8"
+);
 const profilePreviewSource = fs.readFileSync(
   path.join(projectRoot, "client/src/pages/PlayerProfilePreviewsPage.jsx"),
   "utf8"
@@ -193,10 +197,19 @@ describe("SKIP motion and responsive UI hooks", () => {
     expect(indexSource).toContain(
       ".skip-page-fade-in { animation: none; }"
     );
+    expect(indexSource).toContain('.skip-sidebar-nav-item:hover');
+    expect(appSource).toContain('className="skip-sidebar-nav-item"');
+    expect(appSource).not.toContain("transition:'all .12s'");
+    expect(indexSource).toContain('@media (hover: hover) and (pointer: fine)');
+    expect(indexSource).toContain('.skip-settings-skeleton-grid');
     expect(settingsSource).toContain('className="skip-page-fade-in"');
+    expect(settingsSource).toContain('SettingsPageSkeleton');
     expect(playersSource).toContain(
-      'className="skip-page-fade-in skip-player-page"'
+      "profileContentReady ? 'skip-page-fade-in skip-player-page' : 'skip-player-page'"
     );
+    expect(playersSource).toContain('<PlayerProfileSkeleton beforeFade />');
+    expect(pageSkeletonsSource).toContain('skip-settings-skeleton-before-fade');
+    expect(pageSkeletonsSource).toContain('skip-profile-skeleton-before-fade');
     expect(profilePreviewSource).toContain(
       'className="skip-page-fade-in" aria-labelledby="player-profile-previews-title"'
     );

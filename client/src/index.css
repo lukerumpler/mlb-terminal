@@ -844,6 +844,7 @@
   .skip-overview-skeleton-grid,
   .skip-profile-skeleton-grid,
   .skip-profile-skeleton-lower,
+  .skip-settings-skeleton-grid,
   .skip-profile-hydration-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
 }
 
@@ -857,16 +858,41 @@
   .skip-overview-skeleton-grid,
   .skip-profile-skeleton-grid,
   .skip-profile-skeleton-lower,
+  .skip-settings-skeleton-grid,
   .skip-profile-hydration-grid { grid-template-columns: 1fr !important; }
   .skip-roster-insights-skeleton-row { grid-template-columns:minmax(104px, 1.7fr) minmax(44px, .6fr) minmax(58px, .7fr) minmax(54px, .7fr); gap:6px; padding:0 8px; }
   .skip-profile-skeleton-hero { align-items: flex-start !important; padding: 12px !important; }
+  .skip-settings-skeleton-header { flex-direction: column !important; }
+  .skip-settings-skeleton-header > div:last-child { width: 92px; }
   .skip-profile-skeleton-hero > div:last-child { min-width: 0; }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .skip-overview-skeleton [style*="animation"],
-  .skip-profile-skeleton [style*="animation"] { animation: none !important; }
+  .skip-profile-skeleton [style*="animation"],
+  .skip-settings-skeleton [style*="animation"] { animation: none !important; }
   .skip-roster-insights-skeleton [style*="animation"] { animation: none !important; }
+}
+
+/* Sidebar navigation interaction: subtle feedback for pointer users while
+   keeping keyboard focus and reduced-motion behavior explicit. */
+.skip-sidebar-nav-item {
+  transition: transform .16s cubic-bezier(.23, 1, .32, 1), box-shadow .16s ease, filter .16s ease;
+}
+@media (hover: hover) and (pointer: fine) {
+  .skip-sidebar-nav-item:hover {
+    transform: translateX(2px);
+    filter: brightness(1.025);
+    box-shadow: 0 2px 0 color-mix(in srgb, var(--teal) 16%, transparent);
+  }
+}
+.skip-sidebar-nav-item:focus-visible {
+  outline: 2px solid var(--teal);
+  outline-offset: 2px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .skip-sidebar-nav-item { transition: none; }
+  .skip-sidebar-nav-item:hover { transform: none; }
 }
 
 /* Mobile navigation drawer: keep the desktop rail intact while giving small screens a full-label, thumb-friendly menu. */

@@ -1,5 +1,5 @@
 import React from 'react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import OverviewPage, { normalizeMinorLeagueAffiliates } from '../client/src/pages/OverviewPage.jsx';
 import { __resetMlbClientStateForTests } from '../client/src/api/mlb.js';
@@ -8,6 +8,13 @@ describe('MLB parent team selection routing', () => {
   beforeEach(() => {
     cleanup();
     vi.restoreAllMocks();
+    __resetMlbClientStateForTests();
+  });
+
+  afterEach(() => {
+    cleanup();
+    vi.unstubAllGlobals();
+    localStorage.clear();
     __resetMlbClientStateForTests();
   });
 
