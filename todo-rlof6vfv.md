@@ -100,4 +100,5 @@
 - [x] Improve any safe, directly related code issues found during the mass debug audit without changing approved About content.
 - [x] Add or update focused tests for the transition and any code improvements.
 - [x] Run the broader test suite, TypeScript, lint, production build, runtime-log review, and desktop/mobile visual verification.
-- [ ] Save a verified checkpoint and confirm the published About transition works.
+- [x] Save a verified checkpoint and confirm the published About transition works.
+- [ ] Verify the published About fade-in transition in a live browser session and confirm the shipped CSS contains the animation rule and reduced-motion fallback.

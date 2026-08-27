@@ -1654,6 +1654,7 @@ body[data-scouting-mode="true"] .skip-ticker-game {
 .skip-about-page {
   min-width: 0;
   animation: skipAboutPageIn 280ms cubic-bezier(.23, 1, .32, 1) both;
+  will-change: opacity, transform;
 }
 
 @media (prefers-reduced-motion: reduce) {
