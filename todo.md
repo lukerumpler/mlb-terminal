@@ -11428,3 +11428,11 @@
 - [x] Audit runtime logs, provider request behavior, stale-state boundaries, accessibility, and regression reliability across the current release.
 - [x] Repair only validated defects and optimize safe request, rendering, and error-handling behavior.
 - [x] Complete full validation, review desktop/mobile behavior, and publish the broad debugging release.
+
+- [x] Select the mobile visual-regression approach and define stable workspace coverage without running background jobs: fixed 375×812 screenshots plus fast assertions for Overview, Players, Intelligence, Settings, and the isolated Player Profile fixture.
+- [x] Implement repeatable mobile visual checks with source-safe fixtures and intentional baseline behavior.
+- [x] Validate the checks and document how to maintain the mobile-consistency safeguards.
+- [x] Publish the mobile-consistency release.
+
+- [x] Add fixed-size screenshot comparisons for the selected mobile workspace states using stable visual baselines.
+- [x] Add fast mobile layout regressions for navigation, touch targets, overflow, and source-safe loading states.
