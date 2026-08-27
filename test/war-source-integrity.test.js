@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
+import { resolveOverviewTeamWar } from "../client/src/pages/OverviewPage.jsx";
 
 const overview = readFileSync(resolve(process.cwd(), "client/src/pages/OverviewPage.jsx"), "utf8");
 const prospectCard = readFileSync(resolve(process.cwd(), "client/src/components/ProspectCard.jsx"), "utf8");
@@ -21,6 +22,16 @@ describe("WAR source-integrity contracts", () => {
     expect(overview).not.toContain("resolveBlendedWar");
     expect(overview).not.toContain("WAR Proxy");
     expect(overview).not.toContain("team-war-proxy-verification");
+    expect(overview).not.toContain("metricConsensus");
+    expect(overview).not.toContain("calculatedWarProxy");
+  });
+
+  it("does not display an unexposed consensus or derived Team WAR record as sWAR", () => {
+    expect(resolveOverviewTeamWar({
+      season: 2026,
+      metricConsensus: { value: 41.3, mode: "consensus-verified", metricId: "team_war" },
+      skipTeamWarEstimate: { value: 39.2, status: "model-derived" },
+    }, 2026)).toMatchObject({ value: null, mode: "unavailable", sources: [] });
   });
 
   it("labels prospect WAR as a SKIP five-year estimate rather than a live player value", () => {
