@@ -19,8 +19,8 @@ import {
   normalizeSeasonAdvancedStat,
   normalizeYearByYearAdvancedStats,
   mergeAdvancedMetricSources,
+  createAuthorizedAdvancedMetricsUnavailable,
 } from "../client/src/api/mlb.js";
-import { parseBaseballReferenceAdvanced, parseBaseballReferenceIdentity } from "../server/api/player-advanced.js";
 import { percentileLabel } from "../client/src/lib/percentile.js";
 import {
   comparisonAxes,
@@ -56,46 +56,44 @@ describe("player profile data accuracy guards", () => {
     ]);
   });
 
-  it("uses fallback values only for missing primary fields and records per-field provenance", () => {
+  it("preserves a primary provider field without inventing a fallback value", () => {
     expect(mergeAdvancedMetricSources(
       { season: 2026, war: 2.8, wrcPlus: null, source: "MLB Stats API seasonAdvanced" },
-      { season: 2026, war: 4.1, wrcPlus: 131, source: "Baseball-Reference player summary" },
+      createAuthorizedAdvancedMetricsUnavailable(2026),
     )).toMatchObject({
       war: 2.8,
-      wrcPlus: 131,
+      wrcPlus: null,
       provenance: {
         war: "MLB Stats API seasonAdvanced",
-        wrcPlus: "Baseball-Reference player summary",
+        wrcPlus: null,
       },
       status: "live",
     });
   });
 
-  it("fills a missing primary WAR field from the verified fallback while keeping wRC+ unavailable", () => {
+  it("keeps advanced WAR and wRC+ unavailable until an authorized source is connected", () => {
     const merged = mergeAdvancedMetricSources(
       { season: 2026, war: null, wrcPlus: null, source: "MLB Stats API seasonAdvanced" },
-      { season: 2026, war: 6.4, wrcPlus: null, source: "Baseball-Reference player summary" },
+      createAuthorizedAdvancedMetricsUnavailable(2026),
     );
     expect(merged).toMatchObject({
-      war: 6.4,
+      war: null,
       wrcPlus: null,
-      provenance: { war: "Baseball-Reference player summary", wrcPlus: null },
-      status: "live",
+      provenance: { war: null, wrcPlus: null },
+      status: "unavailable",
     });
   });
 
-  it("maps an exact Baseball-Reference identity and rejects a near-name mismatch", () => {
-    const html = '<a href="/players/o/ohtansh01.shtml">Shohei Ohtani</a><a href="/players/o/ohtansh02.shtml">Shohei Other</a>';
-    expect(parseBaseballReferenceIdentity(html, "Shohei Ohtani")).toMatchObject({ id: "ohtansh01", confidence: "exact" });
-    expect(parseBaseballReferenceIdentity(html, "Shohei Ohtani Jr.")).toBeNull();
-  });
-
-  it("parses only explicit Baseball-Reference WAR and wRC+ fields", () => {
-    const parsed = parseBaseballReferenceAdvanced(
-      '<main>SUMMARY 2026 Career WAR 6.4 57.7 OPS+ 156 160</main>',
-      2026,
-    );
-    expect(parsed).toMatchObject({ war: 6.4, wrcPlus: null, status: "live" });
+  it("labels the disabled advanced-stat source explicitly without a proxy value", () => {
+    expect(createAuthorizedAdvancedMetricsUnavailable(2026)).toMatchObject({
+      season: 2026,
+      war: null,
+      wrcPlus: null,
+      source: "Authorized advanced-stat source not connected",
+      sourceStatus: "authorized-source-not-connected",
+      status: "unavailable",
+      swar: null,
+    });
   });
 
   it("formats percentile labels with the correct ordinal suffix", () => {

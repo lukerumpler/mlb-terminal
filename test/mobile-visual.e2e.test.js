@@ -20,7 +20,7 @@ const ARTIFACT_DIRECTORY =
   process.env.SKIP_VISUAL_ARTIFACT_DIR ||
   "/home/ubuntu/webdev-static-assets/skip-mobile-visual-baselines";
 const PROVIDER_PROXY_ROUTE =
-  /\/api\/(?:mlb|savant|fangraphs-models|baseball-reference|ncaa|news|playoffstatus-odds|team-financials|player-advanced|player-identity)(?:[/?]|$)/;
+  /\/api\/(?:mlb|savant|fangraphs-models|baseball-reference|ncaa|news|playoffstatus-odds|team-financials|player-identity)(?:[/?]|$)/;
 const CACHE_HEALTH_ROUTE = /\/api\/cache-health(?:[/?]|$)/;
 const CACHE_HEALTH_FIXTURE = Object.freeze({
   day: "2026-08-27",

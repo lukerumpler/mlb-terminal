@@ -13,7 +13,6 @@ describe("legacy API route registration", () => {
       "/api/comparison-summary",
       "/api/natural-search",
       "/api/playoffstatus-odds",
-      "/api/player-advanced",
       "/api/player-identity",
     ]);
   });

@@ -1017,40 +1017,18 @@ export function mergeAdvancedMetricSources(primary = {}, fallback = {}) {
   };
 }
 
-export async function getBaseballReferenceAdvancedSafe(
-  name,
-  season,
-  { mlbId } = {}
-) {
-  const unavailable = {
+export function createAuthorizedAdvancedMetricsUnavailable(season) {
+  return {
     season,
     war: null,
     wrcPlus: null,
-    source: "Baseball-Reference player summary",
+    source: "Authorized advanced-stat source not connected",
     providerIds: {},
+    provenance: { war: null, wrcPlus: null },
+    sourceStatus: "authorized-source-not-connected",
     status: "unavailable",
     swar: null,
   };
-  if (!name) return unavailable;
-  try {
-    const params = new URLSearchParams({ name, season: String(season) });
-    if (mlbId != null) params.set("mlbId", String(mlbId));
-    const data = await providerJson(
-      `/api/player-advanced?${params.toString()}`,
-      { timeoutMs: 8_500, ttlMs: PROVIDER_JSON_TTL_MS }
-    );
-    return {
-      ...normalizeSeasonAdvancedStat(
-        data || {},
-        season,
-        data?.source || "Baseball-Reference player summary"
-      ),
-      providerIds: data?.providerIds || {},
-      swar: data?.swar ?? null,
-    };
-  } catch {
-    return unavailable;
-  }
 }
 
 // Career year-by-year splits across ALL levels (includes MiLB years)
@@ -1784,16 +1762,8 @@ export async function loadFullPlayer(
     season,
     importantRequest
   );
-  const advancedMetricsPromise = getSeasonAdvancedStatsSafe(
-    id,
-    season,
-    profileSportId,
-    importantRequest
-  );
-  const fallbackAdvancedMetricsPromise = getBaseballReferenceAdvancedSafe(
-    person.fullName || profile?.fullName,
-    season,
-    { mlbId: id }
+  const advancedMetricsPromise = Promise.resolve(
+    createAuthorizedAdvancedMetricsUnavailable(season)
   );
 
   const [
@@ -1803,8 +1773,7 @@ export async function loadFullPlayer(
     contractRaw,
     handednessResult,
     teamFinancials,
-    advancedMetricsPrimary,
-    fallbackAdvancedMetrics,
+    advancedMetrics,
   ] = await Promise.all([
     careerHittingPromise,
     careerPitchingPromise,
@@ -1813,23 +1782,17 @@ export async function loadFullPlayer(
     handednessPromise,
     teamFinancialsPromise,
     advancedMetricsPromise,
-    fallbackAdvancedMetricsPromise,
   ]);
 
   // Important enrichment has settled. Publish it before beginning the slower
   // optional Savant leaderboards and boxscore aggregation, so verified
   // contract, service-time, advanced, career, and financial data do not wait
   // behind work that is explicitly non-blocking for this profile.
-  const advancedMetrics = mergeAdvancedMetricSources(
-    advancedMetricsPrimary,
-    fallbackAdvancedMetrics
-  );
   const importantSnapshot = {
     ...coreSnapshot,
     advancedMetrics,
     providerIds: {
       ...coreSnapshot.providerIds,
-      ...(fallbackAdvancedMetrics.providerIds || {}),
     },
     providerIdentity: null,
     career: careerHitting,
@@ -2087,7 +2050,6 @@ export async function loadFullPlayer(
     advancedMetrics,
     providerIds: {
       ...coreSnapshot.providerIds,
-      ...(fallbackAdvancedMetrics.providerIds || {}),
     },
     providerIdentity: null,
     statSeason: statResult?.season || season,

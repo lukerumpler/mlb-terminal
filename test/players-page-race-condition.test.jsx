@@ -398,13 +398,14 @@ describe("PlayersPage — player comparison and race conditions", () => {
     ).toBeInTheDocument();
 
     const loadedPlayer = mockPlayer(1, "Loading Player");
-    loadedPlayer.stats = { ops: 0.842, wrcPlus: 132 };
+    loadedPlayer.stats = { ops: 0.842 };
     loadedPlayer.advancedMetrics = {
-      war: 3.4,
-      wrcPlus: 128,
-      source: "MLB Stats API seasonAdvanced",
-      status: "live",
-      swar: { value: 3.4, mode: 'single-source', sourceLabel: 'Baseball-Reference', sources: [{ sourceId: 'baseball-reference', source: 'Baseball-Reference', value: 3.4, season: 2026 }], disagreement: { isMaterial: false, spread: null, threshold: 1 } },
+      war: null,
+      wrcPlus: null,
+      source: "Authorized advanced-stat source not connected",
+      sourceStatus: "authorized-source-not-connected",
+      status: "unavailable",
+      swar: null,
     };
     pending.resolve(loadedPlayer);
     expect(
@@ -415,17 +416,16 @@ describe("PlayersPage — player comparison and race conditions", () => {
     expect(summary).toHaveTextContent("WAR");
     expect(summary).toHaveTextContent("Verified");
     expect(summary).toHaveTextContent(".842");
-    expect(summary).toHaveTextContent("3.4");
-    expect(summary).toHaveTextContent("128");
+    expect(summary).toHaveTextContent("Unavailable");
     expect(summary).toHaveTextContent("Statcast");
     expect(summary).toHaveTextContent("xwOBA");
     expect(summary).toHaveTextContent("percentile");
-    const warCard = screen.getByRole("button", { name: /WAR 3\.4/i });
+    const warCard = screen.getByRole("button", { name: /sWAR Unavailable/i });
     expect(warCard).toHaveAttribute("aria-expanded", "false");
     await user.click(warCard);
     expect(warCard).toHaveAttribute("aria-expanded", "true");
     expect(summary).toHaveTextContent("Wins Above Replacement");
-    expect(summary).toHaveTextContent("Provider: Baseball-Reference");
+    expect(summary).toHaveTextContent("backend sWAR contract has no verified same-season input");
     expect(summary.querySelector(".skip-summary-sparkline")).toBeNull();
     const opsCard = screen.getByRole("button", { name: /OPS \.842/i });
     await user.click(opsCard);
@@ -454,7 +454,7 @@ describe("PlayersPage — player comparison and race conditions", () => {
     expect(summary).toHaveTextContent("backend sWAR contract has no verified same-season input");
     const wrcCard = screen.getByRole("button", { name: /wRC\+ Unavailable/i });
     await user.click(wrcCard);
-    expect(summary).toHaveTextContent("did not return an explicit wRC\+ field");
+    expect(summary).toHaveTextContent(/authorized advanced-stat source is not connected/i);
   });
 
   it("switches players through the compact Visual QA selector", async () => {

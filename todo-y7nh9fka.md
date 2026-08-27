@@ -127,14 +127,26 @@
 - [x] Implement the smallest evidence-backed FanGraphs Team WAR retrieval repair while retaining source labels, exact-season checks, and explicit unavailable fallback.
 - [x] Add regression coverage for the confirmed live table shape and production failure diagnostics, validate the real Team Overview result, and publish the repair.
 
-- [ ] Inventory all current FanGraphs network retrieval paths, their API routes, caches, and affected Team Overview or Player Profile displays.
+- [x] Inventory all current FanGraphs network retrieval paths, their API routes, caches, and affected Team Overview or Player Profile displays.
 - [ ] Hard-disable unapproved FanGraphs retrieval without using browser cookies, header workarounds, proxies, or alternate access-control evasion.
 - [ ] Preserve explicit provider-blocked or unavailable UI states and remove any stale FanGraphs snapshot that could be presented as fresh verified data.
 - [ ] Add no-network regressions for each retired FanGraphs retrieval path, validate affected screens, document the remaining licensing requirement, and publish the remediation.
 
-- [ ] Verify whether the supplied `fangraphs-player-advanced` path exists in the canonical project and distinguish it from current player advanced-data providers.
-- [ ] Preserve the pre-existing FanGraphs Team model retrieval boundary pending the user’s explicit product decision; do not bypass protection or present a proxy.
-- [ ] Request an explicit decision before changing the separate Baseball-Reference player advanced-data route, because it is not the FanGraphs path identified in the supplied proposal.
+- [x] Verify whether the supplied `fangraphs-player-advanced` path exists in the canonical project and distinguish it from current player advanced-data providers.
+- [x] Preserve the pre-existing FanGraphs Team model retrieval boundary pending the user’s explicit product decision; do not bypass protection or present a proxy.
+- [x] Request an explicit decision before changing the separate Baseball-Reference player advanced-data route, because it is not the FanGraphs path identified in the supplied proposal.
+- [x] Ask the user whether to retain, disable, or separately review the Baseball-Reference player advanced-data route before changing its source behavior.
+
+- [x] Inventory the Baseball-Reference player advanced-data request, cache, normalized output, and UI consumers.
+- [x] Review Baseball-Reference’s official terms and any authorized commercial data-access path relevant to server retrieval, display, and caching.
+- [x] Compare the canonical route with the documented permitted-use boundary without altering existing data behavior prematurely.
+- [x] Implement and test only the evidence-supported source-compliance remediation, then validate affected screens and publish.
+
+- [x] Remove the Baseball-Reference server request and cached client fallback from Player Profile loading while keeping sWAR and wRC+ metric slots visibly unavailable.
+- [x] Change affected Player Profile provenance and coverage copy to state that an authorized advanced-stat source is not connected.
+- [x] Rebuild the SKIP data source matrix around coverage, technical ingestion, authority, and authorization/usage status; classify API Evangelist as discovery documentation only.
+- [x] Verify the matrix’s source claims against official provider documentation and distinguish public technical access from production authorization.
+- [ ] Save a checkpoint and publish the validated Baseball-Reference source-compliance remediation after the completed full-suite and visual checks.
 
 - [x] Review Sportradar’s official baseball overview and seasonal/team statistics schema for a provider-authorized exact-season Team WAR field.
 - [x] Verify required Sportradar license access and whether a corresponding SKIP credential or connector is already configured.

@@ -286,5 +286,14 @@ describe('Player Profile pitcher request budget', () => {
     expect(contactRequests).toHaveLength(1);
     expect(contactRequests[0]).toContain('year=2026');
     expect(contactRequests.some(url => url.includes('year=2025'))).toBe(false);
+    expect(urls.some(url => url.includes('/api/player-advanced'))).toBe(false);
+    expect(player.advancedMetrics).toMatchObject({
+      war: null,
+      wrcPlus: null,
+      source: 'Authorized advanced-stat source not connected',
+      sourceStatus: 'authorized-source-not-connected',
+      status: 'unavailable',
+      swar: null,
+    });
   }, 15_000);
 });

@@ -2077,11 +2077,13 @@ function PlayerProfile({ player, derived, boxscoreStatus = 'unavailable', isFavo
   const advancedWarResolution = readServerSwar(player.advancedMetrics?.swar, playerWarSeason);
   const advancedWar = advancedWarResolution.value;
   const hasAdvancedWar = advancedWar != null && Number.isFinite(Number(advancedWar));
-  const advancedWrcPlus = player.advancedMetrics?.wrcPlus ?? s.wrcPlus ?? s.wrc_plus ?? player.wrcPlus;
+  const advancedWrcPlus = player.advancedMetrics?.wrcPlus ?? null;
+  const hasAdvancedWrcPlus =
+    advancedWrcPlus != null && Number.isFinite(Number(advancedWrcPlus));
   const advancedWarSource = advancedWarResolution.mode === 'unavailable'
     ? 'Unavailable'
     : advancedWarResolution.sourceLabel;
-  const advancedWrcPlusSource = player.advancedMetrics?.provenance?.wrcPlus || player.advancedMetrics?.source || 'MLB Stats API seasonAdvanced';
+  const advancedWrcPlusSource = player.advancedMetrics?.provenance?.wrcPlus || player.advancedMetrics?.source || 'Authorized advanced-stat source not connected';
   const summaryMetric = (metric, value, config) => ({
     label: metric,
     value: value == null || value === '' ? 'Unavailable' : value,
@@ -2099,9 +2101,9 @@ function PlayerProfile({ player, derived, boxscoreStatus = 'unavailable', isFavo
       coverage:s.ops != null ? 'Current-season hitting split from the official MLB Stats API.' : 'The official MLB season hitting split is unavailable.',
       trend:opsDelta == null ? 'No prior verified season' : `${opsDelta >= 0 ? '▲' : '▼'} ${Math.abs(opsDelta).toFixed(3)} vs prior available season`, series:recentOpsSeries, tone:C.amber,
     }),
-    summaryMetric('wRC+', Number.isFinite(Number(advancedWrcPlus)) ? String(Math.round(Number(advancedWrcPlus))) : null, {
+    summaryMetric('wRC+', hasAdvancedWrcPlus ? String(Math.round(Number(advancedWrcPlus))) : null, {
       detail:'Offensive runs', definition:'Weighted Runs Created Plus measures offensive production relative to league and park context.', source:advancedWrcPlusSource,
-      coverage:Number.isFinite(Number(advancedWrcPlus)) ? (advancedWrcPlusSource.includes('Baseball-Reference') ? 'Fallback wRC+ supplied by the verified Baseball-Reference player summary.' : 'Explicit wRC+ field returned by the verified provider.') : 'The verified MLB seasonAdvanced response did not return an explicit wRC+ field for this player; the verified fallback provider also has no explicit wRC+ field.',
+      coverage:hasAdvancedWrcPlus ? 'Explicit wRC+ field returned by an authorized provider.' : 'Unavailable — an authorized advanced-stat source is not connected. SKIP does not substitute a scraped or calculated value.',
       trend:'No verified comparison series', tone:C.teal,
     }),
     summaryMetric('Statcast', statcastValue != null ? fmt(statcastValue, player.savant?.est_woba != null ? 3 : 1) : null, {
