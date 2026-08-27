@@ -126,3 +126,20 @@
 - [x] Capture the current server-side FanGraphs retrieval response and distinguish no-table, no-team-row, blocked-response, or stale-cache failure modes.
 - [x] Implement the smallest evidence-backed FanGraphs Team WAR retrieval repair while retaining source labels, exact-season checks, and explicit unavailable fallback.
 - [x] Add regression coverage for the confirmed live table shape and production failure diagnostics, validate the real Team Overview result, and publish the repair.
+
+- [ ] Inventory all current FanGraphs network retrieval paths, their API routes, caches, and affected Team Overview or Player Profile displays.
+- [ ] Hard-disable unapproved FanGraphs retrieval without using browser cookies, header workarounds, proxies, or alternate access-control evasion.
+- [ ] Preserve explicit provider-blocked or unavailable UI states and remove any stale FanGraphs snapshot that could be presented as fresh verified data.
+- [ ] Add no-network regressions for each retired FanGraphs retrieval path, validate affected screens, document the remaining licensing requirement, and publish the remediation.
+
+- [ ] Verify whether the supplied `fangraphs-player-advanced` path exists in the canonical project and distinguish it from current player advanced-data providers.
+- [ ] Preserve the pre-existing FanGraphs Team model retrieval boundary pending the user’s explicit product decision; do not bypass protection or present a proxy.
+- [ ] Request an explicit decision before changing the separate Baseball-Reference player advanced-data route, because it is not the FanGraphs path identified in the supplied proposal.
+
+- [x] Review Sportradar’s official baseball overview and seasonal/team statistics schema for a provider-authorized exact-season Team WAR field.
+- [x] Verify required Sportradar license access and whether a corresponding SKIP credential or connector is already configured.
+- [x] Document whether Sportradar can replace the blocked Team WAR retrieval path and define the compliant integration prerequisite.
+
+- [x] Review `coperyan/statcast-api` for its actual upstream access method, maintenance posture, license, and production suitability.
+- [x] Verify whether the repository returns an independent exact-season Team WAR metric or only Statcast event and batted-ball data.
+- [x] Document whether the repository can contribute to the authorized Team WAR solution without replacing source-provider licensing requirements.
