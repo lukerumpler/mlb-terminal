@@ -59,5 +59,11 @@
 - [x] Scale the portrait down inside the original frame and adjust positioning so the full face remains visible.
 - [x] Update focused tests for the restored frame and uncropped face treatment.
 - [x] Verify the correction at desktop and mobile widths, then save a published checkpoint.
-- [ ] Save a successful checkpoint for the headshot-frame correction revision and record its version URI.
+- [x] Save a successful checkpoint for the headshot-frame correction revision and record its version URI.
+- [x] After checkpointing, confirm the desktop/mobile verification and published revision are complete.
+- [x] Fill the original 205px headshot frame edge-to-edge to remove visible side space.
+- [x] Tune the photo crop position so the face remains readable inside the filled frame.
+- [x] Update focused tests for the filled portrait treatment.
+- [x] Verify the correction at desktop and mobile widths, then save a published checkpoint.
+- [ ] Save a successful checkpoint for the no-dead-space headshot correction and record its version URI.
 - [ ] After checkpointing, confirm the desktop/mobile verification and published revision are complete.

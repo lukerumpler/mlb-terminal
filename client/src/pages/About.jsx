@@ -80,7 +80,7 @@ export default function About() {
           <Panel title="Professional headshot" accent={C.purple} badge="Profile asset">
           <div style={{ padding:14 }}>
             <div className="skip-about-headshot" role="img" aria-label="Professional headshot of Lucas Rumpler" style={{ height:205, minHeight:205, overflow:'hidden', position:'relative', display:'flex', alignItems:'center', justifyContent:'center', border:`1px solid ${C.purpleMid}`, borderRadius:9, background:C.surface2, color:C.text3, textAlign:'center' }}>
-              <img src="/manus-storage/lucas-rumpler-headshot_ef3db5b7.jpg" alt="Lucas Rumpler in a suit in front of a city skyline" style={{ display:'block', width:'auto', height:180, maxWidth:'100%', objectFit:'contain', objectPosition:'center', margin:'0 auto' }} />
+              <img src="/manus-storage/lucas-rumpler-headshot_ef3db5b7.jpg" alt="Lucas Rumpler in a suit in front of a city skyline" style={{ display:'block', width:'100%', height:'100%', objectFit:'cover', objectPosition:'center 20%' }} />
               <div style={{ position:'absolute', left:0, right:0, bottom:0, padding:'17px 10px 8px', background:'linear-gradient(transparent, rgba(20,28,37,.8))', color:'#fff', textAlign:'left' }}><div style={px({ fontSize:8, letterSpacing:'.08em', textTransform:'uppercase', opacity:.78 })}>Lucas Rumpler / profile asset</div></div>
             </div>
             <div style={{ display:'flex', justifyContent:'space-between', marginTop:9 }}><FieldLabel>Profile ID</FieldLabel><span style={px({ fontSize:9, color:C.text3 })}>LR-001 / TEMPE, AZ</span></div>
