@@ -32,4 +32,12 @@
 - [x] Debug any contact-form, external-link, or responsive behavior issues found during audit.
 - [x] Add or update focused tests for every fix.
 - [x] Re-run type checks, tests, and desktop/mobile visual verification.
-- [ ] Save a verified optimization checkpoint and record its version URI.
+- [x] Save a verified optimization checkpoint and record its version URI.
+- [x] Inspect the uploaded ZIP and identify the approved professional photo asset; no photo was included.
+- [x] Defer storing and wiring the professional photo until a future photo upload, per user instruction.
+- [x] Add a styled resume download link to the About page External References panel using the project resume.
+- [x] Preserve existing headshot-placeholder coverage and add focused resume-link coverage.
+- [x] Verify the About page at desktop and mobile sizes, then save a published checkpoint.
+- [x] Publish the resume download link while leaving the headshot placeholder unchanged pending a future photo upload.
+- [ ] Save a successful checkpoint for the resume-only About-page revision and record its version URI.
+- [ ] Confirm the resume-only revision is published after checkpointing.

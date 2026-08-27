@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ArrowUpRight, BarChart3, ExternalLink, Mail, Radar, ShieldCheck } from 'lucide-react';
+import { ArrowUpRight, BarChart3, Download, ExternalLink, Mail, Radar, ShieldCheck } from 'lucide-react';
 import { C, px, sans } from '../constants/colors.js';
 import { Badge, Panel } from '../components/atoms.jsx';
 
@@ -115,8 +115,9 @@ export default function About() {
           </form>
         </Panel>
 
-        <Panel title="External references" accent={C.slate} badge="Public links">
+                  <Panel title="External references" accent={C.slate} badge="Public links + resume">
           <div style={{ padding:14, display:'flex', flexDirection:'column', gap:8 }}>
+            <a href="/manus-storage/LucasRumplerResumeandCV_4ca8c2eb.pdf" download="Lucas-Rumpler-Resume-and-CV.pdf" aria-label="Download Lucas Rumpler resume" style={{ display:'flex', alignItems:'center', justifyContent:'space-between', gap:8, padding:'8px 9px', border:`1px solid ${C.amberMid}`, borderRadius:7, background:C.amberSoft, color:C.text, textDecoration:'none' }}><span style={{ display:'flex', alignItems:'center', gap:7, ...sans({ fontSize:10.5, fontWeight:800 }) }}><Download size={13} color={C.amberDark} /> Download resume</span><ArrowUpRight size={12} color={C.text3} /></a>
             <a href="mailto:lukerumpler@gmail.com" style={{ display:'flex', alignItems:'center', justifyContent:'space-between', gap:8, padding:'8px 9px', border:`1px solid ${C.border}`, borderRadius:7, background:C.surface2, color:C.text, textDecoration:'none' }}><span style={{ display:'flex', alignItems:'center', gap:7, ...sans({ fontSize:10.5, fontWeight:800 }) }}><Mail size={13} color={C.teal} /> lukerumpler@gmail.com</span><ArrowUpRight size={12} color={C.text3} /></a>
             <a href="https://www.linkedin.com/in/lucasrumpler/" target="_blank" rel="noreferrer" style={{ display:'flex', alignItems:'center', justifyContent:'space-between', gap:8, padding:'8px 9px', border:`1px solid ${C.border}`, borderRadius:7, background:C.surface2, color:C.text, textDecoration:'none', ...sans({ fontSize:10.5, fontWeight:800 }) }}>LinkedIn profile <ExternalLink size={12} color={C.text3} /></a>
             <a href="https://lukerumpler.com/" target="_blank" rel="noreferrer" style={{ display:'flex', alignItems:'center', justifyContent:'space-between', gap:8, padding:'8px 9px', border:`1px solid ${C.border}`, borderRadius:7, background:C.surface2, color:C.text, textDecoration:'none', ...sans({ fontSize:10.5, fontWeight:800 }) }}>Portfolio / selected work <ExternalLink size={12} color={C.text3} /></a>

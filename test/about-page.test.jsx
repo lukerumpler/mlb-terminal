@@ -132,6 +132,20 @@ describe("About page", () => {
     vi.unstubAllGlobals();
   });
 
+  it("renders the uploaded resume download link", async () => {
+    const container = document.createElement("div");
+    document.body.appendChild(container);
+    await act(async () => {
+      root = createRoot(container);
+      root.render(<About />);
+    });
+
+    const resumeLink = container.querySelector('a[download="Lucas-Rumpler-Resume-and-CV.pdf"]');
+    expect(resumeLink).not.toBeNull();
+    expect(resumeLink.getAttribute("href")).toBe("/manus-storage/LucasRumplerResumeandCV_4ca8c2eb.pdf");
+    expect(resumeLink.getAttribute("aria-label")).toBe("Download Lucas Rumpler resume");
+  });
+
   it("renders the approved public contact destinations", async () => {
     const container = document.createElement("div");
     document.body.appendChild(container);
