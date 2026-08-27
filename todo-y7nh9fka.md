@@ -160,3 +160,12 @@
 - [x] Verify the relevant official MLB and Baseball Savant terms so tool or repository licenses are not mistaken for data-use authorization.
 - [x] Classify each resource as production-eligible, conditional on written authorization, research-only, or not suitable for SKIP’s backend-first architecture.
 - [x] Publish the evidence-led assessment and update the source matrix without integrating an unapproved scraper or bypass mechanism.
+
+- [ ] Review the supplied WAR methodology, the retired Team WAR proxy, and current server sWAR contract to identify which inputs are actually available and authorized.
+- [ ] Define a non-deceptive backend-derived metric contract that does not relabel an estimate or standings proxy as verified source-transparent sWAR.
+- [ ] Implement the approved backend calculation only if a documented input basis and distinct metric label are available; otherwise preserve explicit sWAR unavailability.
+- [ ] Add server, client-boundary, null-safety, provenance, and Team Overview regression coverage for the approved WAR-related output, then validate and publish.
+
+- [x] Define a reusable backend consensus gate that accepts only authorized, equivalent, exact-season metric records and reports agreement without claiming a 95% accuracy guarantee.
+- [x] Require at least 65% eligible-source agreement for a consensus output, retain every source input and rejected-record reason, and prevent incompatible metric families from blending.
+- [x] Keep source-transparent sWAR restricted to provider WAR inputs; label any future calculated metric as model-derived and expose its separate provenance and confidence state.
