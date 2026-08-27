@@ -65,5 +65,17 @@
 - [x] Tune the photo crop position so the face remains readable inside the filled frame.
 - [x] Update focused tests for the filled portrait treatment.
 - [x] Verify the correction at desktop and mobile widths, then save a published checkpoint.
-- [ ] Save a successful checkpoint for the no-dead-space headshot correction and record its version URI.
-- [ ] After checkpointing, confirm the desktop/mobile verification and published revision are complete.
+- [x] Save a successful checkpoint for the no-dead-space headshot correction and record its version URI.
+- [x] After checkpointing, confirm the desktop/mobile verification and published revision are complete.
+- [x] Remove the Contact Lucas form panel from the About page.
+- [x] Keep the External References card as the sole panel in the lower references section.
+- [x] Remove obsolete contact-form imports, state, handlers, and tests while preserving email/LinkedIn/portfolio reference links.
+- [x] Verify the revised layout at desktop and mobile sizes, then save a published checkpoint.
+- [x] Correct the headshot regression by preserving the original frame and showing the smaller full portrait without face cropping or visible side dead space.
+- [x] Complete the Contact Lucas removal and references-only lower layout in the same revision.
+- [x] Update focused tests for the corrected portrait treatment and removed contact panel.
+- [x] Verify the combined revision at desktop and mobile sizes, then save a published checkpoint.
+- [x] Replace the cropped edge-to-edge portrait with a smaller full-face portrait over a photo-textured fill, keeping the original frame and avoiding visible empty space.
+- [x] Update portrait tests to assert the full-face contained foreground image and textured frame fill.
+- [ ] Save a successful checkpoint for the contact-panel removal and corrected portrait treatment.
+- [ ] After checkpointing, confirm the combined revision is published.

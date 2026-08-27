@@ -3,8 +3,8 @@ import { resolve } from "node:path";
 import React from "react";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
-import { afterEach, describe, expect, it, vi } from "vitest";
-import About, { buildContactMailto, submitContactDraft } from "../client/src/pages/About.jsx";
+import { afterEach, describe, expect, it } from "vitest";
+import About from "../client/src/pages/About.jsx";
 import App from "../client/src/App.jsx";
 
 const projectRoot = process.cwd();
@@ -65,7 +65,7 @@ describe("About page", () => {
     expect(container.textContent).toContain("platform is in development");
   });
 
-  it("renders the compact professional headshot and lightweight email form", async () => {
+  it("renders the compact professional headshot and Core Skills", async () => {
     const container = document.createElement("div");
     document.body.appendChild(container);
     await act(async () => {
@@ -76,70 +76,20 @@ describe("About page", () => {
     expect(container.querySelector('[aria-label="Professional headshot of Lucas Rumpler"]')).not.toBeNull();
     expect(container.querySelector('img[alt="Lucas Rumpler in a suit in front of a city skyline"]')?.getAttribute('src')).toBe('/manus-storage/lucas-rumpler-headshot_ef3db5b7.jpg');
     expect(container.querySelector('.skip-about-headshot')?.style.height).toBe('205px');
-    expect(container.querySelector('img[alt="Lucas Rumpler in a suit in front of a city skyline"]')?.style.width).toBe('100%');
-    expect(container.querySelector('img[alt="Lucas Rumpler in a suit in front of a city skyline"]')?.style.height).toBe('100%');
-    expect(container.querySelector('img[alt="Lucas Rumpler in a suit in front of a city skyline"]')?.style.objectFit).toBe('cover');
-    expect(container.querySelector('img[alt="Lucas Rumpler in a suit in front of a city skyline"]')?.style.objectPosition).toBe('center 20%');
-    expect(container.querySelector('form')).not.toBeNull();
-    expect(container.querySelector('textarea[required]')).not.toBeNull();
+    expect(container.querySelector('.skip-about-headshot-fill')).not.toBeNull();
+    expect(container.querySelector('.skip-about-headshot-fill')?.style.backgroundImage).toContain('lucas-rumpler-headshot_ef3db5b7.jpg');
+    expect(container.querySelector('img[alt="Lucas Rumpler in a suit in front of a city skyline"]')?.style.width).toBe('auto');
+    expect(container.querySelector('img[alt="Lucas Rumpler in a suit in front of a city skyline"]')?.style.height).toBe('180px');
+    expect(container.querySelector('img[alt="Lucas Rumpler in a suit in front of a city skyline"]')?.style.objectFit).toBe('contain');
+    expect(container.querySelector('img[alt="Lucas Rumpler in a suit in front of a city skyline"]')?.style.objectPosition).toBe('center');
+    expect(container.querySelector('.skip-about-references-grid')).not.toBeNull();
+    expect(container.querySelector('form')).toBeNull();
     expect(container.querySelector('a[href="mailto:lukerumpler@gmail.com"]')).not.toBeNull();
-    expect(container.textContent).toContain("Open email draft");
+    expect(container.textContent).not.toContain("Contact Lucas");
     expect(container.textContent).toContain("Core skills");
     expect(container.textContent).toContain("Scouting + player evaluation");
     expect(container.textContent).toContain("SQL + Power BI");
     expect(container.textContent).toContain("Cross-functional communication");
-  });
-
-  it("builds a pre-addressed email draft from contact details", () => {
-    const draft = buildContactMailto({ name: "Alex Scout", email: "alex@example.com", message: "Let’s discuss SKIP." });
-    expect(draft).toContain("mailto:lukerumpler@gmail.com");
-    expect(draft).toContain(encodeURIComponent("SKIP inquiry from Alex Scout"));
-    expect(draft).toContain(encodeURIComponent("Name: Alex Scout"));
-    expect(draft).toContain(encodeURIComponent("Email: alex@example.com"));
-    expect(draft).toContain(encodeURIComponent("Let’s discuss SKIP."));
-  });
-
-  it("submits populated contact details to the exact mailto draft", () => {
-    const navigate = vi.fn();
-    const preventDefault = vi.fn();
-    const draft = submitContactDraft({
-      name: "Alex Scout",
-      email: "alex@example.com",
-      message: "Let’s discuss SKIP.",
-      event: { preventDefault },
-      navigate,
-    });
-    expect(preventDefault).toHaveBeenCalled();
-    expect(navigate).toHaveBeenCalledWith(draft);
-    expect(draft).toContain("mailto:lukerumpler@gmail.com");
-    expect(draft).toContain(encodeURIComponent("SKIP inquiry from Alex Scout"));
-    expect(draft).toContain(encodeURIComponent("Name: Alex Scout"));
-    expect(draft).toContain(encodeURIComponent("Email: alex@example.com"));
-    expect(draft).toContain(encodeURIComponent("Let’s discuss SKIP."));
-  });
-
-  it("submits the rendered contact form to the expected mailto draft", async () => {
-    const assign = vi.fn();
-    vi.stubGlobal("location", { assign });
-    const container = document.createElement("div");
-    document.body.appendChild(container);
-    await act(async () => {
-      root = createRoot(container);
-      root.render(<About />);
-    });
-
-    const form = container.querySelector("form");
-    const messageField = container.querySelector("textarea[required]");
-    expect(form).not.toBeNull();
-    expect(messageField).not.toBeNull();
-    await act(async () => {
-      messageField.value = "Let’s discuss SKIP.";
-      messageField.dispatchEvent(new Event("input", { bubbles: true }));
-      form.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
-    });
-    expect(assign).toHaveBeenCalledWith(expect.stringContaining("mailto:lukerumpler@gmail.com"));
-    expect(assign.mock.calls[0][0]).toContain(encodeURIComponent("I would like to connect about SKIP."));
-    vi.unstubAllGlobals();
   });
 
   it("renders the uploaded resume download link", async () => {
