@@ -15,6 +15,7 @@ import {
 } from '../engine/skip.js';
 import { Badge, Panel, KVRow, GradeBar, PosBadge } from '../components/atoms.jsx';
 import { PlayerProfileSkeleton, PlayerProfileHydrationSkeleton } from '../components/PageSkeletons.jsx';
+import { useSaveChangesToast } from '../components/SaveChangesToast.jsx';
 import TeamLogo from '../components/TeamLogo.jsx';
 import Breadcrumbs from '../components/Breadcrumbs.jsx';
 import { openTab, openTeamOverview } from '../lib/navigation.js';
@@ -2002,6 +2003,7 @@ function PlayerProfile({ player, derived, boxscoreStatus = 'unavailable', isFavo
   const importInputRef = useRef(null);
   const [editingNoteId, setEditingNoteId] = useState(null);
   const [deleteNoteId, setDeleteNoteId] = useState(null);
+  const { showSaveChanges, saveChangesToast } = useSaveChangesToast();
   const [observations, setObservations] = useState(() => readPlayerNotes(player.id));
   useEffect(() => { setObservations(readPlayerNotes(player.id)); setNoteText(''); setNoteTags(''); setEditingNoteId(null); setDeleteNoteId(null); setNoteFilterTag(''); setNoteSearch(''); setBulkTag(''); setBulkTagReplacement(''); }, [player.id]);
   useEffect(() => { if (player.id && typeof localStorage !== 'undefined') localStorage.setItem(playerNotesStorageKey(player.id), JSON.stringify(observations)); }, [player.id, observations]);
@@ -2205,12 +2207,13 @@ function PlayerProfile({ player, derived, boxscoreStatus = 'unavailable', isFavo
     setNoteText('');
     setNoteTags('');
     setEditingNoteId(null);
+    showSaveChanges();
   };
   const beginEditObservation = note => { setEditingNoteId(note.id); setNoteText(note.text); setNoteCategory(note.category || 'Scouting'); setNoteTags((note.tags || []).join(', ')); setDeleteNoteId(null); };
   const cancelEditObservation = () => { setEditingNoteId(null); setNoteText(''); setNoteTags(''); setNoteCategory('Scouting'); };
-  const confirmDeleteObservation = () => { if (!deleteNoteId) return; setObservations(current => current.filter(note => note.id !== deleteNoteId)); if (editingNoteId === deleteNoteId) cancelEditObservation(); setDeleteNoteId(null); };
-  const renameBulkTag = () => { if (!bulkTag.trim() || !bulkTagReplacement.trim()) return; setObservations(current => renameNoteTag(current, bulkTag, bulkTagReplacement)); setNoteFilterTag(''); setBulkTag(''); setBulkTagReplacement(''); };
-  const removeBulkTag = () => { if (!bulkTag.trim()) return; setObservations(current => removeNoteTag(current, bulkTag)); if (noteFilterTag === bulkTag.trim().replace(/^#/, '').toLowerCase()) setNoteFilterTag(''); setBulkTag(''); };
+  const confirmDeleteObservation = () => { if (!deleteNoteId) return; setObservations(current => current.filter(note => note.id !== deleteNoteId)); if (editingNoteId === deleteNoteId) cancelEditObservation(); setDeleteNoteId(null); showSaveChanges(); };
+  const renameBulkTag = () => { if (!bulkTag.trim() || !bulkTagReplacement.trim()) return; setObservations(current => renameNoteTag(current, bulkTag, bulkTagReplacement)); setNoteFilterTag(''); setBulkTag(''); setBulkTagReplacement(''); showSaveChanges(); };
+  const removeBulkTag = () => { if (!bulkTag.trim()) return; setObservations(current => removeNoteTag(current, bulkTag)); if (noteFilterTag === bulkTag.trim().replace(/^#/, '').toLowerCase()) setNoteFilterTag(''); setBulkTag(''); showSaveChanges(); };
   const exportObservations = () => {
     const name = (p?.fullName || 'player').replace(/[^a-z0-9]+/gi, '-').replace(/^-|-$/g, '').toLowerCase();
     const payload = JSON.stringify(buildNotesExportPayload(player.id, p?.fullName, observations), null, 2);
@@ -2228,6 +2231,7 @@ function PlayerProfile({ player, derived, boxscoreStatus = 'unavailable', isFavo
         if (!incoming.length) return;
         setObservations(current => applyImportedNotes(current, incoming, importMode));
         setNoteFilterTag('');
+        showSaveChanges();
       } catch (error) { console.warn('[SKIP] observation import rejected', error); }
     };
     reader.readAsText(file);
@@ -2244,6 +2248,7 @@ function PlayerProfile({ player, derived, boxscoreStatus = 'unavailable', isFavo
 
   return (
     <>
+      {saveChangesToast}
       <Breadcrumbs items={breadcrumbItems} accent={teamAccent} />
       {/* ══ HERO ══════════════════════════════════════════════════════════ */}
       <div className="skip-player-hero" style={{ '--team-accent':teamAccent, background:`linear-gradient(110deg, color-mix(in srgb, ${teamAccent} 9%, ${C.surface}), ${C.surface} 48%)`, border:`1px solid color-mix(in srgb, ${teamAccent} 28%, ${C.border})`, borderTop:`3px solid ${teamAccent}`, borderRadius:12,
@@ -2294,7 +2299,7 @@ function PlayerProfile({ player, derived, boxscoreStatus = 'unavailable', isFavo
               <PlayerDataConfidenceBadge confidence={dataConfidence} compact />
               <PlayerIdentityConfidenceBadge identity={player.providerIdentity} pending={player.extrasLoading} compact />
               <div style={{ display:'flex', alignItems:'center', gap:6, flexWrap:'wrap', marginTop:8 }}>
-                <button type="button" onClick={onToggleFavorite} aria-pressed={isFavorite} aria-label={isFavorite ? `Remove ${p.fullName} from favorites` : `Add ${p.fullName} to favorites`} title={isFavorite ? 'Remove from favorites' : 'Save to favorites'} style={{ padding:'5px 9px', border:`0.5px solid ${isFavorite ? C.amber : C.border}`, borderRadius:5, background:isFavorite ? C.amberSoft : C.surface2, color:isFavorite ? C.amberDark : C.text2, cursor:'pointer', ...sans({ fontSize:9.5, fontWeight:800, letterSpacing:'.04em', textTransform:'uppercase' }) }}>
+                <button type="button" onClick={() => { onToggleFavorite?.(); showSaveChanges(); }} aria-pressed={isFavorite} aria-label={isFavorite ? `Remove ${p.fullName} from favorites` : `Add ${p.fullName} to favorites`} title={isFavorite ? 'Remove from favorites' : 'Save to favorites'} style={{ padding:'5px 9px', border:`0.5px solid ${isFavorite ? C.amber : C.border}`, borderRadius:5, background:isFavorite ? C.amberSoft : C.surface2, color:isFavorite ? C.amberDark : C.text2, cursor:'pointer', ...sans({ fontSize:9.5, fontWeight:800, letterSpacing:'.04em', textTransform:'uppercase' }) }}>
                   {isFavorite ? '★ Favorited' : '☆ Favorite'}
                 </button>
                 <button type="button" onClick={onCompare} style={{ padding:'5px 9px', border:`0.5px solid ${C.teal}`, borderRadius:5, background:`color-mix(in srgb, ${C.teal} 8%, transparent)`, color:C.teal, cursor:'pointer', ...sans({ fontSize:9.5, fontWeight:800, letterSpacing:'.04em', textTransform:'uppercase' }) }}>
@@ -2873,7 +2878,7 @@ function PlayerProfile({ player, derived, boxscoreStatus = 'unavailable', isFavo
             </div>
           </Panel>
 
-          <PlayerVideoPanel player={player} profile={p} accent={teamAccent} />
+          <PlayerVideoPanel player={player} profile={p} accent={teamAccent} onSaved={showSaveChanges} />
 
           <ContractPanel contractData={player.contractData} loading={player.contractLoading ?? player.extrasLoading} />
 

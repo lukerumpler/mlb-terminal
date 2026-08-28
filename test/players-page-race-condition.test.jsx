@@ -364,6 +364,7 @@ describe("PlayersPage — player comparison and race conditions", () => {
     await user.click(screen.getByRole("button", { name: /Aaron Judge/ }));
     expect(await screen.findByRole("button", { name: /Add Aaron Judge to favorites/i })).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: /Add Aaron Judge to favorites/i }));
+    expect(screen.getByText("Save Changes")).toBeInTheDocument();
     expect(JSON.parse(localStorage.getItem("skip-player-favorites:v1"))).toEqual([expect.objectContaining({ id:592450, fullName:"Aaron Judge" })]);
 
     cleanup();
@@ -786,12 +787,18 @@ describe("PlayersPage — player comparison and race conditions", () => {
       "two-strike, timing"
     );
     await user.click(screen.getByRole("button", { name: "Save note" }));
+    expect(screen.getByText("Save Changes")).toBeInTheDocument();
     expect(
       screen.getByText("Keep the hands quiet in two-strike counts.")
     ).toBeInTheDocument();
     expect(
       screen.getByText("#two-strike", { selector: "button" })
     ).toBeInTheDocument();
+
+    const importedFile = new File([JSON.stringify({ observations: [{ id: "imported-note", text: "Imported backup observation", category: "Scouting", tags: ["backup"] }] })], "notes.json", { type: "application/json" });
+    await user.upload(document.querySelector('input[type="file"]'), importedFile);
+    expect(await screen.findByText("Imported backup observation")).toBeInTheDocument();
+    expect(screen.getByText("Save Changes")).toBeInTheDocument();
 
     await user.selectOptions(
       screen.getByRole("combobox", { name: "Observation category" }),

@@ -1713,3 +1713,48 @@ body[data-scouting-mode="true"] .skip-ticker-game {
     padding-bottom: 12px !important;
   }
 }
+
+/* Save feedback toast: compact terminal confirmation above the fixed ticker. */
+.skip-save-toast {
+  position: fixed;
+  right: 18px;
+  bottom: 52px;
+  z-index: 120;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 218px;
+  max-width: min(360px, calc(100vw - 32px));
+  padding: 10px 12px;
+  border: 1px solid color-mix(in srgb, var(--teal) 44%, var(--border));
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--surface) 94%, var(--teal-soft));
+  color: var(--text);
+  box-shadow: 0 8px 22px rgba(20, 31, 48, .14);
+  pointer-events: none;
+  animation: skip-save-toast-in .22s cubic-bezier(.23, 1, .32, 1) both;
+}
+.skip-save-toast-icon {
+  display: inline-grid;
+  place-items: center;
+  flex: 0 0 22px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--teal-soft);
+  color: var(--teal);
+  font: 800 13px/1 'DM Mono', monospace;
+}
+.skip-save-toast-copy { display: grid; gap: 2px; min-width: 0; }
+.skip-save-toast-copy strong { color: var(--teal); font: 800 10px/1.1 'DM Mono', monospace; letter-spacing: .07em; text-transform: uppercase; }
+.skip-save-toast-copy span { color: var(--text3); font: 600 10px/1.35 'Plus Jakarta Sans', sans-serif; }
+@keyframes skip-save-toast-in {
+  from { opacity: 0; transform: translateY(7px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@media (max-width: 720px) {
+  .skip-save-toast { right: 12px; bottom: calc(48px + env(safe-area-inset-bottom)); min-width: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .skip-save-toast { animation: none; }
+}

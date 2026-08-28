@@ -32,6 +32,7 @@ import {
   KVRow,
   SkeletonRows,
 } from "../components/atoms.jsx";
+import { useSaveChangesToast } from "../components/SaveChangesToast.jsx";
 import {
   searchAndGetStats,
   getTodaysGames,
@@ -4794,8 +4795,17 @@ function SettingsPage({
   cacheHealthUpdatedAt,
   refreshCacheHealth,
   retryProvider,
+  saveToastDuration,
 }) {
   const [isPageReady, setIsPageReady] = useState(false);
+  const { showSaveChanges, saveChangesToast } =
+    useSaveChangesToast(saveToastDuration);
+
+  const runSaveChange = (callback, ...args) => {
+    if (typeof callback !== "function") return;
+    callback(...args);
+    showSaveChanges();
+  };
 
   useEffect(() => {
     const timer = window.setTimeout(() => setIsPageReady(true), 90);
@@ -4853,6 +4863,7 @@ function SettingsPage({
       className="skip-page-fade-in"
       style={{ display: "flex", flexDirection: "column", gap: 12 }}
     >
+      {saveChangesToast}
       <Panel title="Preferences" accent={C.amber}>
         <div style={{ display: "flex", flexDirection: "column" }}>
           <div
@@ -4866,7 +4877,11 @@ function SettingsPage({
           >
             <div>
               <div
-                style={sans({ fontSize: 12.5, fontWeight: 700, color: C.text })}
+                style={sans({
+                  fontSize: 12.5,
+                  fontWeight: 700,
+                  color: C.text,
+                })}
               >
                 Appearance
               </div>
@@ -4876,7 +4891,7 @@ function SettingsPage({
             </div>
             {toggleTheme && (
               <button
-                onClick={toggleTheme}
+                onClick={() => runSaveChange(toggleTheme)}
                 title="Toggle light / dark theme"
                 style={{
                   flexShrink: 0,
@@ -4911,7 +4926,11 @@ function SettingsPage({
           >
             <div>
               <div
-                style={sans({ fontSize: 12.5, fontWeight: 700, color: C.text })}
+                style={sans({
+                  fontSize: 12.5,
+                  fontWeight: 700,
+                  color: C.text,
+                })}
               >
                 Scouting Mode
               </div>
@@ -4930,7 +4949,7 @@ function SettingsPage({
             {toggleScoutingMode && (
               <button
                 type="button"
-                onClick={toggleScoutingMode}
+                onClick={() => runSaveChange(toggleScoutingMode)}
                 role="switch"
                 aria-checked={scoutingMode}
                 aria-label="Toggle Scouting Mode"
@@ -4989,7 +5008,9 @@ function SettingsPage({
           <select
             aria-label="Default Team Overview"
             value={defaultTeamKey}
-            onChange={event => updateDefaultTeamKey?.(event.target.value)}
+            onChange={event =>
+              runSaveChange(updateDefaultTeamKey, event.target.value)
+            }
             style={{
               flex: "0 1 240px",
               minWidth: 200,
@@ -5049,7 +5070,7 @@ function SettingsPage({
           {toggleLowDataMode && (
             <button
               type="button"
-              onClick={toggleLowDataMode}
+              onClick={() => runSaveChange(toggleLowDataMode)}
               role="switch"
               aria-checked={lowDataMode}
               aria-label="Toggle Low Data Mode"
@@ -5084,7 +5105,9 @@ function SettingsPage({
           <FeedFreshnessPanel
             settings={feedFreshnessSettings}
             successes={feedFreshnessSuccesses}
-            updateSettings={updateFeedFreshnessSettings}
+            updateSettings={next =>
+              runSaveChange(updateFeedFreshnessSettings, next)
+            }
           />
         </>
       )}
@@ -5125,7 +5148,7 @@ function SettingsPage({
               aria-label="Default batting minimum plate appearances"
               value={rosterDefaults.battingPa}
               onChange={e =>
-                updateRosterDefaults?.({
+                runSaveChange(updateRosterDefaults, {
                   ...rosterDefaults,
                   battingPa: Number(e.target.value),
                 })
@@ -5167,7 +5190,7 @@ function SettingsPage({
               aria-label="Default pitching minimum innings pitched"
               value={rosterDefaults.pitchingIp}
               onChange={e =>
-                updateRosterDefaults?.({
+                runSaveChange(updateRosterDefaults, {
                   ...rosterDefaults,
                   pitchingIp: Number(e.target.value),
                 })
@@ -5235,7 +5258,6 @@ function SettingsPage({
     </div>
   );
 }
-
 // Memoized: DraftPage/LeaguePage/IntelligencePage take no props, so App
 // re-rendering (e.g. the 30s live-ticker poll) doesn't force whichever one
 // is on screen to re-render along with it. SettingsPage takes theme +

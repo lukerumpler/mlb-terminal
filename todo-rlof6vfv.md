@@ -119,5 +119,26 @@
 - [x] Add pre-fade loading skeletons for Profile and Settings pages with reduced-motion-safe behavior.
 - [x] Add or update focused tests for sidebar hover classes and Profile/Settings skeleton-to-fade behavior.
 - [x] Run full regression, TypeScript, lint, production build, logs, and final desktop/mobile visual checks.
-- [ ] Save a verified checkpoint and confirm the published hover and loading states.
+- [x] Save a verified checkpoint and confirm the published hover and loading states; checkpoint 5940b09c is live.
 - [x] Investigate and resolve the remaining full-suite unhandled React scheduler teardown error reported by mlb-parent-selection.test.jsx.
+- [x] Verify the published site after checkpoint 5940b09c contains the sidebar hover treatment, including About Me; the live entry contains About Me and the deployed CSS contains the shared sidebar hover selector.
+- [x] Confirm the published Settings and Profile bundles expose the pre-fade skeleton states before the shared fade transition; the shared live PageSkeletons chunk contains both markers, OtherPages imports that chunk and contains the Settings fade root/readiness wiring, and PlayersPage contains the `beforeFade` handoff.
+- [x] Verify the deployed CSS asset after checkpoint 5940b09c contains the exact `.skip-sidebar-nav-item:hover` selector; the current live stylesheet contains it three times.
+- [x] Verify the published lazy page bundles contain the exact Settings/Profile pre-fade skeleton markers; the shared live PageSkeletons chunk contains both markers and PlayersPage contains the `beforeFade` handoff.
+- [x] Verify production OtherPages wiring imports the shared PageSkeletons chunk and invokes the Settings skeleton before the page fade; the live OtherPages chunk references the shared PageSkeletons asset and retains the fade root, while focused Settings tests verify the skeleton-to-ready handoff.
+- [x] Verify the published Settings route’s code-split skeleton handoff; a fresh production DOM probe observed the pre-fade skeleton at 1.62–1.66s with no fade root, followed by the fade root at 1.68s.
+- [x] Audit existing toast/notification utilities, Settings save-like actions, Profile save-like actions, and current runtime diagnostics.
+- [x] Implement a reusable “Save Changes” toast for confirmed Settings and Profile user actions.
+- [x] Optimize directly related toast timers, cleanup, and action handlers without changing approved behavior.
+- [x] Add focused tests for toast visibility, accessible announcements, auto-dismissal, and action coverage.
+- [x] Run full regression, TypeScript, lint, production build, runtime-log review, and desktop/mobile visual checks.
+- [ ] Save a verified checkpoint and confirm the published “Save Changes” feedback on Settings and Profile.
+- [x] Fix the new toast regression test’s Node file-URL path resolution and rerun the focused suite.
+- [x] Trigger the Save Changes toast after successful Profile observation imports.
+- [x] Add a runtime Settings test that asserts the toast appears, announces accessibly, and auto-dismisses after a real preference change.
+- [x] Add runtime Profile tests that assert the toast appears after a favorite toggle and note save/import action.
+- [x] Isolate the repository-wide Prettier baseline issue from this change; targeted toast-file formatting and the separate production build pass, while 202 unrelated baseline files remain outside this release scope.
+- [x] Verify the suspected duplicate `role="switch"` attribute in the Settings Scouting Mode control; source contains one role declaration (the apparent duplicate came from overlapping audit output).
+- [x] Perform real desktop visual verification on the Settings and Profile views after triggering Save Changes, and capture evidence that the toast renders correctly.
+- [x] Perform real mobile visual verification on the Settings and Profile views after triggering Save Changes, and capture evidence that the toast renders correctly.
+- [x] Run a clean post-change runtime-log review tied to Settings/Profile save interactions, confirming no new console or network errors.
