@@ -150,9 +150,9 @@
 - [x] Preserving the six-axis default while adding a toggle for organization-wide view; the seventh axis is sourced from blended farm-system and roster-depth metrics.
 - [x] Add regression coverage for the seven-axis radar state and verify responsive rendering; 14 focused tests passed, and the toggle was verified in the Performance workspace.
 
-- [ ] Run broad automated diagnostics (tests, types, build, logs) to identify current code risks.
-- [ ] Perform a prioritized debug pass to repair verified runtime and rendering issues.
-- [ ] Improve code maintainability, add regression coverage for fixes, and publish a validated release.
+- [x] Run broad automated diagnostics (tests, types, build, logs) to identify current code risks.
+- [x] Perform a prioritized debug pass to repair verified runtime and rendering issues.
+- [x] Improve code maintainability, add regression coverage for fixes, and publish a validated release.
 
 - [x] Fixed 'multiple buttons' test failure by renaming the radar toggle button and adding aria-labels.
 - [x] Resolved Vite HMR warnings by extracting non-component helpers into `overviewUtils.js` and `chartUtils.js`.
