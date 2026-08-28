@@ -137,3 +137,7 @@
 - [x] Update the stale Front Office Evaluation UI regression expectation to match the intentional optimized card height and rerun validation; the updated regression contract passed with the required TypeScript, build, and GitHub checks.
 - [x] Verify PR #28 source commit `0d07336`, wait for all required GitHub/Vercel checks, and merge only after they pass; all 7 checks passed, one configured migration-drift alert check was skipped, and no merge conflicts remained.
 - [x] Verify GitHub main after the protected merge and report the production readiness state; PR #28 is closed as merged, the post-merge managed checkout fast-forwarded to the newer shared `origin/main` checkpoint `d92bfea`, and the release remains auto-published.
+
+- [x] Sync the latest shared project state and identify the best stable website version for publishing; fast-forwarded 55 commits to shared `origin/main` at `2d4c033` and preserved the newest combined release.
+- [x] Run release validation and preview checks on the selected version; full suite passed with 171 files / 747 passing tests and 1 skipped file, TypeScript passed, production build passed, and desktop/mobile preview checks passed.
+- [x] Save the validated version and report its published checkpoint.
