@@ -132,7 +132,7 @@
 - [x] Optimize directly related toast timers, cleanup, and action handlers without changing approved behavior.
 - [x] Add focused tests for toast visibility, accessible announcements, auto-dismissal, and action coverage.
 - [x] Run full regression, TypeScript, lint, production build, runtime-log review, and desktop/mobile visual checks.
-- [ ] Save a verified checkpoint and confirm the published “Save Changes” feedback on Settings and Profile.
+- [x] Save a verified checkpoint and confirm the published “Save Changes” feedback on Settings and Profile; checkpoint 9609f831 is live.
 - [x] Fix the new toast regression test’s Node file-URL path resolution and rerun the focused suite.
 - [x] Trigger the Save Changes toast after successful Profile observation imports.
 - [x] Add a runtime Settings test that asserts the toast appears, announces accessibly, and auto-dismisses after a real preference change.
