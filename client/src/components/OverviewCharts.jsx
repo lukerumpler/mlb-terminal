@@ -602,13 +602,6 @@ function DivisionalWarTooltip({ active, payload }) {
   );
 }
 
-export function getDivisionalWarFill(
-  row,
-  selectedTeam = "",
-  selectedTeamAccent = C.teal
-) {
-  return row?.team === selectedTeam ? selectedTeamAccent : C.purple;
-}
 
 export function DivisionalWarChart({
   data = [],
