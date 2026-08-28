@@ -211,12 +211,17 @@ export function StrengthRadar({ data, accent, showLeagueBenchmark = false }) {
               boxShadow: "0 4px 12px rgba(0,0,0,0.1)",
             }}
             itemStyle={{ fontSize: 11, fontWeight: 700 }}
-            formatter={(v, name) => [
-              v == null
-                ? "Unavailable"
-                : `${Number(v).toFixed(0)}th percentile`,
-              name,
-            ]}
+            formatter={(v, name, props) => {
+              const axis = props?.payload?.axis;
+              const isDepth = axis === 'Depth';
+              const label = name === "MLB Average" ? "League Average" : isDepth ? "Organization Depth" : "Team Profile";
+              return [
+                v == null
+                  ? "Unavailable"
+                  : `${Number(v).toFixed(0)}th percentile`,
+                label,
+              ];
+            }}
           />
         </RadarChart>
       </ResponsiveContainer>

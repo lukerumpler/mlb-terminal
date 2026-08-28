@@ -1041,7 +1041,7 @@ export function buildExitVelocityBins(rows = []) {
 }
 
 // Front office evaluation (seeded per team)
-export function buildTeamStrengthData({ offense, power, speed, contact, pitching, command } = {}) {
+export function buildTeamStrengthData({ offense, power, speed, contact, pitching, command, depth } = {}) {
   return [
     { axis:'Offense', val:offense },
     { axis:'Power', val:power },
@@ -1049,6 +1049,7 @@ export function buildTeamStrengthData({ offense, power, speed, contact, pitching
     { axis:'Contact', val:contact },
     { axis:'Pitching', val:pitching },
     { axis:'Command', val:command },
+    ...(depth != null && Number.isFinite(Number(depth)) ? [{ axis:'Depth', val:depth }] : []),
   ].filter(row => row.val != null && Number.isFinite(Number(row.val)))
     .map(row => ({ ...row, val:Number(row.val) }));
 }
@@ -1070,7 +1071,7 @@ function firstFiniteMetric(row, keys = []) {
   return value == null || value === '' ? null : Number(value);
 }
 
-export function buildLiveRadarData({ team = {}, liveTeamData, runDiff = null } = {}) {
+export function buildLiveRadarData({ team = {}, liveTeamData, runDiff = null, depth = null } = {}) {
   const records = Object.values(liveTeamData?.byAbbr || {});
   const hittingRecords = records.map(row => row?.hitting).filter(Boolean);
   const pitchingRecords = records.map(row => row?.pitching).filter(Boolean);
@@ -1104,11 +1105,11 @@ export function buildLiveRadarData({ team = {}, liveTeamData, runDiff = null } =
     pitching:leagueAveragePercentile(pitchingRecords, ['era'], false),
     command:leagueAveragePercentile(pitchingRecords, ['whip'], false),
   };
-  const strengthData = buildTeamStrengthData({ offense, power, speed, contact, pitching, command }).map(row => ({
+  const strengthData = buildTeamStrengthData({ offense, power, speed, contact, pitching, command, depth }).map(row => ({
     ...row,
     leagueAverage:strengthBenchmark[row.axis.toLowerCase()] ?? null,
   }));
-  const hasLeagueBenchmark = strengthData.length === 6 && strengthData.every(row => row.leagueAverage != null && Number.isFinite(Number(row.leagueAverage)));
+  const hasLeagueBenchmark = strengthData.length >= 6 && strengthData.every(row => row.axis === 'Depth' || (row.leagueAverage != null && Number.isFinite(Number(row.leagueAverage))));
   const offenseData = [
     { axis:'OPS', val:offense },
     { axis:'SLG', val:rankValue(team.slg, hittingRecords, ['slg']) },
@@ -1322,6 +1323,7 @@ function OverviewPage({ rosterDefaults = { battingPa:0, pitchingIp:0 }, defaultT
   const [overviewView, setOverviewView] = useState(() => getInitialOverviewView());
   const [evaluationActiveLabel, setEvaluationActiveLabel] = useState('Overall');
   const evaluationPresentation = useMemo(() => getEvaluationPresentation(), []);
+  const [showOrganizationRadar, setShowOrganizationRadar] = useState(false);
   const [affiliateLevel, setAffiliateLevel] = useState('11');
   const [affiliateId, setAffiliateId] = useState('');
   const [affiliates, setAffiliates] = useState([]);
@@ -1660,6 +1662,7 @@ function OverviewPage({ rosterDefaults = { battingPa:0, pitchingIp:0 }, defaultT
   }, [liveTeamData, teamBase, calculatedStandingFallback]);
   useEffect(() => {
     setEvaluationActiveLabel(null);
+    setShowOrganizationRadar(false);
   }, [team?.abbr]);
   const liveStandings = liveTeamData?.byId?.[teamBase?.id]?.standings || liveTeamData?.byAbbr?.[teamBase?.abbr]?.standings || null;
   const headlineUsesCalculatedStandings = Boolean(calculatedIntelligence && ['w', 'l', 'pct', 'rs', 'ra', 'diff'].some(key => (liveStandings?.[key] == null || liveStandings?.[key] === '') && calculatedStandingFallback[key] != null));
@@ -2456,7 +2459,6 @@ function OverviewPage({ rosterDefaults = { battingPa:0, pitchingIp:0 }, defaultT
   const liveRunDiffData = useMemo(() => buildLiveRunDiffData({ ...team, diff: rd }, CURRENT_SEASON), [team, rd]);
 
   const D=useMemo(()=>{
-    const liveRadar = buildLiveRadarData({ team, liveTeamData, runDiff: rd });
     const selectedTeamAbbr = String(team.abbr || '').toUpperCase();
     const scopedOaaData = String(teamOaaData?.teamAbbr || '').toUpperCase() === selectedTeamAbbr ? teamOaaData : null;
     const scopedRunningData = String(teamRunningData?.teamAbbr || '').toUpperCase() === selectedTeamAbbr ? teamRunningData : null;
@@ -2495,6 +2497,13 @@ function OverviewPage({ rosterDefaults = { battingPa:0, pitchingIp:0 }, defaultT
       oaaPopulationCount:scopedOaaData?.leagueTeamCount,
     });
     const { defensePct, defenseCoveragePct, defenseStatus, oaaPercentile, oaaPopulationCount, depthPct, depthStatus, rosterDepthPct, farmSystemRank, farmSystemPct, futureValuePct, fieldingPositions, fieldingPlayerCount, pitcherCount, activePlayers, prospectCount, prospectTopThreeAverage, prospectTopFiveAverage, prospectTopThreePercentile, prospectTopFivePercentile, prospectOrganizationCount, prospectAgeToLevel, workloadCoveragePct, nonPitcherInnings, expectedDefensiveInnings, defensiveInningCoveragePct, defensiveInningRowCount } = frontOfficeCoverage;
+
+    const liveRadar = buildLiveRadarData({
+      team,
+      liveTeamData,
+      runDiff: rd,
+      depth: showOrganizationRadar ? depthPct : null,
+    });
     const defensiveInningContext = defensiveInningCoveragePct == null
       ? 'Official MLB player fielding-inning coverage has not been loaded; it is context only and does not change this defense grade.'
       : `Official MLB player fielding rows cover ${nonPitcherInnings.toFixed(1)} non-pitcher innings (${defensiveInningCoveragePct}% of ${expectedDefensiveInnings.toFixed(0)} expected position innings across ${Number(team.w || 0) + Number(team.l || 0)} club games; ${defensiveInningRowCount} rows; ${formatVerifiedTimestamp(teamFieldingUpdatedAt)}). This is coverage context only, not a defense-performance input.`;
@@ -2544,7 +2553,7 @@ function OverviewPage({ rosterDefaults = { battingPa:0, pitchingIp:0 }, defaultT
       defensePct,defenseCoveragePct,defenseStatus,oaaPercentile,oaaPopulationCount,depthPct,depthStatus,rosterDepthPct,farmSystemRank,farmSystemPct,futureValuePct,fieldingPositions,fieldingPlayerCount,pitcherCount,activePlayers,prospectCount,prospectTopThreeAverage,prospectTopFiveAverage,prospectTopThreePercentile,prospectTopFivePercentile,prospectOrganizationCount,prospectAgeToLevel,workloadCoveragePct,nonPitcherInnings,expectedDefensiveInnings,defensiveInningCoveragePct,
       frontOfficeGradeRows,frontOfficeOverall,overall:frontOfficeOverall.grade,
     };
-  },[team, liveTeamData, liveTeamDataMode, teamRollups, scopedTeamPlayers, teamOaaData, teamRunningData, teamRunningState, teamFieldingRows, teamFieldingDataMode, teamFieldingTeamId, teamFieldingUpdatedAt, evaluationActiveLabel, rd]);
+  },[team, liveTeamData, liveTeamDataMode, teamRollups, scopedTeamPlayers, teamOaaData, teamRunningData, teamRunningState, teamFieldingRows, teamFieldingDataMode, teamFieldingTeamId, teamFieldingUpdatedAt, evaluationActiveLabel, rd, showOrganizationRadar]);
 
   const executivePercentiles = useMemo(() => {
     const runDiff = D.offenseData.find(row => row.axis === 'Run Diff')?.val ?? null;
@@ -3040,12 +3049,29 @@ function OverviewPage({ rosterDefaults = { battingPa:0, pitchingIp:0 }, defaultT
         </div>}
 
         <Panel title="Team Strength Radar" accent={OVERVIEW_ACCENTS.context} badge="Percentiles">
+          <div style={{padding:'8px 12px 0',display:'flex',justifyContent:'space-between',alignItems:'center'}}>
+            <div style={sans({fontSize:9,color:C.text3,fontWeight:700,textTransform:'uppercase',letterSpacing:'.04em'})}>
+              {showOrganizationRadar ? 'Organization View' : 'Major League Profile'}
+            </div>
+            <button type="button" onClick={() => setShowOrganizationRadar(!showOrganizationRadar)}
+              style={{
+                border:`1px solid ${C.border}`,borderRadius:4,background:C.surface,padding:'3px 8px',cursor:'pointer',
+                ...sans({fontSize:8.5,fontWeight:800,color:showOrganizationRadar ? C.purple : C.text3}),
+                transition:'all 0.15s ease'
+              }}
+              onMouseOver={e=>e.currentTarget.style.borderColor=C.borderDark}
+              onMouseOut={e=>e.currentTarget.style.borderColor=C.border}
+            >
+              {showOrganizationRadar ? 'SWITCH TO TEAM' : 'ADD MINOR LEAGUE DEPTH'}
+            </button>
+          </div>
           <div style={{padding:'3px 8px 0'}}>
             <Suspense fallback={<ChartFallback height={196}/> }>
               <StrengthRadar data={D.strengthData} accent={teamAccent} showLeagueBenchmark={D.hasLeagueBenchmark}/>
             </Suspense>
           </div>
           <div style={{padding:'0 14px 10px',...sans({fontSize:9.5,color:C.text4,lineHeight:1.4})}}>
+            {showOrganizationRadar && <span style={{color:C.purple,fontWeight:700}}>Seventh axis: organization depth · </span>}
             {getStrengthRadarBenchmarkCaption({hasLeagueBenchmark:D.hasLeagueBenchmark,leagueTeamCount:D.leagueTeamCount,radarSource:D.radarSource})}
           </div>
         </Panel>

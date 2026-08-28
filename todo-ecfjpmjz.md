@@ -145,3 +145,7 @@
 - [x] Reproduce and diagnose the broken Team Strength Radar in the current published code; identified a data boundary risk where partial/underspecified verified data could cause a blank chart.
 - [x] Repair the radar rendering/data contract and add regression coverage; added a normalized data boundary, percentile clamping, and an explicit accessible "unavailable" state for broken data.
 - [x] Verify the repaired radar at desktop and mobile widths, then publish the fix; 13 focused tests passed, TypeScript and production build passed, and the Padres radar was verified in the browser.
+
+- [x] Implement Minor League Depth as an optional seventh axis in the Team Strength Radar; added a toggle to switch between "Major League Profile" and "Organization View".
+- [x] Preserving the six-axis default while adding a toggle for organization-wide view; the seventh axis is sourced from blended farm-system and roster-depth metrics.
+- [x] Add regression coverage for the seven-axis radar state and verify responsive rendering; 14 focused tests passed, and the toggle was verified in the Performance workspace.

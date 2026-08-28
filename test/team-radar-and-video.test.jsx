@@ -102,6 +102,16 @@ describe("team strength radar data", () => {
     ]);
   });
 
+  it("supports the optional seventh Minor League Depth axis in organization mode", () => {
+    const sixAxis = buildTeamStrengthData({ offense: 80, power: 70, speed: 60, contact: 50, pitching: 40, command: 30 });
+    expect(sixAxis.length).toBe(6);
+    expect(sixAxis.find(r => r.axis === "Depth")).toBeUndefined();
+
+    const sevenAxis = buildTeamStrengthData({ offense: 80, power: 70, speed: 60, contact: 50, pitching: 40, command: 30, depth: 75 });
+    expect(sevenAxis.length).toBe(7);
+    expect(sevenAxis.find(r => r.axis === "Depth")).toMatchObject({ val: 75 });
+  });
+
   it("renders the dashed league benchmark only when every displayed axis has a documented average", () => {
     const complete = [
       { axis: "Offense", val: 90, leagueAverage: 50 },
