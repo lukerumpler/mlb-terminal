@@ -4,6 +4,7 @@ import { SEASON } from '../constants/data.js';
 import { percentile } from '../lib/percentile.js';
 import { usePngExport } from '../lib/usePngExport.js';
 import { useLowDataMode } from '../lib/lowData.js';
+import { Z_INDEX } from '../constants/colors.js';
 
 /* ── Draft Prospect Profile Card ──────────────────────────────────────
    Styled after a printed scouting portfolio: cream paper, navy ink, a
@@ -181,7 +182,7 @@ export default function ProspectCard({ prospect, isPitcher, pool, onClose }) {
 
   return (
     <div onClick={onClose} style={{
-      position: 'fixed', inset: 0, background: 'rgba(20,27,34,.55)', zIndex: 200,
+      position: 'fixed', inset: 0, background: 'rgba(20,27,34,.55)', zIndex: Z_INDEX.modal,
       display: 'flex', alignItems: 'flex-start', justifyContent: 'center', padding: '28px 16px', overflowY: 'auto',
     }}>
       <div ref={dialogRef} role="dialog" aria-modal="true" aria-label={`${p.name ?? 'Prospect'} scouting card`}

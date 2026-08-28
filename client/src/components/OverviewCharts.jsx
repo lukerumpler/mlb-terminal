@@ -46,7 +46,7 @@ import {
 } from "recharts";
 import { C, WARM_TOOLTIP } from "../constants/colors.js";
 
-const TT = { ...WARM_TOOLTIP, wrapperStyle: { zIndex: 9999 } };
+const TT = WARM_TOOLTIP;
 
 export function hasRenderableStrengthBenchmark(
   data = [],

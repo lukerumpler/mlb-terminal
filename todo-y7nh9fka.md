@@ -164,7 +164,7 @@
 - [x] Review the supplied WAR methodology, the retired Team WAR proxy, and current server sWAR contract to identify which inputs are actually available and authorized.
 - [x] Define a non-deceptive backend-derived metric contract that does not relabel an estimate or standings proxy as verified source-transparent sWAR.
 - [x] Implement the approved backend calculation only if a documented input basis and distinct metric label are available; otherwise preserve explicit sWAR unavailability.
-- [ ] Add server, client-boundary, null-safety, provenance, and Team Overview regression coverage for the approved WAR-related output, then validate and publish.
+- [x] Add server, client-boundary, null-safety, provenance, and Team Overview regression coverage for the approved WAR-related output, then validate and publish.
 
 - [x] Define a reusable backend consensus gate that accepts only authorized, equivalent, exact-season metric records and reports agreement without claiming a 95% accuracy guarantee.
 - [x] Require at least 65% eligible-source agreement for a consensus output, retain every source input and rejected-record reason, and prevent incompatible metric families from blending.
@@ -173,3 +173,12 @@
 - [x] Save and publish the completed FanGraphs production-retirement remediation after verifying the final tracked state.
 
 - [x] Add explicit client-boundary and Team Overview regression coverage proving an unexposed consensus or derived record cannot be displayed as sWAR, then publish the server-only boundary.
+
+- [x] Review the newly supplied attachment; it is a UI and formatting audit, not Team WAR provider documentation, so it does not change the authorized sWAR-source requirement.
+
+- [x] Compare the supplied UI audit with the current token, status, overlay, and control implementations; select only non-duplicative, low-risk consolidation targets.
+- [x] Create named shared z-index and interaction tokens that preserve the warm SKIP visual language and respect reduced-motion preferences.
+- [x] Migrate the highest-impact overlays, chart tooltips, and shared control states to the new tokens without changing data-card hover behavior or metric semantics.
+- [ ] Add regression coverage, complete desktop and mobile visual review, run the full quality gate, and publish the design-system refinement.
+
+- [x] Add interface-layer token tests, complete 1280px and 375px Overview review, and pass the full test, type, formatting, lint, and production-build gate.
