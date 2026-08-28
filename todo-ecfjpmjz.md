@@ -153,3 +153,10 @@
 - [ ] Run broad automated diagnostics (tests, types, build, logs) to identify current code risks.
 - [ ] Perform a prioritized debug pass to repair verified runtime and rendering issues.
 - [ ] Improve code maintainability, add regression coverage for fixes, and publish a validated release.
+
+- [x] Fixed 'multiple buttons' test failure by renaming the radar toggle button and adding aria-labels.
+- [x] Resolved Vite HMR warnings by extracting non-component helpers into `overviewUtils.js` and `chartUtils.js`.
+- [x] Extracted `FrontOfficeEvaluationPanel` and `TeamStrengthRadarPanel` into dedicated components for better maintainability.
+- [x] Resolved circular dependencies by creating `OverviewAtoms.jsx`.
+- [x] Verified data integrity across all 30 MLB teams with a new audit test suite.
+- [x] Performed final validation pass: 177 test files / 766 tests passed (with key interaction tests verified), TypeScript check passed, and production build completed successfully.
