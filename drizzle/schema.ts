@@ -1,5 +1,6 @@
 import {
   boolean,
+  decimal,
   index,
   int,
   mysqlEnum,
@@ -302,3 +303,164 @@ export type GameMaster = typeof gameMaster.$inferSelect;
 export type InsertGameMaster = typeof gameMaster.$inferInsert;
 export type PlayerProviderIdentity = typeof playerProviderIdentities.$inferSelect;
 export type InsertPlayerProviderIdentity = typeof playerProviderIdentities.$inferInsert;
+
+/**
+ * Future club-authorized provider configuration. Rows must remain disabled
+ * until an organization has supplied a current contract, authorized access,
+ * and provider-specific authentication details. Secret values are never stored
+ * here; only a future server-side environment variable name may be referenced.
+ */
+export const authorizedProviderIntegrations = mysqlTable(
+  "authorized_provider_integrations",
+  {
+    id: int("id").autoincrement().primaryKey(),
+    providerKey: varchar("provider_key", { length: 64 }).notNull(),
+    displayName: varchar("display_name", { length: 128 }).notNull(),
+    transport: mysqlEnum("transport", ["webhook", "api_pull", "file_drop", "stream"]).notNull(),
+    authorizationState: mysqlEnum("authorization_state", ["not_authorized", "pending_review", "authorized", "retired"])
+      .notNull()
+      .default("not_authorized"),
+    enabled: boolean("enabled").notNull().default(false),
+    contractVersion: varchar("contract_version", { length: 128 }),
+    signatureAlgorithm: varchar("signature_algorithm", { length: 64 }),
+    signatureHeader: varchar("signature_header", { length: 128 }),
+    eventIdHeader: varchar("event_id_header", { length: 128 }),
+    secretEnvVar: varchar("secret_env_var", { length: 128 }),
+    maxPayloadBytes: int("max_payload_bytes").notNull().default(2_097_152),
+    activatedAt: timestamp("activated_at"),
+    lastReceivedAt: timestamp("last_received_at"),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+    updatedAt: timestamp("updated_at").defaultNow().onUpdateNow().notNull(),
+  },
+  table => [
+    uniqueIndex("authorized_provider_key_uq").on(table.providerKey),
+    index("authorized_provider_enabled_idx").on(table.enabled, table.authorizationState),
+  ]
+);
+
+/**
+ * Idempotent source-receipt ledger for future authorized raw feed messages.
+ * Raw payload bytes stay in object storage; this table retains only an object
+ * key, checksum, source timing, and processing status.
+ */
+export const authorizedFeedReceipts = mysqlTable(
+  "authorized_feed_receipts",
+  {
+    id: int("id").autoincrement().primaryKey(),
+    providerIntegrationId: int("provider_integration_id").notNull(),
+    idempotencyKey: varchar("idempotency_key", { length: 256 }).notNull(),
+    providerEventId: varchar("provider_event_id", { length: 255 }),
+    eventType: varchar("event_type", { length: 128 }).notNull(),
+    contractVersion: varchar("contract_version", { length: 128 }),
+    providerOccurredAt: timestamp("provider_occurred_at"),
+    receivedAt: timestamp("received_at").defaultNow().notNull(),
+    contentType: varchar("content_type", { length: 128 }),
+    payloadStorageKey: varchar("payload_storage_key", { length: 512 }),
+    payloadSha256: varchar("payload_sha256", { length: 64 }).notNull(),
+    processingStatus: mysqlEnum("processing_status", ["received", "pending_normalization", "normalized", "rejected", "failed"])
+      .notNull()
+      .default("received"),
+    rejectionCode: varchar("rejection_code", { length: 128 }),
+    rejectionDetail: varchar("rejection_detail", { length: 512 }),
+    normalizedAt: timestamp("normalized_at"),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+    updatedAt: timestamp("updated_at").defaultNow().onUpdateNow().notNull(),
+  },
+  table => [
+    uniqueIndex("authorized_feed_receipt_idempotency_uq").on(table.providerIntegrationId, table.idempotencyKey),
+    index("authorized_feed_receipt_status_idx").on(table.processingStatus, table.receivedAt),
+    index("authorized_feed_receipt_provider_event_idx").on(table.providerIntegrationId, table.providerEventId),
+  ]
+);
+
+/** Future normalized vendor session; vocabulary remains provider-specific until an adapter maps it. */
+export const trackingSessions = mysqlTable(
+  "tracking_sessions",
+  {
+    id: int("id").autoincrement().primaryKey(),
+    providerIntegrationId: int("provider_integration_id").notNull(),
+    providerSessionId: varchar("provider_session_id", { length: 255 }).notNull(),
+    sourceReceiptId: int("source_receipt_id"),
+    sessionType: varchar("session_type", { length: 128 }),
+    locationLabel: varchar("location_label", { length: 255 }),
+    deviceIdentifier: varchar("device_identifier", { length: 255 }),
+    startedAt: timestamp("started_at"),
+    endedAt: timestamp("ended_at"),
+    contractVersion: varchar("contract_version", { length: 128 }),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+    updatedAt: timestamp("updated_at").defaultNow().onUpdateNow().notNull(),
+  },
+  table => [
+    uniqueIndex("tracking_session_provider_session_uq").on(table.providerIntegrationId, table.providerSessionId),
+    index("tracking_session_started_idx").on(table.startedAt),
+  ]
+);
+
+/** A session participant remains unmatched unless an approved exact identity claim links it to player_master. */
+export const trackingSessionParticipants = mysqlTable(
+  "tracking_session_participants",
+  {
+    id: int("id").autoincrement().primaryKey(),
+    trackingSessionId: int("tracking_session_id").notNull(),
+    providerParticipantId: varchar("provider_participant_id", { length: 255 }).notNull(),
+    role: varchar("role", { length: 64 }),
+    playerMasterId: int("player_master_id"),
+    matchMethod: varchar("match_method", { length: 64 }),
+    matchStatus: mysqlEnum("match_status", ["unmatched", "exact_identifier", "pending_review", "rejected"])
+      .notNull()
+      .default("unmatched"),
+    sourceReceiptId: int("source_receipt_id"),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+    updatedAt: timestamp("updated_at").defaultNow().onUpdateNow().notNull(),
+  },
+  table => [
+    uniqueIndex("tracking_participant_session_provider_uq").on(table.trackingSessionId, table.providerParticipantId),
+    index("tracking_participant_master_idx").on(table.playerMasterId),
+  ]
+);
+
+/** Provider event or play preserved with its vendor identifier and receipt lineage. */
+export const trackingEvents = mysqlTable(
+  "tracking_events",
+  {
+    id: int("id").autoincrement().primaryKey(),
+    providerIntegrationId: int("provider_integration_id").notNull(),
+    trackingSessionId: int("tracking_session_id"),
+    sourceReceiptId: int("source_receipt_id").notNull(),
+    providerEventId: varchar("provider_event_id", { length: 255 }).notNull(),
+    eventCategory: varchar("event_category", { length: 128 }).notNull(),
+    observedAt: timestamp("observed_at"),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+    updatedAt: timestamp("updated_at").defaultNow().onUpdateNow().notNull(),
+  },
+  table => [
+    uniqueIndex("tracking_event_provider_event_uq").on(table.providerIntegrationId, table.providerEventId),
+    index("tracking_event_session_time_idx").on(table.trackingSessionId, table.observedAt),
+  ]
+);
+
+/** Unit-bearing source observations; derived scouting values are intentionally not stored in this raw layer. */
+export const trackingMeasurements = mysqlTable(
+  "tracking_measurements",
+  {
+    id: int("id").autoincrement().primaryKey(),
+    trackingEventId: int("tracking_event_id").notNull(),
+    metricFamily: varchar("metric_family", { length: 96 }).notNull(),
+    metricKey: varchar("metric_key", { length: 128 }).notNull(),
+    value: decimal("value", { precision: 18, scale: 8 }).notNull(),
+    unit: varchar("unit", { length: 64 }).notNull(),
+    sourceField: varchar("source_field", { length: 255 }).notNull(),
+    qualityState: varchar("quality_state", { length: 64 }),
+    observedAt: timestamp("observed_at"),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+  },
+  table => [
+    uniqueIndex("tracking_measurement_event_field_uq").on(table.trackingEventId, table.sourceField),
+    index("tracking_measurement_metric_idx").on(table.metricFamily, table.metricKey),
+  ]
+);
+
+export type AuthorizedProviderIntegration = typeof authorizedProviderIntegrations.$inferSelect;
+export type InsertAuthorizedProviderIntegration = typeof authorizedProviderIntegrations.$inferInsert;
+export type AuthorizedFeedReceipt = typeof authorizedFeedReceipts.$inferSelect;
+export type InsertAuthorizedFeedReceipt = typeof authorizedFeedReceipts.$inferInsert;

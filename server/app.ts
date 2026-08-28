@@ -9,6 +9,7 @@ import { registerLegacyApiRoutes, legacyApiErrorHandler } from "./api/routes";
 import { scheduledSavantRefresh } from "./api/scheduled-savant-refresh";
 import { scheduledCacheTelemetryCleanup } from "./api/scheduled-cache-telemetry-cleanup";
 import { registerUptimeMonitorRoutes } from "./api/uptime-monitor";
+import { authorizedFeedReceiver } from "./api/authorized-feed-receiver";
 
 export type CreateAppOptions = {
   serveFrontend?: boolean;
@@ -25,6 +26,14 @@ export async function createApp({
   viteServer,
 }: CreateAppOptions = {}): Promise<Express> {
   const app = express();
+
+  // A future authorized provider must be verified against original request bytes.
+  // The disabled-by-default handler is mounted before generic JSON parsing.
+  app.post(
+    "/api/authorized-feeds/:providerKey",
+    express.raw({ type: "*/*", limit: "2mb" }),
+    authorizedFeedReceiver
+  );
 
   app.use(express.json({ limit: "50mb" }));
   app.use(express.urlencoded({ limit: "50mb", extended: true }));

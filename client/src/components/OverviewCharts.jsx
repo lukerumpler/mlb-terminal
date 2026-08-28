@@ -52,11 +52,12 @@ export const MIN_STRENGTH_RADAR_DIMENSIONS = 3;
 
 export function normalizeStrengthRadarData(data = []) {
   return (Array.isArray(data) ? data : [])
-    .filter(row =>
-      row?.axis != null &&
-      String(row.axis).trim() &&
-      row?.val != null &&
-      Number.isFinite(Number(row.val))
+    .filter(
+      row =>
+        row?.axis != null &&
+        String(row.axis).trim() &&
+        row?.val != null &&
+        Number.isFinite(Number(row.val))
     )
     .map(row => ({
       ...row,

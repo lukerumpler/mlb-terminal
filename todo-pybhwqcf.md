@@ -110,4 +110,16 @@
 - [x] Publish and report the verified scheduler diagnosis or repair while preserving the live ticker release
 
 - [x] Retry execution-record verification for the same enabled daily Savant task without changing cadence, creating another task, or forcing a provider refresh
-- [ ] Report the retried scheduler result accurately and retain the successful-callback requirement unless concrete execution evidence appears
+- [x] Report the retried scheduler result accurately and retain the successful-callback requirement unless concrete execution evidence appears
+
+- [x] Inspect current master-data, import-provenance, authorization, and provider-readiness contracts for future club-authorized feeds
+- [x] Define and document two viable authorized-feed operating models before selecting the implementation boundary
+- [x] Design provider-neutral normalized contracts for session, athlete, device, pitch, batted-ball, and workload records with explicit provenance
+- [x] Implement an authorization-gated provider readiness registry, validation pipeline, import ledger, and disabled-by-default interface without vendor credentials or data
+- [x] Add source-safety and normalization regressions, run full release validation, and document exact onboarding steps for authorized BATS, TrackMan, Rapsodo, Hawkeye, or MLB feeds
+- [ ] Publish and report the data-ready foundation while distinguishing implemented infrastructure from not-yet-authorized vendor connections
+
+- [x] Implement the selected live-feed-ready receiver model: signed-event contract, idempotent receipt ledger, queue-ready validation boundary, and disabled-by-default provider registry
+- [x] Implement a minimal provider-neutral normalization worker that maps documented approved receipt content into tracking session, participant, event, and unit-bearing measurement records without name matching
+- [x] Add normalization regressions for success, repeat-safe processing, unmatched participants, and rejection of undocumented or unitless measurements
+- [x] Re-run the full release gate after normalization coverage and record the validated result

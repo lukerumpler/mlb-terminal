@@ -60,6 +60,7 @@ import CacheHealthDashboard from "../components/CacheHealthDashboard.jsx";
 import NaturalLanguageMlbQuery from "../components/NaturalLanguageMlbQuery.jsx";
 import ReleaseLedgerPanel from "../components/ReleaseLedgerPanel.jsx";
 import { SettingsPageSkeleton } from "../components/PageSkeletons.jsx";
+import AuthorizedProviderReadinessPanel from "../components/AuthorizedProviderReadinessPanel.jsx";
 
 // FIX: Global tooltip config — z-index 9999 prevents clip behind sibling panels
 const TT = {
@@ -5097,6 +5098,7 @@ function SettingsPage({
       </Panel>
       {feedFreshnessSettings && (
         <>
+          <AuthorizedProviderReadinessPanel />
           <DataSourceStatusCenter
             settings={feedFreshnessSettings}
             successes={feedFreshnessSuccesses}

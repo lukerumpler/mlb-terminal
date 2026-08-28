@@ -6,7 +6,8 @@ import { invokeLLM } from "./_core/llm";
 import { transcribeAudio } from "./_core/voiceTranscription";
 import { storagePut } from "./storage";
 import { z } from "zod";
-import { getUserNotes, syncUserNotes } from "./db";
+import { getUserNotes, listAuthorizedProviderIntegrations, syncUserNotes } from "./db";
+import { getFutureProviderReadiness } from "./provider-readiness";
 import { protectedProcedure } from "./_core/trpc";
 import { TRPCError } from "@trpc/server";
 
@@ -191,6 +192,19 @@ export const appRouter = router({
       return {
         success: true,
       } as const;
+    }),
+  }),
+
+  // Readiness metadata is safe to show in Settings. It contains no endpoint,
+  // contract, payload, or secret value and cannot activate an integration.
+  providerReadiness: router({
+    list: publicProcedure.query(async () => {
+      try {
+        return getFutureProviderReadiness(await listAuthorizedProviderIntegrations());
+      } catch (error) {
+        console.warn("[providerReadiness] integration registry unavailable; returning safe disabled catalog", error);
+        return getFutureProviderReadiness();
+      }
     }),
   }),
 

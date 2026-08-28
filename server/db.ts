@@ -1,6 +1,8 @@
 import { desc, eq, gte, and, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/mysql2";
 import {
+  AuthorizedFeedReceipt,
+  AuthorizedProviderIntegration,
   GameMaster,
   InsertGameMaster,
   InsertPlayerMaster,
@@ -11,6 +13,8 @@ import {
   InsertUser,
   InsertVenueMaster,
   PlayerMaster,
+  authorizedFeedReceipts,
+  authorizedProviderIntegrations,
   gameMaster,
   playerMaster,
   playerProviderIdentities,
@@ -18,6 +22,10 @@ import {
   scoutingNotes,
   sourceImports,
   teamMaster,
+  trackingEvents,
+  trackingMeasurements,
+  trackingSessionParticipants,
+  trackingSessions,
   UptimeMonitorCheck,
   uptimeMonitorChecks,
   uptimeMonitorSchedules,
@@ -233,6 +241,204 @@ export async function recordSourceImport(input: {
       importedAt: new Date(),
     },
   });
+}
+
+/** Future integration metadata only; secret values remain in server environment storage. */
+export async function getAuthorizedProviderIntegrationByKey(
+  providerKey: string
+): Promise<AuthorizedProviderIntegration | undefined> {
+  const db = await getDb();
+  if (!db) throw new Error("Database is unavailable for provider integration lookup");
+  const rows = await db
+    .select()
+    .from(authorizedProviderIntegrations)
+    .where(eq(authorizedProviderIntegrations.providerKey, providerKey))
+    .limit(1);
+  return rows[0];
+}
+
+export async function listAuthorizedProviderIntegrations(): Promise<AuthorizedProviderIntegration[]> {
+  const db = await getDb();
+  if (!db) throw new Error("Database is unavailable for provider integration lookup");
+  return db.select().from(authorizedProviderIntegrations).orderBy(authorizedProviderIntegrations.displayName);
+}
+
+export async function getAuthorizedFeedReceiptByIdempotency(
+  providerIntegrationId: number,
+  idempotencyKey: string
+): Promise<AuthorizedFeedReceipt | undefined> {
+  const db = await getDb();
+  if (!db) throw new Error("Database is unavailable for feed receipt lookup");
+  const rows = await db
+    .select()
+    .from(authorizedFeedReceipts)
+    .where(
+      and(
+        eq(authorizedFeedReceipts.providerIntegrationId, providerIntegrationId),
+        eq(authorizedFeedReceipts.idempotencyKey, idempotencyKey)
+      )
+    )
+    .limit(1);
+  return rows[0];
+}
+
+export async function createAuthorizedFeedReceipt(input: {
+  providerIntegrationId: number;
+  idempotencyKey: string;
+  providerEventId: string | null;
+  eventType: string;
+  contractVersion: string | null;
+  contentType: string | null;
+  payloadStorageKey: string;
+  payloadSha256: string;
+  processingStatus: "pending_normalization";
+}): Promise<{ receipt: AuthorizedFeedReceipt; duplicate: boolean }> {
+  const db = await getDb();
+  if (!db) throw new Error("Database is unavailable for feed receipt persistence");
+  const existing = await getAuthorizedFeedReceiptByIdempotency(
+    input.providerIntegrationId,
+    input.idempotencyKey
+  );
+  if (existing) return { receipt: existing, duplicate: true };
+  try {
+    await db.insert(authorizedFeedReceipts).values(input);
+  } catch (error) {
+    const code = (error as { code?: string } | undefined)?.code;
+    if (code !== "ER_DUP_ENTRY") throw error;
+    const duplicate = await getAuthorizedFeedReceiptByIdempotency(
+      input.providerIntegrationId,
+      input.idempotencyKey
+    );
+    if (duplicate) return { receipt: duplicate, duplicate: true };
+    throw error;
+  }
+  const created = await getAuthorizedFeedReceiptByIdempotency(
+    input.providerIntegrationId,
+    input.idempotencyKey
+  );
+  if (!created) throw new Error("Feed receipt was not readable after persistence");
+  return { receipt: created, duplicate: false };
+}
+
+export async function upsertTrackingSession(input: {
+  providerIntegrationId: number;
+  providerSessionId: string;
+  sourceReceiptId: number;
+  contractVersion: string | null;
+  sessionType?: string | null;
+  locationLabel?: string | null;
+  deviceIdentifier?: string | null;
+  startedAt?: Date | null;
+  endedAt?: Date | null;
+}) {
+  const db = await getDb();
+  if (!db) throw new Error("Database is unavailable for tracking session persistence");
+  await db.insert(trackingSessions).values(input).onDuplicateKeyUpdate({
+    set: {
+      sourceReceiptId: input.sourceReceiptId,
+      contractVersion: input.contractVersion,
+      sessionType: input.sessionType ?? null,
+      locationLabel: input.locationLabel ?? null,
+      deviceIdentifier: input.deviceIdentifier ?? null,
+      startedAt: input.startedAt ?? null,
+      endedAt: input.endedAt ?? null,
+      updatedAt: new Date(),
+    },
+  });
+  const rows = await db.select().from(trackingSessions).where(and(
+    eq(trackingSessions.providerIntegrationId, input.providerIntegrationId),
+    eq(trackingSessions.providerSessionId, input.providerSessionId)
+  )).limit(1);
+  if (!rows[0]) throw new Error("Tracking session was not readable after persistence");
+  return rows[0];
+}
+
+export async function upsertTrackingSessionParticipant(input: {
+  trackingSessionId: number;
+  providerParticipantId: string;
+  role: string | null;
+  playerMasterId: number | null;
+  matchMethod: string | null;
+  matchStatus: "unmatched" | "exact_identifier";
+  sourceReceiptId: number;
+}): Promise<void> {
+  const db = await getDb();
+  if (!db) throw new Error("Database is unavailable for tracking participant persistence");
+  await db.insert(trackingSessionParticipants).values(input).onDuplicateKeyUpdate({
+    set: {
+      role: input.role,
+      playerMasterId: input.playerMasterId,
+      matchMethod: input.matchMethod,
+      matchStatus: input.matchStatus,
+      sourceReceiptId: input.sourceReceiptId,
+      updatedAt: new Date(),
+    },
+  });
+}
+
+export async function upsertTrackingEvent(input: {
+  providerIntegrationId: number;
+  trackingSessionId: number;
+  sourceReceiptId: number;
+  providerEventId: string;
+  eventCategory: string;
+  observedAt: Date | null;
+}) {
+  const db = await getDb();
+  if (!db) throw new Error("Database is unavailable for tracking event persistence");
+  await db.insert(trackingEvents).values(input).onDuplicateKeyUpdate({
+    set: {
+      trackingSessionId: input.trackingSessionId,
+      sourceReceiptId: input.sourceReceiptId,
+      eventCategory: input.eventCategory,
+      observedAt: input.observedAt,
+      updatedAt: new Date(),
+    },
+  });
+  const rows = await db.select().from(trackingEvents).where(and(
+    eq(trackingEvents.providerIntegrationId, input.providerIntegrationId),
+    eq(trackingEvents.providerEventId, input.providerEventId)
+  )).limit(1);
+  if (!rows[0]) throw new Error("Tracking event was not readable after persistence");
+  return rows[0];
+}
+
+export async function insertTrackingMeasurementIfAbsent(input: {
+  trackingEventId: number;
+  metricFamily: string;
+  metricKey: string;
+  value: number;
+  unit: string;
+  sourceField: string;
+  qualityState?: string | null;
+  observedAt: Date | null;
+}): Promise<boolean> {
+  const db = await getDb();
+  if (!db) throw new Error("Database is unavailable for tracking measurement persistence");
+  const existing = await db.select({ id: trackingMeasurements.id }).from(trackingMeasurements).where(and(
+    eq(trackingMeasurements.trackingEventId, input.trackingEventId),
+    eq(trackingMeasurements.sourceField, input.sourceField)
+  )).limit(1);
+  if (existing[0]) return false;
+  try {
+    await db.insert(trackingMeasurements).values({
+      ...input,
+      value: input.value.toString(),
+    });
+    return true;
+  } catch (error) {
+    if ((error as { code?: string } | undefined)?.code === "ER_DUP_ENTRY") return false;
+    throw error;
+  }
+}
+
+export async function markAuthorizedFeedReceiptNormalized(receiptId: number): Promise<void> {
+  const db = await getDb();
+  if (!db) throw new Error("Database is unavailable for receipt status persistence");
+  await db.update(authorizedFeedReceipts).set({
+    processingStatus: "normalized",
+    normalizedAt: new Date(),
+  }).where(eq(authorizedFeedReceipts.id, receiptId));
 }
 
 export async function recordUptimeMonitorCheck(
