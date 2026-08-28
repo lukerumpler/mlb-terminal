@@ -141,3 +141,7 @@
 - [x] Sync the latest shared project state and identify the best stable website version for publishing; fast-forwarded 55 commits to shared `origin/main` at `2d4c033` and preserved the newest combined release.
 - [x] Run release validation and preview checks on the selected version; full suite passed with 171 files / 747 passing tests and 1 skipped file, TypeScript passed, production build passed, and desktop/mobile preview checks passed.
 - [x] Save the validated version and report its published checkpoint.
+
+- [x] Reproduce and diagnose the broken Team Strength Radar in the current published code; identified a data boundary risk where partial/underspecified verified data could cause a blank chart.
+- [x] Repair the radar rendering/data contract and add regression coverage; added a normalized data boundary, percentile clamping, and an explicit accessible "unavailable" state for broken data.
+- [x] Verify the repaired radar at desktop and mobile widths, then publish the fix; 13 focused tests passed, TypeScript and production build passed, and the Padres radar was verified in the browser.

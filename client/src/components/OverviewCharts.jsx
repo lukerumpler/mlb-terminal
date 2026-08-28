@@ -48,17 +48,55 @@ import { C, WARM_TOOLTIP } from "../constants/colors.js";
 
 const TT = WARM_TOOLTIP;
 
+export const MIN_STRENGTH_RADAR_DIMENSIONS = 3;
+
+export function normalizeStrengthRadarData(data = []) {
+  return (Array.isArray(data) ? data : [])
+    .filter(row =>
+      row?.axis != null &&
+      String(row.axis).trim() &&
+      row?.val != null &&
+      Number.isFinite(Number(row.val))
+    )
+    .map(row => ({
+      ...row,
+      axis: String(row.axis).trim(),
+      val: Math.max(0, Math.min(100, Number(row.val))),
+      leagueAverage:
+        row?.leagueAverage != null && Number.isFinite(Number(row.leagueAverage))
+          ? Math.max(0, Math.min(100, Number(row.leagueAverage)))
+          : null,
+    }));
+}
+
+export function getStrengthRadarState(data = []) {
+  const normalized = normalizeStrengthRadarData(data);
+  if (!normalized.length) {
+    return {
+      status: "unavailable",
+      data: normalized,
+      message: "No verified current-season team dimensions are available.",
+    };
+  }
+  if (normalized.length < MIN_STRENGTH_RADAR_DIMENSIONS) {
+    return {
+      status: "partial",
+      data: normalized,
+      message: `At least ${MIN_STRENGTH_RADAR_DIMENSIONS} verified dimensions are needed to draw the radar; ${normalized.length} are available.`,
+    };
+  }
+  return { status: "ready", data: normalized, message: null };
+}
+
 export function hasRenderableStrengthBenchmark(
   data = [],
   showLeagueBenchmark = false
 ) {
+  const normalized = normalizeStrengthRadarData(data);
   return (
     showLeagueBenchmark &&
-    data.length > 0 &&
-    data.every(
-      row =>
-        row?.leagueAverage != null && Number.isFinite(Number(row.leagueAverage))
-    )
+    normalized.length > 0 &&
+    normalized.every(row => row.leagueAverage != null)
   );
 }
 
@@ -95,18 +133,38 @@ export function OffenseRadar({ data, accent }) {
 }
 
 export function StrengthRadar({ data, accent, showLeagueBenchmark = false }) {
+  const radarState = getStrengthRadarState(data);
+  if (radarState.status !== "ready") {
+    return (
+      <div className="skip-strength-radar-empty" role="status">
+        <span className="skip-strength-radar-empty-mark" aria-hidden="true">
+          —
+        </span>
+        <div>
+          <strong>
+            {radarState.status === "partial"
+              ? "Radar partially available"
+              : "Radar unavailable"}
+          </strong>
+          <p>{radarState.message}</p>
+        </div>
+      </div>
+    );
+  }
+
+  const radarData = radarState.data;
   const shouldRenderLeagueBenchmark = hasRenderableStrengthBenchmark(
-    data,
+    radarData,
     showLeagueBenchmark
   );
   return (
     <div
       className="skip-strength-radar-container"
-      style={{ position: "relative" }}
+      style={{ position: "relative", minWidth: 0, width: "100%" }}
     >
-      <ResponsiveContainer width="100%" height={220}>
+      <ResponsiveContainer width="100%" height={220} minWidth={0}>
         <RadarChart
-          data={data}
+          data={radarData}
           margin={{ top: 10, right: 30, bottom: 10, left: 30 }}
         >
           <PolarGrid stroke={C.borderLight} />

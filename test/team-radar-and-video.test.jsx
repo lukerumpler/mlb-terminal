@@ -11,7 +11,11 @@ import {
   loadPlayerPlaylists,
   savePlayerPlaylists,
 } from "../client/src/pages/PlayersPage.jsx";
-import { hasRenderableStrengthBenchmark } from "../client/src/components/OverviewCharts.jsx";
+import {
+  getStrengthRadarState,
+  hasRenderableStrengthBenchmark,
+  normalizeStrengthRadarData,
+} from "../client/src/components/OverviewCharts.jsx";
 
 describe("team strength radar data", () => {
   it("derives verified baserunning and position-depth rollups from player rows", () => {
@@ -84,6 +88,20 @@ describe("team strength radar data", () => {
     ).toEqual([{ axis: "Offense", val: 92 }]);
   });
 
+  it("normalizes radar values and rejects invalid axes without turning them into zeros", () => {
+    expect(
+      normalizeStrengthRadarData([
+        { axis: " Offense ", val: 115, leagueAverage: -5 },
+        { axis: "Pitching", val: "84", leagueAverage: "58" },
+        { axis: "Command", val: "not available" },
+        { axis: "", val: 70 },
+      ])
+    ).toEqual([
+      { axis: "Offense", val: 100, leagueAverage: 0 },
+      { axis: "Pitching", val: 84, leagueAverage: 58 },
+    ]);
+  });
+
   it("renders the dashed league benchmark only when every displayed axis has a documented average", () => {
     const complete = [
       { axis: "Offense", val: 90, leagueAverage: 50 },
@@ -97,6 +115,29 @@ describe("team strength radar data", () => {
       )
     ).toBe(false);
     expect(hasRenderableStrengthBenchmark(complete, false)).toBe(false);
+  });
+
+  it("returns a usable state for complete data and an explicit state for broken partial data", () => {
+    expect(getStrengthRadarState([])).toMatchObject({
+      status: "unavailable",
+      message: "No verified current-season team dimensions are available.",
+    });
+    expect(
+      getStrengthRadarState([
+        { axis: "Offense", val: 82 },
+        { axis: "Pitching", val: 74 },
+      ])
+    ).toMatchObject({
+      status: "partial",
+      message: "At least 3 verified dimensions are needed to draw the radar; 2 are available.",
+    });
+    expect(
+      getStrengthRadarState([
+        { axis: "Offense", val: 82 },
+        { axis: "Pitching", val: 74 },
+        { axis: "Command", val: 69 },
+      ])
+    ).toMatchObject({ status: "ready" });
   });
 
   it("labels the dashed benchmark with its documented 30-team MLB aggregate population", () => {

@@ -1791,3 +1791,64 @@ body[data-scouting-mode="true"] .skip-ticker-game {
 @media (prefers-reduced-motion: reduce) {
   .skip-save-toast { animation: none; }
 }
+
+/* Team Strength Radar resilience: keep the chart readable when its grid cell
+   shrinks, and replace a broken-looking blank plot with an honest state. */
+.skip-strength-radar-container {
+  min-width: 0;
+  overflow: visible;
+}
+
+.skip-strength-radar-empty {
+  min-height: 220px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 20px 18px;
+  color: var(--text3, #756d62);
+  background: linear-gradient(145deg, var(--surface2, #faf9f5), var(--surface, #fffdf8));
+  border: 1px dashed var(--border-light, #e2ddd3);
+  border-radius: 8px;
+  text-align: left;
+}
+
+.skip-strength-radar-empty-mark {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  flex: 0 0 28px;
+  border: 1px solid var(--border, #d8d2c8);
+  border-radius: 50%;
+  color: var(--text4, #9c8570);
+  font: 800 16px/1 'DM Mono', monospace;
+}
+
+.skip-strength-radar-empty strong {
+  display: block;
+  color: var(--text2, #4b443a);
+  font: 800 11px/1.25 'Plus Jakarta Sans', sans-serif;
+}
+
+.skip-strength-radar-empty p {
+  max-width: 260px;
+  margin: 4px 0 0;
+  font: 600 9px/1.45 'DM Mono', monospace;
+}
+
+@media (max-width: 720px) {
+  .skip-strength-radar-empty {
+    min-height: 196px;
+    padding-inline: 14px;
+  }
+  .skip-strength-radar-empty p {
+    max-width: 220px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .recharts-polar-angle-axis-tick-value {
+    transition: none;
+  }
+}
