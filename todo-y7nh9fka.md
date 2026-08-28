@@ -179,6 +179,12 @@
 - [x] Compare the supplied UI audit with the current token, status, overlay, and control implementations; select only non-duplicative, low-risk consolidation targets.
 - [x] Create named shared z-index and interaction tokens that preserve the warm SKIP visual language and respect reduced-motion preferences.
 - [x] Migrate the highest-impact overlays, chart tooltips, and shared control states to the new tokens without changing data-card hover behavior or metric semantics.
-- [ ] Add regression coverage, complete desktop and mobile visual review, run the full quality gate, and publish the design-system refinement.
+- [x] Add regression coverage, complete desktop and mobile visual review, run the full quality gate, and publish the design-system refinement.
 
 - [x] Add interface-layer token tests, complete 1280px and 375px Overview review, and pass the full test, type, formatting, lint, and production-build gate.
+
+- [x] Verify the pre-launch checklist’s type, spacing, sidebar, radius, Team WAR, and tablet-layout claims against the current SKIP implementation.
+- [x] Inspect the cited Low Data Mode, team-logo, leader-fetch, and Overview refresh paths for real bandwidth or cache gaps without adding any new source calls.
+- [x] Document a verified launch-readiness assessment with a ranked, safely scoped implementation order for the next release.
+
+- [x] Inspect the four concurrent authorized-feed TypeScript import errors, identify whether the shared branch is internally incomplete or needs a non-destructive compatibility repair, and report the launch impact without replacing the provider design.
