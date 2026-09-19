@@ -213,8 +213,13 @@ export function StrengthRadar({ data, accent, showLeagueBenchmark = false }) {
             itemStyle={{ fontSize: 11, fontWeight: 700 }}
             formatter={(v, name, props) => {
               const axis = props?.payload?.axis;
-              const isDepth = axis === 'Depth';
-              const label = name === "MLB Average" ? "League Average" : isDepth ? "Organization Depth" : "Team Profile";
+              const isDepth = axis === "Depth";
+              const label =
+                name === "MLB Average"
+                  ? "League Average"
+                  : isDepth
+                    ? "Organization Depth"
+                    : "Team Profile";
               return [
                 v == null
                   ? "Unavailable"
@@ -602,6 +607,13 @@ function DivisionalWarTooltip({ active, payload }) {
   );
 }
 
+export function getDivisionalWarFill(
+  row = {},
+  selectedTeam = "",
+  selectedTeamAccent = C.teal
+) {
+  return row?.team === selectedTeam ? selectedTeamAccent || C.teal : C.purple;
+}
 
 export function DivisionalWarChart({
   data = [],

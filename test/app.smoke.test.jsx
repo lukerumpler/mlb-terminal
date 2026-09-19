@@ -25,7 +25,7 @@ vi.mock("../client/src/lib/trpc", () => ({
 
 const TABS = [
   "Overview",
-  "Talent",
+  "Player",
   "League",
   "Intelligence",
   "Scouting Notes",
@@ -55,18 +55,18 @@ describe("SKIP app — mobile navigation", () => {
     expect(
       document.querySelector(".skip-sidebar.skip-mobile-nav-open")
     ).toBeTruthy();
-    const talentButton = document.querySelector(
-      '.skip-sidebar button[title="Talent"]'
+    const playerButton = document.querySelector(
+      '.skip-sidebar button[title="Player"]'
     );
-    expect(talentButton).toBeTruthy();
-    await user.click(talentButton);
+    expect(playerButton).toBeTruthy();
+    await user.click(playerButton);
     await waitFor(() =>
       expect(
         document.querySelector(".skip-sidebar.skip-mobile-nav-open")
       ).toBeNull()
     );
     expect(document.querySelector(".skip-topbar")?.textContent).toContain(
-      "Talent"
+      "Player"
     );
     expect(screen.getByRole("tab", { name: "Players" })).toHaveAttribute(
       "aria-selected",

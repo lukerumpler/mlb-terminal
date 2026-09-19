@@ -18,15 +18,17 @@ export const MOBILE_VISUAL_WORKSPACES = Object.freeze([
     route: "/",
     quickWorkspace: "Overview",
     readySelector: 'select[aria-label="Select team"]',
-    baselineUrl: "/manus-storage/skip-mobile-overview_086347b3.png",
+    baselineUrl:
+      "https://files.manuscdn.com/user_upload_by_module/session_file/310519663329132947/eOheOiXLBxFVCDGo.png",
     expectsBottomNavigation: true,
   },
   {
     key: "players",
     route: "/",
-    quickWorkspace: "Talent",
+    quickWorkspace: "Player",
     readySelector: 'input[aria-label="Search any MLB player by name"]',
-    baselineUrl: "/manus-storage/skip-mobile-players_3450ed75.png",
+    baselineUrl:
+      "https://files.manuscdn.com/user_upload_by_module/session_file/310519663329132947/apECjwrWkqLvmibq.png",
     expectsBottomNavigation: true,
   },
   {
@@ -34,7 +36,8 @@ export const MOBILE_VISUAL_WORKSPACES = Object.freeze([
     route: "/",
     quickWorkspace: "Intelligence",
     readySelector: '[aria-label="Intelligence data provenance"]',
-    baselineUrl: "/manus-storage/skip-mobile-intelligence_31b41f77.png",
+    baselineUrl:
+      "https://files.manuscdn.com/user_upload_by_module/session_file/310519663329132947/fMWJtcDZaCmcxUdR.png",
     expectsBottomNavigation: true,
   },
   {
@@ -42,14 +45,16 @@ export const MOBILE_VISUAL_WORKSPACES = Object.freeze([
     route: "/",
     quickWorkspace: "Settings",
     readySelector: 'select[aria-label="Default Team Overview"]',
-    baselineUrl: "/manus-storage/skip-mobile-settings_df804928.png",
+    baselineUrl:
+      "https://files.manuscdn.com/user_upload_by_module/session_file/310519663329132947/llFafGPNJUKmpkmb.png",
     expectsBottomNavigation: true,
   },
   {
     key: "player-profile",
     route: "/?preview=player-profile",
     readySelector: "#player-profile-previews-title",
-    baselineUrl: "/manus-storage/skip-mobile-player-profile_560ca83b.png",
+    baselineUrl:
+      "https://files.manuscdn.com/user_upload_by_module/session_file/310519663329132947/WMaEfXkQtkpdkZWh.png",
     expectsBottomNavigation: false,
   },
 ]);

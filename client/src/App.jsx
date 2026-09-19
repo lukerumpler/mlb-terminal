@@ -217,7 +217,7 @@ const WORKSPACE_GROUPS = [
   {
     key:'talent',
     icon:'↑',
-    label:'Talent',
+    label:'Player',
     section:'Evaluation',
     defaultTab:'players',
     tabs:[
@@ -273,7 +273,7 @@ const PRIMARY_TABS = [
 ];
 const MOBILE_QUICK_TABS = [
   { key:'overview', icon:'⊞', label:'Overview' },
-  { key:'players', icon:'↑', label:'Talent' },
+  { key:'players', icon:'↑', label:'Player' },
   { key:'league', icon:'◎', label:'League' },
   { key:'intelligence', icon:'◆', label:'Intel' },
   { key:'notes', icon:'✎', label:'Notes' },

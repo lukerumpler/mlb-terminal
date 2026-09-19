@@ -94,7 +94,11 @@ function isCompetitiveMinorLeagueSportId(levelId) {
 const CACHE_TTL_MS = 20_000;
 const STALE_CACHE_TTL_MS = 10 * 60_000;
 const CLIENT_WINDOW_MS = 10_000;
-const CLIENT_MAX_REQUESTS_PER_WINDOW = 18;
+// The proxy rejects the 31st request in a rolling 10-second window. Keep six
+// request slots in reserve for the other SKIP feeds that share this browser
+// session; the previous 18-request ceiling made Operations wait unnecessarily
+// even after cache de-duplication had reduced the actual burst.
+const CLIENT_MAX_REQUESTS_PER_WINDOW = 24;
 const CLIENT_MAX_CONCURRENT = 4;
 const REQUEST_PRIORITY_WEIGHT = {
   core: 0,

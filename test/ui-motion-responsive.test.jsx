@@ -124,8 +124,8 @@ describe("SKIP motion and responsive UI hooks", () => {
     expect(indexSource).not.toContain(
       "  .skip-long-table { display:none !important; }"
     );
-    expect(overviewSource).toContain(
-      "import TeamLogo from '../components/TeamLogo.jsx';"
+    expect(overviewSource).toMatch(
+      /import TeamLogo from ["']\.\.\/components\/TeamLogo\.jsx["'];/
     );
     expect(overviewSource).toContain("skip-overview-page");
     expect(overviewSource).toContain("overview-command-header");
@@ -161,25 +161,39 @@ describe("SKIP motion and responsive UI hooks", () => {
     expect(indexSource).toContain("justify-content:flex-start;");
     expect(indexSource).toContain("min-height:0;");
     expect(indexSource).toContain("height:auto;");
-    expect(indexSource).toContain(".skip-overview-deferred-analysis-intro { margin-top:32px; }");
-    expect(indexSource).toContain(".overview-responsive-grid.overview-decision-row.skip-overview-deferred-analysis { align-items:start; }");
-    expect(indexSource).not.toContain("min-height:min(460px, calc(100svh - 220px));");
-    expect(overviewSource).toContain('function ExecutivePercentileMarker');
-    expect(overviewSource).toContain('executivePercentiles?.posture');
-    expect(overviewSource).toContain('executivePercentiles?.best');
-    expect(overviewSource).toContain('population:\'the available MLB team standings set\'');
-    expect(overviewSource).toContain('playerId: row?.id ?? null');
-    expect(overviewSource).toContain('<PlayerPhoto id={row.playerId} name={row.player} alt="" size={22} variant="avatar" />');
-    expect(indexSource).toContain('.skip-executive-percentile-track');
-    expect(indexSource).toContain('.skip-compact-executive-briefing');
+    expect(indexSource).toContain(
+      ".skip-overview-deferred-analysis-intro { margin-top:32px; }"
+    );
+    expect(indexSource).toContain(
+      ".overview-responsive-grid.overview-decision-row.skip-overview-deferred-analysis { align-items:start; }"
+    );
+    expect(indexSource).not.toContain(
+      "min-height:min(460px, calc(100svh - 220px));"
+    );
+    expect(overviewSource).toContain("function ExecutivePercentileMarker");
+    expect(overviewSource).toContain("executivePercentiles?.posture");
+    expect(overviewSource).toContain("executivePercentiles?.best");
+    expect(overviewSource).toMatch(
+      /population:\s*["']the available MLB team standings set["']/
+    );
+    expect(overviewSource).toContain("playerId: row?.id ?? null");
+    expect(overviewSource).toMatch(
+      /<PlayerPhoto\s+id=\{row\.playerId\}\s+name=\{row\.player\}\s+alt=""\s+size=\{22\}\s+variant="avatar"\s*\/>/s
+    );
+    expect(indexSource).toContain(".skip-executive-percentile-track");
+    expect(indexSource).toContain(".skip-compact-executive-briefing");
     expect(appSource).toContain("get('preview') === 'player-profile'");
-    expect(appSource).toContain('PlayerProfilePreviewsPage');
-    expect(appSource).toContain('if (isolatedPreview || isAboutPage) return undefined;');
-    expect(appSource).toContain('!isolatedPreview && <LiveScoreTicker');
+    expect(appSource).toContain("PlayerProfilePreviewsPage");
+    expect(appSource).toContain(
+      "if (isolatedPreview || isAboutPage) return undefined;"
+    );
+    expect(appSource).toContain("!isolatedPreview && <LiveScoreTicker");
     expect(overviewSource).toContain(
       'className="skip-affiliate-overview-grid skip-balanced-grid"'
     );
-    expect(overviewSource).toContain('className="skip-affiliate-savant-grid skip-balanced-grid"');
+    expect(overviewSource).toContain(
+      'className="skip-affiliate-savant-grid skip-balanced-grid"'
+    );
     expect(indexSource).toContain(
       ".overview-team-context > label { flex:1 1 100% !important;"
     );
@@ -194,22 +208,20 @@ describe("SKIP motion and responsive UI hooks", () => {
     expect(indexSource).toContain(
       "animation: skipPageFadeIn 280ms cubic-bezier(.23, 1, .32, 1) both;"
     );
-    expect(indexSource).toContain(
-      ".skip-page-fade-in { animation: none; }"
-    );
-    expect(indexSource).toContain('.skip-sidebar-nav-item:hover');
+    expect(indexSource).toContain(".skip-page-fade-in { animation: none; }");
+    expect(indexSource).toContain(".skip-sidebar-nav-item:hover");
     expect(appSource).toContain('className="skip-sidebar-nav-item"');
     expect(appSource).not.toContain("transition:'all .12s'");
-    expect(indexSource).toContain('@media (hover: hover) and (pointer: fine)');
-    expect(indexSource).toContain('.skip-settings-skeleton-grid');
+    expect(indexSource).toContain("@media (hover: hover) and (pointer: fine)");
+    expect(indexSource).toContain(".skip-settings-skeleton-grid");
     expect(settingsSource).toContain('className="skip-page-fade-in"');
-    expect(settingsSource).toContain('SettingsPageSkeleton');
+    expect(settingsSource).toContain("SettingsPageSkeleton");
     expect(playersSource).toContain(
       "profileContentReady ? 'skip-page-fade-in skip-player-page' : 'skip-player-page'"
     );
-    expect(playersSource).toContain('<PlayerProfileSkeleton beforeFade />');
-    expect(pageSkeletonsSource).toContain('skip-settings-skeleton-before-fade');
-    expect(pageSkeletonsSource).toContain('skip-profile-skeleton-before-fade');
+    expect(playersSource).toContain("<PlayerProfileSkeleton beforeFade />");
+    expect(pageSkeletonsSource).toContain("skip-settings-skeleton-before-fade");
+    expect(pageSkeletonsSource).toContain("skip-profile-skeleton-before-fade");
     expect(profilePreviewSource).toContain(
       'className="skip-page-fade-in" aria-labelledby="player-profile-previews-title"'
     );

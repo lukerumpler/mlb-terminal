@@ -81,15 +81,15 @@ describe("SKIP rendered mobile shell", () => {
     expect(bottomNavigation).toBeVisible();
     expect(bottomNavigation?.querySelectorAll("button")).toHaveLength(5);
     expect(bottomNavigation).toHaveTextContent("Overview");
-    expect(bottomNavigation).toHaveTextContent("Talent");
+    expect(bottomNavigation).toHaveTextContent("Player");
     expect(bottomNavigation).toHaveTextContent("Intelligence");
     expect(document.body).not.toHaveTextContent("This tab failed to load.");
 
     await user.click(
-      within(quickSwitcher).getByRole("button", { name: "Talent", exact: true })
+      within(quickSwitcher).getByRole("button", { name: "Player", exact: true })
     );
     await waitFor(() =>
-      expect(document.querySelector(".skip-topbar")).toHaveTextContent("Talent")
+      expect(document.querySelector(".skip-topbar")).toHaveTextContent("Player")
     );
     expect(screen.getByRole("tab", { name: "Players" })).toHaveAttribute(
       "aria-selected",

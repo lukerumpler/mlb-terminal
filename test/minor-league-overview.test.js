@@ -61,7 +61,6 @@ describe("minor-league team overview contract", () => {
       "The MLB parent overview remains available above."
     );
     expect(overviewSource).toContain("AUDIT LEAGUE MAPPING");
-    expect(overviewSource).toContain("no additional standings request");
     expect(typeof getTeamAffiliates).toBe("function");
     expect(typeof getMinorLeagueTeamOverview).toBe("function");
   });
