@@ -35,7 +35,7 @@ describe("mobile visual-regression configuration", () => {
     ).toBe(true);
     expect(
       MOBILE_VISUAL_WORKSPACES.every(workspace =>
-        /^\/manus-storage\/skip-mobile-.+\.png$/.test(
+        /^(?:\/manus-storage\/skip-mobile-.+\.png|https:\/\/files\.manuscdn\.com\/user_upload_by_module\/session_file\/.+\.png)$/.test(
           workspace.baselineUrl || ""
         )
       )

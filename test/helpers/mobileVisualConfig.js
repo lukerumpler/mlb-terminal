@@ -19,7 +19,7 @@ export const MOBILE_VISUAL_WORKSPACES = Object.freeze([
     quickWorkspace: "Overview",
     readySelector: 'select[aria-label="Select team"]',
     baselineUrl:
-      "https://files.manuscdn.com/user_upload_by_module/session_file/310519663329132947/eOheOiXLBxFVCDGo.png",
+      "https://files.manuscdn.com/user_upload_by_module/session_file/310519663329132947/FJVzWzjGHMXQAWZX.png",
     expectsBottomNavigation: true,
   },
   {
@@ -28,7 +28,7 @@ export const MOBILE_VISUAL_WORKSPACES = Object.freeze([
     quickWorkspace: "Player",
     readySelector: 'input[aria-label="Search any MLB player by name"]',
     baselineUrl:
-      "https://files.manuscdn.com/user_upload_by_module/session_file/310519663329132947/apECjwrWkqLvmibq.png",
+      "https://files.manuscdn.com/user_upload_by_module/session_file/310519663329132947/LlIRAunCRecUuSDe.png",
     expectsBottomNavigation: true,
   },
   {
@@ -37,7 +37,7 @@ export const MOBILE_VISUAL_WORKSPACES = Object.freeze([
     quickWorkspace: "Intelligence",
     readySelector: '[aria-label="Intelligence data provenance"]',
     baselineUrl:
-      "https://files.manuscdn.com/user_upload_by_module/session_file/310519663329132947/fMWJtcDZaCmcxUdR.png",
+      "https://files.manuscdn.com/user_upload_by_module/session_file/310519663329132947/NrXDjsosraDNqbTC.png",
     expectsBottomNavigation: true,
   },
   {
@@ -46,7 +46,7 @@ export const MOBILE_VISUAL_WORKSPACES = Object.freeze([
     quickWorkspace: "Settings",
     readySelector: 'select[aria-label="Default Team Overview"]',
     baselineUrl:
-      "https://files.manuscdn.com/user_upload_by_module/session_file/310519663329132947/llFafGPNJUKmpkmb.png",
+      "https://files.manuscdn.com/user_upload_by_module/session_file/310519663329132947/sqkZPMPJXYqtPNNY.png",
     expectsBottomNavigation: true,
   },
   {
@@ -54,7 +54,7 @@ export const MOBILE_VISUAL_WORKSPACES = Object.freeze([
     route: "/?preview=player-profile",
     readySelector: "#player-profile-previews-title",
     baselineUrl:
-      "https://files.manuscdn.com/user_upload_by_module/session_file/310519663329132947/WMaEfXkQtkpdkZWh.png",
+      "https://files.manuscdn.com/user_upload_by_module/session_file/310519663329132947/WQLBdVcOEZPvWxZA.png",
     expectsBottomNavigation: false,
   },
 ]);

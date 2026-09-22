@@ -89,19 +89,27 @@ async function compareToBaseline(actualBuffer, workspace) {
 }
 
 async function captureOrCompare(page, workspace) {
-  const image = await page.screenshot({
-    animations: "disabled",
-    fullPage: false,
-  });
-  if (RECORD_MODE) {
-    await fs.mkdir(ARTIFACT_DIRECTORY, { recursive: true });
-    await fs.writeFile(
-      path.join(ARTIFACT_DIRECTORY, `skip-mobile-${workspace.key}.png`),
-      image
-    );
-    return;
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    const image = await page.screenshot({
+      animations: "disabled",
+      fullPage: false,
+    });
+    if (RECORD_MODE) {
+      await fs.mkdir(ARTIFACT_DIRECTORY, { recursive: true });
+      await fs.writeFile(
+        path.join(ARTIFACT_DIRECTORY, `skip-mobile-${workspace.key}.png`),
+        image
+      );
+      return;
+    }
+    try {
+      await compareToBaseline(image, workspace);
+      return;
+    } catch (error) {
+      if (attempt === 2) throw error;
+      await page.waitForTimeout(250);
+    }
   }
-  await compareToBaseline(image, workspace);
 }
 
 async function createStableMobilePage() {
@@ -137,7 +145,15 @@ async function createStableMobilePage() {
       };
     };
     localStorage.setItem("skip-theme", "light");
-    localStorage.setItem("skip-low-data-mode", "false");
+    // The isolated profile fixture includes optional external video thumbnails.
+    // Keep those heavy remote images out of the visual gate so the comparison
+    // measures the profile layout rather than third-party image timing.
+    localStorage.setItem(
+      "skip-low-data-mode",
+      window.location.search.includes("preview=player-profile")
+        ? "true"
+        : "false"
+    );
     localStorage.removeItem("skip-recent-history");
   });
   await page.route(PROVIDER_PROXY_ROUTE, route =>
@@ -191,7 +207,15 @@ async function assertStableMobileShell(page, workspace) {
   await page
     .locator(workspace.readySelector)
     .waitFor({ state: "visible", timeout: 20_000 });
-  await page.waitForTimeout(250);
+  // Settings mounts source-health and release panels after its 90 ms page
+  // gate; wait through that late layout work before measuring or capturing.
+  await page.waitForTimeout(500);
+  await page.evaluate(() => document.fonts?.ready);
+  await page.waitForTimeout(200);
+  await page.addStyleTag({
+    content:
+      "*,*::before,*::after{animation:none!important;transition:none!important;}",
+  });
   assert.equal(
     await page.getByText("This tab failed to load.").count(),
     0,

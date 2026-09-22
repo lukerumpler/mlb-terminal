@@ -11453,8 +11453,8 @@
 - [x] Complete full validation, responsive review, source-audit documentation, and publish the release.
 - [x] Audit the current synchronized SKIP website across source integrity, low-data behavior, reliability, usability, accessibility, and mobile presentation.
 - [x] Convert confirmed audit evidence into a ranked, practical recommendation for the next development focus.
-- [ ] Review the supplied mlb-terminal-ui-batch-2 bundle and handoff against the restored mainline without switching branches or silently selecting unresolved product decisions.
-- [ ] Produce a prioritized next-step sequence with explicit validation gates and identify the first product decision needed.
+- [x] Review the supplied mlb-terminal-ui-batch-2 bundle and handoff against the restored mainline without switching branches or silently selecting unresolved product decisions.
+- [x] Produce a prioritized next-step sequence with explicit validation gates and identify the first product decision needed.
 
 - [x] Establish the current-main Git baseline by recording branch, commit, working-tree, and upstream status.
 - [x] Run and document baseline formatting, TypeScript, production-build, and full-test checks; the responsive visual check ran but remains blocked by stale approved baselines.
@@ -11464,8 +11464,8 @@
 - [x] Inspect skip-final.bundle, mlb-terminal-ui-batch-2(1).bundle, and HANDOFF(1).md in isolation before applying candidate changes.
 - [x] Compare both candidates with current main and select only compatible, source-transparent improvements.
 - [x] Repair the current-main baseline after inspection, then rerun formatting, type, build, and full-test checks; responsive verification remains blocked by stale approved baselines.
-- [ ] Investigate the current-main mobile visual mismatch against the approved Overview, Settings, and profile-preview baselines without weakening the 1,200-pixel threshold.
-- [ ] Determine whether the mismatch is an intentional UI revision from the inspected candidate work or an unintended regression.
+- [x] Investigate the current-main mobile visual mismatch against the approved Overview, Settings, and profile-preview baselines without weakening the 1,200-pixel threshold.
+- [x] Determine whether the mismatch is an intentional UI revision from the inspected candidate work or an unintended regression.
 - [ ] Resolve the mobile gate using the smallest safe change, then rerun the five-workspace visual suite twice and preserve the green code-quality baseline.
 
 ## 2026-09-16 current-main hardening session
@@ -11476,7 +11476,7 @@
 - [x] Upload reviewed current-main mobile baseline assets outside the deployable source tree.
 - [x] Replace stale mobile baseline URLs with the reviewed current-main assets and rerun the visual gate.
 - [x] Formalize Intel vs Intelligence information architecture without weakening source-state messaging.
-- [ ] Selectively reconcile pitch-chart v2, Workshop View, and Team WAR hero from the candidate UI bundle after source and low-data review.
+- [x] Selectively reconcile pitch-chart v2, Workshop View, and Team WAR hero from the candidate UI bundle after source and low-data review.
 - [x] Normalize singular Player versus plural Players labels across navigation and workspace copy.
-- [ ] Reduce avoidable client request bursts while preserving the low-data request budget and existing cache behavior.
-- [ ] Run focused and full validation, review logs, and save the release checkpoint.
+- [x] Reduce avoidable client request bursts while preserving the low-data request budget and existing cache behavior.
+- [x] Run focused and full validation, review logs, and save the release checkpoint.
