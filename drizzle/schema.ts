@@ -464,3 +464,110 @@ export type AuthorizedProviderIntegration = typeof authorizedProviderIntegration
 export type InsertAuthorizedProviderIntegration = typeof authorizedProviderIntegrations.$inferInsert;
 export type AuthorizedFeedReceipt = typeof authorizedFeedReceipts.$inferSelect;
 export type InsertAuthorizedFeedReceipt = typeof authorizedFeedReceipts.$inferInsert;
+/**
+ * Versioned warehouse execution ledger. It is inert until a provider adapter
+ * has an approved contract and the runtime explicitly enables ingestion.
+ */
+export const warehouseIngestionRuns = mysqlTable(
+  "warehouse_ingestion_runs",
+  {
+    id: int("id").autoincrement().primaryKey(),
+    runKey: varchar("run_key", { length: 256 }).notNull(),
+    provider: varchar("provider", { length: 64 }).notNull(),
+    scope: varchar("scope", { length: 128 }).notNull(),
+    season: int("season").notNull(),
+    sourceVersion: varchar("source_version", { length: 128 }).notNull(),
+    sourceUrl: varchar("source_url", { length: 512 }).notNull(),
+    parserVersion: varchar("parser_version", { length: 64 }).notNull(),
+    status: mysqlEnum("status", ["pending", "running", "completed", "failed"])
+      .notNull()
+      .default("pending"),
+    discoveredCount: int("discovered_count").notNull().default(0),
+    claimedCount: int("claimed_count").notNull().default(0),
+    storedCount: int("stored_count").notNull().default(0),
+    skippedCount: int("skipped_count").notNull().default(0),
+    failedCount: int("failed_count").notNull().default(0),
+    startedAt: timestamp("started_at"),
+    finishedAt: timestamp("finished_at"),
+    failureReason: varchar("failure_reason", { length: 2048 }),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+    updatedAt: timestamp("updated_at").defaultNow().onUpdateNow().notNull(),
+  },
+  table => [
+    uniqueIndex("warehouse_ingestion_run_key_uq").on(table.runKey),
+    index("warehouse_ingestion_provider_status_idx").on(table.provider, table.status),
+    index("warehouse_ingestion_season_idx").on(table.season, table.createdAt),
+  ]
+);
+
+/**
+ * Provider-neutral game work queue. The schedule owns season/date; a feed
+ * write must not overwrite those fields or reset a claim attempt.
+ */
+export const warehouseGames = mysqlTable(
+  "warehouse_games",
+  {
+    id: int("id").autoincrement().primaryKey(),
+    provider: varchar("provider", { length: 64 }).notNull(),
+    providerGameId: varchar("provider_game_id", { length: 128 }).notNull(),
+    season: int("season").notNull(),
+    officialDate: varchar("official_date", { length: 10 }).notNull(),
+    homeTeamMlbId: varchar("home_team_mlb_id", { length: 32 }),
+    awayTeamMlbId: varchar("away_team_mlb_id", { length: 32 }),
+    status: varchar("status", { length: 64 }),
+    sourceVersion: varchar("source_version", { length: 128 }).notNull(),
+    sourceUrl: varchar("source_url", { length: 512 }).notNull(),
+    observedAt: timestamp("observed_at"),
+    ingestionStatus: mysqlEnum("ingestion_status", ["pending", "processing", "complete", "failed"])
+      .notNull()
+      .default("pending"),
+    attemptCount: int("attempt_count").notNull().default(0),
+    lastAttemptAt: timestamp("last_attempt_at"),
+    failureReason: varchar("failure_reason", { length: 2048 }),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+    updatedAt: timestamp("updated_at").defaultNow().onUpdateNow().notNull(),
+  },
+  table => [
+    uniqueIndex("warehouse_game_provider_id_uq").on(table.provider, table.providerGameId),
+    index("warehouse_game_work_idx").on(table.provider, table.season, table.ingestionStatus, table.officialDate),
+    index("warehouse_game_date_idx").on(table.officialDate),
+  ]
+);
+
+/** Immutable, source-bearing pitch observations. No scouting grade is stored here. */
+export const warehousePitches = mysqlTable(
+  "warehouse_pitches",
+  {
+    id: int("id").autoincrement().primaryKey(),
+    provider: varchar("provider", { length: 64 }).notNull(),
+    providerGameId: varchar("provider_game_id", { length: 128 }).notNull(),
+    atBatIndex: int("at_bat_index").notNull(),
+    pitchIndex: int("pitch_index").notNull(),
+    sourcePitchTypeCode: varchar("source_pitch_type_code", { length: 32 }),
+    batterProviderId: varchar("batter_provider_id", { length: 128 }),
+    pitcherProviderId: varchar("pitcher_provider_id", { length: 128 }),
+    batSide: varchar("bat_side", { length: 8 }),
+    throws: varchar("throws", { length: 8 }),
+    startSpeed: decimal("start_speed", { precision: 10, scale: 3 }),
+    spinRate: decimal("spin_rate", { precision: 12, scale: 3 }),
+    breakVertical: decimal("break_vertical", { precision: 12, scale: 3 }),
+    breakHorizontal: decimal("break_horizontal", { precision: 12, scale: 3 }),
+    observedAt: timestamp("observed_at"),
+    sourceVersion: varchar("source_version", { length: 128 }).notNull(),
+    sourceUrl: varchar("source_url", { length: 512 }).notNull(),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+  },
+  table => [
+    uniqueIndex("warehouse_pitch_source_key_uq").on(table.provider, table.providerGameId, table.atBatIndex, table.pitchIndex),
+    index("warehouse_pitch_game_idx").on(table.provider, table.providerGameId, table.atBatIndex),
+    index("warehouse_pitch_pitcher_idx").on(table.provider, table.pitcherProviderId, table.observedAt),
+    index("warehouse_pitch_batter_idx").on(table.provider, table.batterProviderId, table.observedAt),
+  ]
+);
+
+export type WarehouseIngestionRun = typeof warehouseIngestionRuns.$inferSelect;
+export type InsertWarehouseIngestionRun = typeof warehouseIngestionRuns.$inferInsert;
+export type WarehouseGame = typeof warehouseGames.$inferSelect;
+export type InsertWarehouseGame = typeof warehouseGames.$inferInsert;
+export type WarehousePitch = typeof warehousePitches.$inferSelect;
+export type InsertWarehousePitch = typeof warehousePitches.$inferInsert;
