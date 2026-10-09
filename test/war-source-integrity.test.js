@@ -1,7 +1,10 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
-import { resolveOverviewTeamWar } from "../client/src/pages/OverviewPage.jsx";
+import {
+  estimateTeamWarFromRecord,
+  resolveOverviewTeamWar,
+} from "../client/src/pages/OverviewPage.jsx";
 
 const overview = readFileSync(
   resolve(process.cwd(), "client/src/pages/OverviewPage.jsx"),
@@ -25,10 +28,11 @@ const intelligence = readFileSync(
 );
 
 describe("WAR source-integrity contracts", () => {
-  it("uses only a verified Team WAR response or explicit unavailability", () => {
-    expect(overview).toMatch(
-      /const teamWarValue\s*=\s*hasProviderTeamWar\s*\?\s*providerTeamWar\.toFixed\(1\)\s*:\s*["']Unavailable["'];/
-    );
+  it("uses verified Team WAR when available and labels the provisional fallback", () => {
+    expect(overview).toContain("estimateTeamWarFromRecord(team)");
+    expect(overview).toContain("teamWarHeadlineLabel = hasProviderTeamWar");
+    expect(overview).toContain("provisional record-based estimate");
+    expect(overview).toContain("not a verified provider WAR value");
     expect(overview).toMatch(
       /export function resolveOverviewTeamWar\(teamModelData, season = CURRENT_SEASON\)/
     );
@@ -70,6 +74,12 @@ describe("WAR source-integrity contracts", () => {
         2026
       )
     ).toMatchObject({ value: null, mode: "unavailable", sources: [] });
+  });
+
+  it("derives only a clearly provisional record-based estimate when provider WAR is absent", () => {
+    expect(estimateTeamWarFromRecord({ w: 81, l: 81 })).toBe(33);
+    expect(estimateTeamWarFromRecord({ w: null, l: 81 })).toBeNull();
+    expect(estimateTeamWarFromRecord({ w: 0, l: 0 })).toBeNull();
   });
 
   it("labels prospect WAR as a SKIP five-year estimate rather than a live player value", () => {

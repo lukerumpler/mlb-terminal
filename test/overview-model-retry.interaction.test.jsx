@@ -50,20 +50,20 @@ vi.mock("../client/src/api/mlb.js", async () => {
             },
           }
         : feedAttempt > 0
-        ? {
-            135: {
-              teamId: 135,
-              teamAbbr: "SD",
-              teamName: "San Diego Padres",
-              ops: 0.802,
-              homeRuns: 98,
-              era: 2.98,
-              whip: 1.06,
-              strikeOuts: 628,
-              stolenBases: 54,
-            },
-          }
-        : Promise.reject(new Error(`MLB ${group} feed stalled`))
+          ? {
+              135: {
+                teamId: 135,
+                teamAbbr: "SD",
+                teamName: "San Diego Padres",
+                ops: 0.802,
+                homeRuns: 98,
+                era: 2.98,
+                whip: 1.06,
+                strikeOuts: 628,
+                stolenBases: 54,
+              },
+            }
+          : Promise.reject(new Error(`MLB ${group} feed stalled`))
     ),
     getTeamPlayerStats: vi.fn().mockResolvedValue([]),
     getTeamRecentPlayerStats: vi.fn().mockResolvedValue([]),
@@ -115,7 +115,10 @@ vi.mock("../client/src/api/mlb.js", async () => {
       playoffOdds: null,
       teamWar: null,
       teamWarMissReason: "authorization-required",
-      statuses: { playoffOdds: "authorization-required", teamWar: "authorization-required" },
+      statuses: {
+        playoffOdds: "authorization-required",
+        teamWar: "authorization-required",
+      },
     })),
   };
 });
@@ -144,7 +147,9 @@ describe("Team Overview model source and retry interaction", () => {
       screen.getByRole("status", { name: "Loading team overview" })
     ).toHaveAttribute("aria-busy", "true");
     expect(screen.getByText(/Loading verified team data/i)).toBeInTheDocument();
-    expect(document.querySelector(".skip-overview-skeleton-briefing")).toBeInTheDocument();
+    expect(
+      document.querySelector(".skip-overview-skeleton-briefing")
+    ).toBeInTheDocument();
     expect(
       await screen.findByText("Season overview", { exact: false })
     ).toBeInTheDocument();
@@ -226,15 +231,23 @@ describe("Team Overview model source and retry interaction", () => {
     await user.click(screen.getByRole("button", { name: "Operations" }));
     expect(await screen.findByText("Today's Schedule")).toBeInTheDocument();
     expect(screen.getAllByText("No games today").length).toBeGreaterThan(0);
-    expect(screen.getByText(/official MLB schedule returned no games for today/i)).toBeInTheDocument();
+    expect(
+      screen.getByText(/official MLB schedule returned no games for today/i)
+    ).toBeInTheDocument();
   });
 
   it("commits available aggregate data when one provider fails instead of waiting for all feeds", async () => {
     partialAggregate = true;
     render(<OverviewPage />);
-    expect((await screen.findAllByText(".802", { exact: false })).length).toBeGreaterThan(0);
-    await waitFor(() => expect(mlbApi.getAllTeamStats).toHaveBeenCalledWith("pitching"));
-    expect(screen.queryByRole("status", { name: "Loading team overview" })).not.toBeInTheDocument();
+    expect(
+      (await screen.findAllByText(".802", { exact: false })).length
+    ).toBeGreaterThan(0);
+    await waitFor(() =>
+      expect(mlbApi.getAllTeamStats).toHaveBeenCalledWith("pitching")
+    );
+    expect(
+      screen.queryByRole("status", { name: "Loading team overview" })
+    ).not.toBeInTheDocument();
   });
 
   it("updates the roster sort when quick filters are clicked", async () => {
@@ -259,8 +272,18 @@ describe("Team Overview model source and retry interaction", () => {
     const user = userEvent.setup();
     saveTeamPlayersCache(135, 2026, {
       hitting: [
-        { id: 1, name: "Sample Hitter", position: "CF", stat: { ops: 0.912, plateAppearances: 180 } },
-        { id: 2, name: "Other Batter", position: "RF", stat: { ops: 0.801, plateAppearances: 150 } },
+        {
+          id: 1,
+          name: "Sample Hitter",
+          position: "CF",
+          stat: { ops: 0.912, plateAppearances: 180 },
+        },
+        {
+          id: 2,
+          name: "Other Batter",
+          position: "RF",
+          stat: { ops: 0.801, plateAppearances: 150 },
+        },
       ],
       pitching: [],
     });
@@ -276,7 +299,9 @@ describe("Team Overview model source and retry interaction", () => {
       name: "Filter roster insights by player name",
     });
     await user.type(search, "hitter");
-    expect(screen.getByRole("rowheader", { name: "Sample Hitter" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("rowheader", { name: "Sample Hitter" })
+    ).toBeInTheDocument();
 
     const direction = screen.getByRole("button", {
       name: /Reverse roster insights sort direction; currently descending/i,
@@ -332,16 +357,24 @@ describe("Team Overview model source and retry interaction", () => {
     const { container } = render(<OverviewPage />);
     await user.click(screen.getByRole("button", { name: "Performance" }));
     await waitFor(() =>
-      expect(document.body.textContent).toMatch(/Team model source:\s*Authorized Team WAR source not connected/)
+      expect(document.body.textContent).toMatch(
+        /Team model source:\s*Authorized Team WAR source not connected/
+      )
     );
-    const sourceLine = container.querySelector('[aria-label="Advanced models data sources"]');
+    const sourceLine = container.querySelector(
+      '[aria-label="Advanced models data sources"]'
+    );
     expect(sourceLine).toBeInTheDocument();
-    const providers = [...sourceLine.querySelectorAll(".skip-overview-source-name")].map(node => node.textContent);
+    const providers = [
+      ...sourceLine.querySelectorAll(".skip-overview-source-name"),
+    ].map(node => node.textContent);
     expect(providers).toEqual(["Team WAR source", "MLB Stats API", "Savant"]);
     expect(
       container.querySelector(".skip-status-unavailable")
     ).toBeInTheDocument();
-    expect(document.body.textContent).toContain("Authorized model source · authorized provider not connected");
+    expect(document.body.textContent).toContain(
+      "Authorized model source · authorized provider not connected"
+    );
     expect(document.body.textContent).toContain("Unavailable");
     expect(document.body.textContent).not.toMatch(/Playoff odds:\s*Loading/);
     expect(document.body.textContent).not.toMatch(/Team WAR:\s*Loading/);
@@ -352,27 +385,39 @@ describe("Team Overview model source and retry interaction", () => {
     render(<OverviewPage />);
 
     await user.click(screen.getByRole("button", { name: "Performance" }));
-    expect(await screen.findByTestId("team-war-source-scope")).toHaveTextContent(/authorized current-season Team WAR provider is not connected/i);
-    expect(screen.queryByRole("table", { name: "Exact divisional WAR values" })).toBeNull();
+    expect(
+      await screen.findByTestId("team-war-source-scope")
+    ).toHaveTextContent(
+      /authorized current-season Team WAR provider is not connected/i
+    );
+    expect(
+      screen.queryByRole("table", { name: "Exact divisional WAR values" })
+    ).toBeNull();
     expect(screen.queryByText(/div avg/)).toBeNull();
   });
 
-  it("shows the authorization-required Team WAR state while retrying active MLB data", async () => {
+  it("shows a labeled provisional Team WAR estimate while the provider is unavailable", async () => {
     const user = userEvent.setup();
     const { container } = render(<OverviewPage />);
     await user.click(screen.getByRole("button", { name: "Performance" }));
 
     await waitFor(() =>
-      expect(document.body.textContent).toMatch(/Team model source:\s*Authorized Team WAR source not connected/)
+      expect(document.body.textContent).toMatch(
+        /Team model source:\s*Authorized Team WAR source not connected/
+      )
     );
     expect(document.body.textContent).toMatch(
       /Playoff odds:\s*Provider unavailable/
     );
     expect(document.body.textContent).toMatch(/Playoff Odds/);
-    expect(document.body.textContent).toMatch(/sWAR/);
-    expect(document.body.textContent).toContain("Unavailable");
-    expect(screen.getByTestId("team-war-source-scope")).toHaveTextContent(/authorized current-season Team WAR provider is not connected/i);
-    expect(document.body.textContent).toMatch(/Team model source:\s*Authorized Team WAR source not connected\s*·\s*authorized provider not connected/);
+    expect(document.body.textContent).toMatch(/WAR est\./);
+    expect(document.body.textContent).toMatch(/not provider-verified/);
+    expect(screen.getByTestId("team-war-source-scope")).toHaveTextContent(
+      /(?:provisional record-based estimate|authorized current-season Team WAR provider is not connected)/i
+    );
+    expect(document.body.textContent).toMatch(
+      /Team model source:\s*Authorized Team WAR source not connected\s*·\s*authorized provider not connected/
+    );
 
     await waitFor(
       () =>
@@ -391,8 +436,12 @@ describe("Team Overview model source and retry interaction", () => {
     expect(document.body.textContent).toMatch(
       /Playoff odds:\s*Provider unavailable/
     );
-    expect(screen.getByTestId("team-war-source-scope")).toHaveTextContent(/authorized current-season Team WAR provider is not connected/i);
-    expect(document.body.textContent).toMatch(/Team model source:\s*Authorized Team WAR source not connected\s*·\s*authorized provider not connected/);
+    expect(screen.getByTestId("team-war-source-scope")).toHaveTextContent(
+      /(?:provisional record-based estimate|authorized current-season Team WAR provider is not connected)/i
+    );
+    expect(document.body.textContent).toMatch(
+      /Team model source:\s*Authorized Team WAR source not connected\s*·\s*authorized provider not connected/
+    );
     expect(
       container.querySelectorAll(".skip-status-verified").length
     ).toBeGreaterThanOrEqual(1);

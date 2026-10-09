@@ -242,6 +242,23 @@ export function resolveOverviewTeamWar(teamModelData, season = CURRENT_SEASON) {
   return readServerSwar(teamModelData?.swar, season);
 }
 
+// This is intentionally not passed through the verified sWAR resolver. It is
+// a visible fallback for teams whose WAR provider is unavailable: wins above a
+// replacement-level record baseline, not a claimed FanGraphs/Baseball-Reference
+// WAR value. Keeping the calculation here makes the label and methodology
+// impossible to confuse with provider WAR.
+export function estimateTeamWarFromRecord(team, replacementWinPct = 0.296) {
+  if (team?.w == null || team?.l == null || team?.w === "" || team?.l === "")
+    return null;
+  const wins = Number(team?.w);
+  const losses = Number(team?.l);
+  const games = wins + losses;
+  if (!Number.isFinite(wins) || !Number.isFinite(losses) || games <= 0)
+    return null;
+  const estimate = wins - games * replacementWinPct;
+  return Number.isFinite(estimate) ? Math.round(estimate * 10) / 10 : null;
+}
+
 export function getTeamSwarUnavailableReason(teamModelData) {
   const teamWarStatus = String(
     teamModelData?.statuses?.teamWar || ""
@@ -4063,23 +4080,36 @@ function OverviewPage({
   );
   const providerTeamWar = finiteMetric(teamWarResolution.value);
   const hasProviderTeamWar = providerTeamWar != null;
+  const provisionalTeamWar = hasProviderTeamWar
+    ? null
+    : estimateTeamWarFromRecord(team);
+  const hasTeamWarDisplay = hasProviderTeamWar || provisionalTeamWar != null;
   const teamWarValue = hasProviderTeamWar
     ? providerTeamWar.toFixed(1)
-    : "Unavailable";
-  const teamWarHeadlineLabel =
-    teamWarResolution.mode === "blended" ? "Blended sWAR" : "sWAR";
-  const teamWarHeadlineTitle =
-    teamWarValue === "Unavailable"
-      ? getTeamSwarUnavailableReason(teamModelData)
+    : provisionalTeamWar != null
+      ? provisionalTeamWar.toFixed(1)
+      : "Unavailable";
+  const teamWarHeadlineLabel = hasProviderTeamWar
+    ? teamWarResolution.mode === "blended"
+      ? "Blended sWAR"
+      : "sWAR"
+    : "WAR est.";
+  const teamWarHeadlineTitle = !hasTeamWarDisplay
+    ? getTeamSwarUnavailableReason(teamModelData)
+    : !hasProviderTeamWar
+      ? `Provisional WAR estimate from the official MLB record: ${team.w} wins and ${team.l} losses, less a replacement-level baseline of 29.6% winning percentage. This is not a verified provider WAR value.`
       : teamWarResolution.mode === "blended"
         ? `Average of verified, season-matched team WAR values from ${teamWarResolution.sources.map(source => source.source).join(" + ")}.`
         : `Verified team WAR returned by ${teamWarResolution.sourceLabel}.`;
-  const teamWarScopeLabel =
-    teamWarResolution.mode === "blended"
-      ? `Blended sWAR · average of ${teamWarResolution.sources.map(source => source.source).join(" + ")}`
-      : teamWarResolution.mode === "single-source"
-        ? `sWAR · ${teamWarResolution.sourceLabel} only until a second verified same-season Team WAR source is connected`
-        : getTeamSwarUnavailableReason(teamModelData);
+  const teamWarScopeLabel = !hasTeamWarDisplay
+    ? getTeamSwarUnavailableReason(teamModelData)
+    : !hasProviderTeamWar
+      ? `WAR est. · provisional record-based estimate · official MLB record ${team.w}–${team.l}; not provider-verified`
+      : teamWarResolution.mode === "blended"
+        ? `Blended sWAR · average of ${teamWarResolution.sources.map(source => source.source).join(" + ")}`
+        : teamWarResolution.mode === "single-source"
+          ? `sWAR · ${teamWarResolution.sourceLabel} only until a second verified same-season Team WAR source is connected`
+          : getTeamSwarUnavailableReason(teamModelData);
   const divisionWarData = useMemo(
     () =>
       (Array.isArray(teamModelData?.divisionTeams)
@@ -5749,7 +5779,7 @@ function OverviewPage({
               key={i}
               title={
                 title ||
-                (v === "Unavailable"
+                (!hasTeamWarDisplay && l === teamWarHeadlineLabel
                   ? `${l} unavailable: no verified provider response is currently available`
                   : undefined)
               }
@@ -5769,7 +5799,7 @@ function OverviewPage({
                           ? C.teal
                           : C.rust
                       : l === "Playoff Odds" || l === teamWarHeadlineLabel
-                        ? v === "Unavailable"
+                        ? !hasTeamWarDisplay && l === teamWarHeadlineLabel
                           ? C.text4
                           : C.teal
                         : C.text,
@@ -6623,12 +6653,16 @@ function OverviewPage({
                 <div>
                   <OverviewSourceBadge
                     provider={
-                      teamWarResolution.mode === "blended"
-                        ? "Blended WAR"
-                        : "Team WAR source"
+                      !hasProviderTeamWar
+                        ? "Record-based estimate"
+                        : teamWarResolution.mode === "blended"
+                          ? "Blended WAR"
+                          : "Team WAR source"
                     }
-                    status={fanGraphsHealthStatus}
-                    title={`${teamWarResolution.sourceLabel} Team WAR source: ${humanizeFeedStatus(teamModelData?.statuses?.teamWar || teamModelState)}`}
+                    status={
+                      hasProviderTeamWar ? fanGraphsHealthStatus : "warning"
+                    }
+                    title={teamWarHeadlineTitle}
                   />
                   {teamModelData?.divisionAverageWAR != null &&
                     teamModelData?.teamWar != null && (
@@ -6650,7 +6684,7 @@ function OverviewPage({
                     )}
                 </div>
               ),
-              color: teamWarValue === "Unavailable" ? C.text4 : C.purple,
+              color: !hasTeamWarDisplay ? C.text4 : C.purple,
             },
           ]}
         />
@@ -6681,11 +6715,13 @@ function OverviewPage({
             </span>
             <span>
               Playoff odds: {playoffOddsSource} · {teamWarHeadlineLabel}:{" "}
-              {teamWarResolution.mode === "blended"
-                ? `average of ${teamWarResolution.sources.length} verified sources`
-                : humanizeFeedStatus(
-                    teamModelData?.statuses?.teamWar || teamModelState
-                  )}
+              {!hasProviderTeamWar
+                ? "provisional record-based estimate; not provider-verified"
+                : teamWarResolution.mode === "blended"
+                  ? `average of ${teamWarResolution.sources.length} verified sources`
+                  : humanizeFeedStatus(
+                      teamModelData?.statuses?.teamWar || teamModelState
+                    )}
             </span>
           </div>
           <Panel
