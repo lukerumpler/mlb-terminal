@@ -122,6 +122,24 @@ describe("data-quality reconciliation and export helpers", () => {
     expect(csv).toContain("FanGraphs");
     expect(csv).toContain("2026-08-15T00:03:00.000Z");
   });
+
+  it("exports a visible provisional Team WAR value with its calculated provenance", () => {
+    const payload = buildTeamDataQualityPayload({
+      team: { id: 135, abbr: "SD", name: "San Diego Padres", season: 2026 },
+      teamWarDisplay: 33,
+      teamWarDisplaySource:
+        "MLB Stats API standings · provisional record-based estimate",
+      teamWarDisplayFreshness: "calculated",
+    });
+    expect(payload.metrics.teamWar).toBe(33);
+    expect(payload.sources.teamWar).toMatchObject({
+      source: "MLB Stats API standings · provisional record-based estimate",
+      freshness: "calculated",
+    });
+    expect(buildTeamDataQualityCsv(payload)).toContain(
+      "provisional record-based estimate"
+    );
+  });
 });
 
 describe("date/team navigation helpers", () => {

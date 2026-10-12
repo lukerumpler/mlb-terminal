@@ -4632,6 +4632,21 @@ function OverviewPage({
       liveTeamDataUpdatedAt,
       teamPlayersUpdatedAt,
       teamBattedBallData,
+      teamWarDisplay: hasTeamWarDisplay
+        ? hasProviderTeamWar
+          ? providerTeamWar
+          : provisionalTeamWar
+        : null,
+      teamWarDisplaySource: hasProviderTeamWar
+        ? teamModelData?.source
+        : hasTeamWarDisplay
+          ? "MLB Stats API standings · provisional record-based estimate"
+          : null,
+      teamWarDisplayFreshness: hasProviderTeamWar
+        ? teamModelData?.freshness
+        : hasTeamWarDisplay
+          ? "calculated"
+          : null,
     });
     const filename = `skip-${
       String(team?.name || teamBase?.name || "team")

@@ -2847,7 +2847,9 @@ function LeaguePage() {
                               ...px({ fontSize: 10, color: C.text3 }),
                             }}
                           >
-                            {t.gb === "-" || !t.gb ? "—" : t.gb}
+                            {t.gb === "-" || t.gb == null || t.gb === ""
+                              ? "—"
+                              : t.gb}
                           </td>
                           <td
                             style={{
@@ -2856,7 +2858,7 @@ function LeaguePage() {
                               ...px({ fontSize: 10, color: C.text3 }),
                             }}
                           >
-                            {t.l10 || "—"}
+                            {t.l10 == null || t.l10 === "" ? "—" : t.l10}
                           </td>
                           <td
                             style={{
@@ -2865,7 +2867,7 @@ function LeaguePage() {
                               ...px({ fontSize: 10, color: C.text3 }),
                             }}
                           >
-                            {t.rs || "—"}
+                            {t.rs == null || t.rs === "" ? "—" : t.rs}
                           </td>
                           <td
                             style={{
@@ -2874,7 +2876,7 @@ function LeaguePage() {
                               ...px({ fontSize: 10, color: C.text3 }),
                             }}
                           >
-                            {t.ra || "—"}
+                            {t.ra == null || t.ra === "" ? "—" : t.ra}
                           </td>
                         </tr>
                       );
