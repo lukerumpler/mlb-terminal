@@ -571,3 +571,64 @@ export type WarehouseGame = typeof warehouseGames.$inferSelect;
 export type InsertWarehouseGame = typeof warehouseGames.$inferInsert;
 export type WarehousePitch = typeof warehousePitches.$inferSelect;
 export type InsertWarehousePitch = typeof warehousePitches.$inferInsert;
+
+/**
+ * Immutable provider export metadata. One row represents one accepted export
+ * version, identified by its content hash and source contract.
+ */
+export const warSnapshotVersions = mysqlTable(
+  "war_snapshot_versions",
+  {
+    id: int("id").autoincrement().primaryKey(),
+    provider: varchar("provider", { length: 64 }).notNull(),
+    scope: varchar("scope", { length: 32 }).notNull(),
+    season: int("season").notNull(),
+    sourceVersion: varchar("source_version", { length: 128 }).notNull(),
+    sourceUrl: varchar("source_url", { length: 512 }).notNull(),
+    contentSha256: varchar("content_sha256", { length: 64 }).notNull(),
+    parserVersion: varchar("parser_version", { length: 64 }).notNull(),
+    rowCount: int("row_count").notNull(),
+    importedAt: timestamp("imported_at").defaultNow().notNull(),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+  },
+  table => [
+    uniqueIndex("war_snapshot_version_hash_uq").on(table.provider, table.scope, table.season, table.contentSha256),
+    index("war_snapshot_version_lookup_idx").on(table.provider, table.scope, table.season, table.importedAt),
+  ]
+);
+
+/** Provider-owned WAR observations for one player-season or team-season. */
+export const warSnapshots = mysqlTable(
+  "war_snapshots",
+  {
+    id: int("id").autoincrement().primaryKey(),
+    snapshotVersionId: int("snapshot_version_id").notNull(),
+    provider: varchar("provider", { length: 64 }).notNull(),
+    scope: mysqlEnum("scope", ["player", "team"]).notNull(),
+    season: int("season").notNull(),
+    providerEntityId: varchar("provider_entity_id", { length: 128 }).notNull(),
+    mlbEntityId: varchar("mlb_entity_id", { length: 32 }),
+    displayName: varchar("display_name", { length: 255 }),
+    teamAbbreviation: varchar("team_abbreviation", { length: 8 }),
+    totalWar: decimal("total_war", { precision: 10, scale: 3 }),
+    battingWar: decimal("batting_war", { precision: 10, scale: 3 }),
+    pitchingWar: decimal("pitching_war", { precision: 10, scale: 3 }),
+    defensiveWar: decimal("defensive_war", { precision: 10, scale: 3 }),
+    offensiveWar: decimal("offensive_war", { precision: 10, scale: 3 }),
+    wrcPlus: decimal("wrc_plus", { precision: 10, scale: 3 }),
+    sourceRowNumber: int("source_row_number").notNull(),
+    observedAt: timestamp("observed_at"),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+  },
+  table => [
+    uniqueIndex("war_snapshot_identity_uq").on(table.snapshotVersionId, table.scope, table.providerEntityId),
+    index("war_snapshot_player_lookup_idx").on(table.scope, table.mlbEntityId, table.season, table.provider),
+    index("war_snapshot_team_lookup_idx").on(table.scope, table.teamAbbreviation, table.season, table.provider),
+    index("war_snapshot_version_idx").on(table.snapshotVersionId),
+  ]
+);
+
+export type WarSnapshotVersion = typeof warSnapshotVersions.$inferSelect;
+export type InsertWarSnapshotVersion = typeof warSnapshotVersions.$inferInsert;
+export type WarSnapshot = typeof warSnapshots.$inferSelect;
+export type InsertWarSnapshot = typeof warSnapshots.$inferInsert;
