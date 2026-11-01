@@ -259,6 +259,26 @@ export function estimateTeamWarFromRecord(team, replacementWinPct = 0.296) {
   return Number.isFinite(estimate) ? Math.round(estimate * 10) / 10 : null;
 }
 
+// Populate component WAR cards when no licensed WAR provider is connected.
+// These are transparent runs-above/below-average estimates, not provider WAR.
+export function estimateTeamWarComponentsFromRuns(team, aggregateRows = []) {
+  const rows = (Array.isArray(aggregateRows) ? aggregateRows : [])
+    .map(row => ({ rs: Number(row?.rs), ra: Number(row?.ra) }))
+    .filter(row => Number.isFinite(row.rs) && Number.isFinite(row.ra));
+  const rs = Number(team?.rs);
+  const ra = Number(team?.ra);
+  if (!Number.isFinite(rs) || !Number.isFinite(ra) || !rows.length) {
+    return { offenseWar: null, defenseWar: null, population: rows.length };
+  }
+  const averageRunsScored = rows.reduce((sum, row) => sum + row.rs, 0) / rows.length;
+  const averageRunsAllowed = rows.reduce((sum, row) => sum + row.ra, 0) / rows.length;
+  return {
+    offenseWar: Number(((rs - averageRunsScored) / 10).toFixed(1)),
+    defenseWar: Number(((averageRunsAllowed - ra) / 10).toFixed(1)),
+    population: rows.length,
+  };
+}
+
 export function getTeamSwarUnavailableReason(teamModelData) {
   const teamWarStatus = String(
     teamModelData?.statuses?.teamWar || ""
@@ -4110,31 +4130,40 @@ function OverviewPage({
         : teamWarResolution.mode === "single-source"
           ? `sWAR · ${teamWarResolution.sourceLabel} only until a second verified same-season Team WAR source is connected`
           : getTeamSwarUnavailableReason(teamModelData);
-  const divisionWarData = useMemo(
-    () =>
-      (Array.isArray(teamModelData?.divisionTeams)
-        ? teamModelData.divisionTeams
-        : []
-      )
-        .filter(row => row?.team && row?.totalWAR != null)
-        .map(row => ({
-          team:
-            Object.values(TEAMS).find(
-              item =>
-                String(item.name).toLowerCase() ===
-                String(row.team).toLowerCase()
-            )?.abbr || String(row.team).slice(0, 4).toUpperCase(),
-          teamName: row.team,
-          totalWAR: Number(row.totalWAR),
-          offensiveWAR:
-            row.offensiveWAR == null ? null : Number(row.offensiveWAR),
-          defensiveWAR:
-            row.defensiveWAR == null ? null : Number(row.defensiveWAR),
-          pitchingWAR: row.pitchingWAR == null ? null : Number(row.pitchingWAR),
-        }))
-        .sort((a, b) => b.totalWAR - a.totalWAR),
-    [teamModelData?.divisionTeams]
-  );
+  const divisionWarData = useMemo(() => {
+    const providerRows = (Array.isArray(teamModelData?.divisionTeams)
+      ? teamModelData.divisionTeams
+      : []
+    )
+      .filter(row => row?.team && row?.totalWAR != null)
+      .map(row => ({
+        team:
+          Object.values(TEAMS).find(
+            item =>
+              String(item.name).toLowerCase() === String(row.team).toLowerCase()
+          )?.abbr || String(row.team).slice(0, 4).toUpperCase(),
+        teamName: row.team,
+        totalWAR: Number(row.totalWAR),
+        offensiveWAR: row.offensiveWAR == null ? null : Number(row.offensiveWAR),
+        defensiveWAR: row.defensiveWAR == null ? null : Number(row.defensiveWAR),
+        pitchingWAR: row.pitchingWAR == null ? null : Number(row.pitchingWAR),
+      }))
+      .sort((a, b) => b.totalWAR - a.totalWAR);
+    if (providerRows.length) return providerRows;
+    return Object.values(TEAMS)
+      .filter(item => item.div === team.div)
+      .map(item => {
+        const standings = liveTeamData?.byAbbr?.[item.abbr]?.standings;
+        const totalWAR = estimateTeamWarFromRecord(standings || item);
+        return totalWAR == null
+          ? null
+          : { team: item.abbr, teamName: item.name, totalWAR, offensiveWAR: null, defensiveWAR: null };
+      })
+      .filter(Boolean)
+      .sort((a, b) => b.totalWAR - a.totalWAR);
+  }, [teamModelData?.divisionTeams, liveTeamData, team.div]);
+  const divisionWarIsEstimated =
+    divisionWarData.length > 0 && !teamModelData?.divisionTeams?.length;
   const formatDivisionWar = value =>
     value == null || !Number.isFinite(Number(value))
       ? "—"
@@ -4179,6 +4208,17 @@ function OverviewPage({
       : calculatedIntelligenceState === "loading"
         ? "loading"
         : "unavailable";
+  const liveTeamAggregateRows = Object.values(liveTeamData?.byAbbr || {})
+    .map(row => row?.standings)
+    .filter(Boolean);
+  const derivedTeamWarComponents = estimateTeamWarComponentsFromRuns(
+    team,
+    liveTeamAggregateRows
+  );
+  const providerOffenseWar = finiteMetric(teamModelData?.advancedMetrics?.offenseWar);
+  const providerDefenseWar = finiteMetric(teamModelData?.advancedMetrics?.defenseWar);
+  const estimatedOffenseWar = providerOffenseWar ?? derivedTeamWarComponents.offenseWar;
+  const estimatedDefenseWar = providerDefenseWar ?? derivedTeamWarComponents.defenseWar;
   const calculationProviderStatus =
     calculatedIntelligenceState === "loading"
       ? "loading"
@@ -6828,8 +6868,8 @@ function OverviewPage({
             badge={
               <span className="skip-overview-source-badges" style={{ gap: 10 }}>
                 <OverviewSourceBadge
-                  provider="Team WAR source"
-                  status={fanGraphsHealthStatus}
+                  provider={divisionWarIsEstimated ? "Derived standings model" : "Team WAR source"}
+                  status={divisionWarIsEstimated ? "estimated" : fanGraphsHealthStatus}
                 />
               </span>
             }
@@ -6845,7 +6885,9 @@ function OverviewPage({
               }}
             >
               <span style={sans({ fontSize: 9.5, color: C.text3 })}>
-                {teamModelData?.access === "authorization-required"
+                {divisionWarIsEstimated
+                  ? "Estimated record-based WAR comparison"
+                  : teamModelData?.access === "authorization-required"
                   ? "Authorized Team WAR source not connected"
                   : teamModelData?.providerBlocked
                     ? divisionWarData.length
@@ -6854,7 +6896,7 @@ function OverviewPage({
                     : "Verified WAR by division"}
               </span>
               <span style={px({ fontSize: 9, color: C.text4 })}>
-                {divisionWarData.length
+                  {divisionWarData.length
                   ? `${divisionWarData.length} teams`
                   : "No verified rows"}
               </span>
@@ -6885,8 +6927,10 @@ function OverviewPage({
               </Suspense>
             ) : (
               <OverviewEmptyState
-                status={
-                  teamModelData?.access === "authorization-required"
+                  status={
+                  divisionWarIsEstimated
+                    ? "Estimated"
+                    : teamModelData?.access === "authorization-required"
                     ? "Source not connected"
                     : teamModelData?.providerBlocked
                       ? "Provider blocked"
@@ -6938,7 +6982,9 @@ function OverviewPage({
                 lineHeight: 1.4,
               })}
             >
-              {teamModelData?.access === "authorization-required" ? (
+              {divisionWarIsEstimated ? (
+                "Estimated from each division team's official MLB record using the same replacement-level baseline as Team WAR est.; not provider WAR."
+              ) : teamModelData?.access === "authorization-required" ? (
                 "Authorized Team WAR source not connected."
               ) : teamModelData?.providerBlocked ? (
                 divisionWarData.length ? (
@@ -7022,17 +7068,17 @@ function OverviewPage({
                 ],
                 [
                   "Off WAR",
-                  teamModelData?.advancedMetrics?.offenseWar,
+                  estimatedOffenseWar,
                   1,
-                  "Authorized WAR source",
-                  fanGraphsHealthStatus,
+                  providerOffenseWar != null ? "Authorized WAR source" : "Derived runs model",
+                  providerOffenseWar != null ? fanGraphsHealthStatus : "calculated",
                 ],
                 [
                   "Def WAR",
-                  teamModelData?.advancedMetrics?.defenseWar,
+                  estimatedDefenseWar,
                   1,
-                  "Authorized WAR source",
-                  fanGraphsHealthStatus,
+                  providerDefenseWar != null ? "Authorized WAR source" : "Derived runs model",
+                  providerDefenseWar != null ? fanGraphsHealthStatus : "calculated",
                 ],
                 [
                   "xwOBA",
@@ -7058,7 +7104,7 @@ function OverviewPage({
                     ? value == null
                       ? `An authorized provider has not supplied a verified ${label} value.`
                       : `${provider} metric source health`
-                    : `${provider} metric source health`;
+                    : `${provider}: estimated from verified MLB team runs compared with the current aggregate team population (${derivedTeamWarComponents.population} teams). This is not provider WAR.`;
                 return (
                   <div
                     key={label}
@@ -7095,7 +7141,7 @@ function OverviewPage({
                           letterSpacing: ".05em",
                         })}
                       >
-                        {label}
+                        {provider === "Derived runs model" ? `${label} est.` : label}
                       </span>
                       {value == null && (
                         <span
@@ -7126,7 +7172,7 @@ function OverviewPage({
             >
               {calculatedModelSource === "MLB Stats API · calculated" ||
               pythagoreanWinsValue != null
-                ? "MLB calculated · pace: record · pythag: RS/RA · Team WAR: authorized provider only · playoff odds: source-backed only"
+                ? `MLB calculated · pace: record · pythag: RS/RA · Team WAR: ${hasProviderTeamWar ? "provider-backed" : "record estimate"} · component WAR: ${providerOffenseWar != null || providerDefenseWar != null ? "provider-backed" : "runs estimate"}`
                 : `Authorized model source · ${modelFreshness}`}{" "}
               · {teamSavantDisplayData?.source || "Baseball Savant"} ·{" "}
               <SavantFreshnessText data={teamSavantDisplayData} />
