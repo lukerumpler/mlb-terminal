@@ -380,7 +380,7 @@ describe("Team Overview model source and retry interaction", () => {
     expect(document.body.textContent).not.toMatch(/Team WAR:\s*Loading/);
   });
 
-  it("does not render a divisional WAR table or average without an authorized Team WAR provider", async () => {
+  it("renders an explicitly estimated divisional WAR comparison without an authorized Team WAR provider", async () => {
     const user = userEvent.setup();
     render(<OverviewPage />);
 
@@ -391,9 +391,11 @@ describe("Team Overview model source and retry interaction", () => {
       /authorized current-season Team WAR provider is not connected/i
     );
     expect(
-      screen.queryByRole("table", { name: "Exact divisional WAR values" })
-    ).toBeNull();
-    expect(screen.queryByText(/div avg/)).toBeNull();
+      await screen.findByRole("table", { name: "Exact divisional WAR values" })
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/Estimated record-based WAR comparison/i)
+    ).toBeInTheDocument();
   });
 
   it("shows a labeled provisional Team WAR estimate while the provider is unavailable", async () => {
@@ -443,7 +445,7 @@ describe("Team Overview model source and retry interaction", () => {
       /Team model source:\s*Authorized Team WAR source not connected\s*·\s*authorized provider not connected/
     );
     expect(
-      container.querySelectorAll(".skip-status-verified").length
+      container.querySelectorAll(".skip-status-estimated").length
     ).toBeGreaterThanOrEqual(1);
   }, 20000);
 });

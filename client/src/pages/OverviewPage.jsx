@@ -270,13 +270,38 @@ export function estimateTeamWarComponentsFromRuns(team, aggregateRows = []) {
   if (!Number.isFinite(rs) || !Number.isFinite(ra) || !rows.length) {
     return { offenseWar: null, defenseWar: null, population: rows.length };
   }
-  const averageRunsScored = rows.reduce((sum, row) => sum + row.rs, 0) / rows.length;
-  const averageRunsAllowed = rows.reduce((sum, row) => sum + row.ra, 0) / rows.length;
+  const averageRunsScored =
+    rows.reduce((sum, row) => sum + row.rs, 0) / rows.length;
+  const averageRunsAllowed =
+    rows.reduce((sum, row) => sum + row.ra, 0) / rows.length;
   return {
     offenseWar: Number(((rs - averageRunsScored) / 10).toFixed(1)),
     defenseWar: Number(((averageRunsAllowed - ra) / 10).toFixed(1)),
     population: rows.length,
   };
+}
+
+// Populate summary cards when dedicated Statcast/play-by-play feeds are absent.
+// The UI labels these values as estimates rather than provider metrics.
+export function estimateTeamBaserunningRuns(stolenBases, caughtStealing) {
+  if (
+    stolenBases == null ||
+    caughtStealing == null ||
+    stolenBases === "" ||
+    caughtStealing === ""
+  )
+    return null;
+  const sb = Number(stolenBases);
+  const cs = Number(caughtStealing);
+  if (!Number.isFinite(sb) || !Number.isFinite(cs) || sb < 0 || cs < 0)
+    return null;
+  return Number((sb * 0.2 - cs * 0.4).toFixed(1));
+}
+
+export function estimateTeamOaaFromDefenseWar(defenseWar) {
+  const value = Number(defenseWar);
+  if (!Number.isFinite(value)) return null;
+  return Math.round((value * 10) / 0.75);
 }
 
 export function getTeamSwarUnavailableReason(teamModelData) {
@@ -4131,9 +4156,10 @@ function OverviewPage({
           ? `sWAR · ${teamWarResolution.sourceLabel} only until a second verified same-season Team WAR source is connected`
           : getTeamSwarUnavailableReason(teamModelData);
   const divisionWarData = useMemo(() => {
-    const providerRows = (Array.isArray(teamModelData?.divisionTeams)
-      ? teamModelData.divisionTeams
-      : []
+    const providerRows = (
+      Array.isArray(teamModelData?.divisionTeams)
+        ? teamModelData.divisionTeams
+        : []
     )
       .filter(row => row?.team && row?.totalWAR != null)
       .map(row => ({
@@ -4144,8 +4170,10 @@ function OverviewPage({
           )?.abbr || String(row.team).slice(0, 4).toUpperCase(),
         teamName: row.team,
         totalWAR: Number(row.totalWAR),
-        offensiveWAR: row.offensiveWAR == null ? null : Number(row.offensiveWAR),
-        defensiveWAR: row.defensiveWAR == null ? null : Number(row.defensiveWAR),
+        offensiveWAR:
+          row.offensiveWAR == null ? null : Number(row.offensiveWAR),
+        defensiveWAR:
+          row.defensiveWAR == null ? null : Number(row.defensiveWAR),
         pitchingWAR: row.pitchingWAR == null ? null : Number(row.pitchingWAR),
       }))
       .sort((a, b) => b.totalWAR - a.totalWAR);
@@ -4157,7 +4185,13 @@ function OverviewPage({
         const totalWAR = estimateTeamWarFromRecord(standings || item);
         return totalWAR == null
           ? null
-          : { team: item.abbr, teamName: item.name, totalWAR, offensiveWAR: null, defensiveWAR: null };
+          : {
+              team: item.abbr,
+              teamName: item.name,
+              totalWAR,
+              offensiveWAR: null,
+              defensiveWAR: null,
+            };
       })
       .filter(Boolean)
       .sort((a, b) => b.totalWAR - a.totalWAR);
@@ -4215,10 +4249,16 @@ function OverviewPage({
     team,
     liveTeamAggregateRows
   );
-  const providerOffenseWar = finiteMetric(teamModelData?.advancedMetrics?.offenseWar);
-  const providerDefenseWar = finiteMetric(teamModelData?.advancedMetrics?.defenseWar);
-  const estimatedOffenseWar = providerOffenseWar ?? derivedTeamWarComponents.offenseWar;
-  const estimatedDefenseWar = providerDefenseWar ?? derivedTeamWarComponents.defenseWar;
+  const providerOffenseWar = finiteMetric(
+    teamModelData?.advancedMetrics?.offenseWar
+  );
+  const providerDefenseWar = finiteMetric(
+    teamModelData?.advancedMetrics?.defenseWar
+  );
+  const estimatedOffenseWar =
+    providerOffenseWar ?? derivedTeamWarComponents.offenseWar;
+  const estimatedDefenseWar =
+    providerDefenseWar ?? derivedTeamWarComponents.defenseWar;
   const calculationProviderStatus =
     calculatedIntelligenceState === "loading"
       ? "loading"
@@ -5265,6 +5305,14 @@ function OverviewPage({
       : splitTab === "hand"
         ? splits.slice(2, 4)
         : splits.slice(4, 6);
+  const providerOaa = finiteMetric(selectedTeamOaaData?.oaa);
+  const estimatedOaa =
+    providerOaa ??
+    estimateTeamOaaFromDefenseWar(derivedTeamWarComponents.defenseWar);
+  const estimatedBsR = estimateTeamBaserunningRuns(
+    teamRollups.stolenBases ?? team.sb,
+    teamRollups.caughtStealing
+  );
   const offRows = [
     ["OPS", fmtScorebookRate(team.ops)],
     ["OBP", formatTeamMetric(team.obp, 3)],
@@ -5278,8 +5326,11 @@ function OverviewPage({
     ["WHIP", formatTeamMetric(team.whip, 3)],
     ["K", formatTeamMetric(team.k)],
     ["FIP", "—"],
-    ["OAA", "—"],
-    ["BsR", "—"],
+    [providerOaa != null ? "OAA" : "OAA est.", formatOaa(estimatedOaa)],
+    [
+      estimatedBsR != null ? "BsR est." : "BsR",
+      estimatedBsR == null ? "—" : estimatedBsR.toFixed(1),
+    ],
   ];
 
   // Team-level OAA still requires a dedicated Statcast query. Exit-velocity
@@ -6868,8 +6919,14 @@ function OverviewPage({
             badge={
               <span className="skip-overview-source-badges" style={{ gap: 10 }}>
                 <OverviewSourceBadge
-                  provider={divisionWarIsEstimated ? "Derived standings model" : "Team WAR source"}
-                  status={divisionWarIsEstimated ? "estimated" : fanGraphsHealthStatus}
+                  provider={
+                    divisionWarIsEstimated
+                      ? "Derived standings model"
+                      : "Team WAR source"
+                  }
+                  status={
+                    divisionWarIsEstimated ? "estimated" : fanGraphsHealthStatus
+                  }
                 />
               </span>
             }
@@ -6888,15 +6945,15 @@ function OverviewPage({
                 {divisionWarIsEstimated
                   ? "Estimated record-based WAR comparison"
                   : teamModelData?.access === "authorization-required"
-                  ? "Authorized Team WAR source not connected"
-                  : teamModelData?.providerBlocked
-                    ? divisionWarData.length
-                      ? "Cached verified rows · provider blocked"
-                      : "Provider blocked · no verified rows"
-                    : "Verified WAR by division"}
+                    ? "Authorized Team WAR source not connected"
+                    : teamModelData?.providerBlocked
+                      ? divisionWarData.length
+                        ? "Cached verified rows · provider blocked"
+                        : "Provider blocked · no verified rows"
+                      : "Verified WAR by division"}
               </span>
               <span style={px({ fontSize: 9, color: C.text4 })}>
-                  {divisionWarData.length
+                {divisionWarData.length
                   ? `${divisionWarData.length} teams`
                   : "No verified rows"}
               </span>
@@ -6927,14 +6984,14 @@ function OverviewPage({
               </Suspense>
             ) : (
               <OverviewEmptyState
-                  status={
+                status={
                   divisionWarIsEstimated
                     ? "Estimated"
                     : teamModelData?.access === "authorization-required"
-                    ? "Source not connected"
-                    : teamModelData?.providerBlocked
-                      ? "Provider blocked"
-                      : "Unavailable"
+                      ? "Source not connected"
+                      : teamModelData?.providerBlocked
+                        ? "Provider blocked"
+                        : "Unavailable"
                 }
                 message="Divisional WAR rows"
                 detail="No verified authorized divisional Team WAR rows are available for this view, so SKIP does not reserve chart-sized space for an empty comparison."
@@ -7070,15 +7127,23 @@ function OverviewPage({
                   "Off WAR",
                   estimatedOffenseWar,
                   1,
-                  providerOffenseWar != null ? "Authorized WAR source" : "Derived runs model",
-                  providerOffenseWar != null ? fanGraphsHealthStatus : "calculated",
+                  providerOffenseWar != null
+                    ? "Authorized WAR source"
+                    : "Derived runs model",
+                  providerOffenseWar != null
+                    ? fanGraphsHealthStatus
+                    : "calculated",
                 ],
                 [
                   "Def WAR",
                   estimatedDefenseWar,
                   1,
-                  providerDefenseWar != null ? "Authorized WAR source" : "Derived runs model",
-                  providerDefenseWar != null ? fanGraphsHealthStatus : "calculated",
+                  providerDefenseWar != null
+                    ? "Authorized WAR source"
+                    : "Derived runs model",
+                  providerDefenseWar != null
+                    ? fanGraphsHealthStatus
+                    : "calculated",
                 ],
                 [
                   "xwOBA",
@@ -7141,7 +7206,9 @@ function OverviewPage({
                           letterSpacing: ".05em",
                         })}
                       >
-                        {provider === "Derived runs model" ? `${label} est.` : label}
+                        {provider === "Derived runs model"
+                          ? `${label} est.`
+                          : label}
                       </span>
                       {value == null && (
                         <span
@@ -9726,7 +9793,11 @@ function OverviewPage({
             <Panel
               title="Baserunning"
               accent={OVERVIEW_ACCENTS.defense}
-              badge={<OverviewSourceBadge status="verified" />}
+              badge={
+                <OverviewSourceBadge
+                  status={estimatedBsR == null ? "coverage-gap" : "estimated"}
+                />
+              }
             >
               <div
                 style={{
@@ -9802,7 +9873,13 @@ function OverviewPage({
                     teamRollups.caughtStealing ?? "Unavailable",
                     teamRollups.caughtStealing == null ? C.text4 : C.teal,
                   ],
-                  ["MLB Rank (BsR)", "Unavailable", C.text4],
+                  [
+                    "BsR estimate",
+                    estimatedBsR == null
+                      ? "Unavailable"
+                      : estimatedBsR.toFixed(1),
+                    estimatedBsR == null ? C.text4 : C.amberDark,
+                  ],
                   [
                     "Extra Base Rate",
                     teamRollups.extraBaseRate == null
@@ -9842,9 +9919,10 @@ function OverviewPage({
                   })}
                 >
                   Stolen bases, attempts, caught stealing, and extra-base hits
-                  are rolled up from verified player rows. Sprint speed, BsR,
-                  and league rank still require dedicated Statcast or
-                  play-by-play feeds.
+                  are rolled up from verified player rows. BsR estimate uses
+                  +0.2 runs per stolen base and −0.4 runs per caught stealing;
+                  it is not a full play-by-play BsR value. Sprint speed still
+                  requires a dedicated Statcast feed.
                 </div>
               </div>
             </Panel>
