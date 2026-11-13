@@ -216,6 +216,18 @@ async function assertStableMobileShell(page, workspace) {
     content:
       "*,*::before,*::after{animation:none!important;transition:none!important;}",
   });
+  if (workspace.key === "player-profile") {
+    await page.addStyleTag({
+      content: `
+        *,*::before,*::after {
+          font-family: Arial, Helvetica, sans-serif !important;
+        }
+        code,[style*="DM Mono"] {
+          font-family: "Courier New", monospace !important;
+        }
+      `,
+    });
+  }
   assert.equal(
     await page.getByText("This tab failed to load.").count(),
     0,

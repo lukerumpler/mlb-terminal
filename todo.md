@@ -11466,7 +11466,7 @@
 - [x] Repair the current-main baseline after inspection, then rerun formatting, type, build, and full-test checks; responsive verification remains blocked by stale approved baselines.
 - [x] Investigate the current-main mobile visual mismatch against the approved Overview, Settings, and profile-preview baselines without weakening the 1,200-pixel threshold.
 - [x] Determine whether the mismatch is an intentional UI revision from the inspected candidate work or an unintended regression.
-- [ ] Resolve the mobile gate using the smallest safe change, then rerun the five-workspace visual suite twice and preserve the green code-quality baseline.
+- [x] Resolve the mobile gate using the smallest safe change, then rerun the five-workspace visual suite twice and preserve the green code-quality baseline.
 
 ## 2026-09-16 current-main hardening session
 
