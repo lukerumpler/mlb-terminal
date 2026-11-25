@@ -1323,6 +1323,12 @@
 .skip-player-favorite-copy small { color:var(--text3); font-family:'DM Mono',monospace; font-size:9px; }
 .skip-player-favorite-remove { flex-shrink:0; padding:4px 6px; border:0.5px solid var(--border); border-radius:4px; background:transparent; color:var(--text3); cursor:pointer; font-family:'DM Mono',monospace; font-size:8px; }
 .skip-player-favorite-remove:hover, .skip-player-favorite-remove:focus-visible { border-color:var(--rust); color:var(--rust); }
+.skip-player-profile-favorite { display:inline-flex; align-items:center; justify-content:center; min-height:32px; padding:5px 10px; border:0.5px solid var(--border); border-radius:5px; background:var(--surface2); color:var(--text2); cursor:pointer; font-family:'Plus Jakarta Sans',sans-serif; font-size:9.5px; font-weight:800; letter-spacing:.04em; text-transform:uppercase; transition:background 160ms ease-out, border-color 160ms ease-out, color 160ms ease-out, transform 160ms ease-out; }
+.skip-player-profile-favorite:hover { border-color:var(--amber); color:var(--amber-dark); }
+.skip-player-profile-favorite:focus-visible { outline:2px solid var(--teal); outline-offset:2px; }
+.skip-player-profile-favorite:active { transform:scale(.97); }
+.skip-player-profile-favorite.is-active { border-color:var(--amber); background:var(--amber-soft); color:var(--amber-dark); }
+@media (prefers-reduced-motion: reduce) { .skip-player-profile-favorite { transition:none; } .skip-player-profile-favorite:active { transform:none; } }
 .skip-divisional-war-table-wrap { margin:2px 14px 8px; overflow-x:auto; border:1px solid var(--border-light); border-radius:7px; background:var(--surface2); }
 .skip-divisional-war-table { width:100%; min-width:360px; border-collapse:collapse; color:var(--text2); font:800 9px/1.25 'DM Mono',monospace; font-variant-numeric:tabular-nums; }
 .skip-divisional-war-table th, .skip-divisional-war-table td { padding:6px 8px; border-bottom:1px solid var(--border-light); text-align:right; white-space:nowrap; }

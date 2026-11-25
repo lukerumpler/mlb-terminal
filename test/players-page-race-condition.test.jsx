@@ -363,8 +363,10 @@ describe("PlayersPage — player comparison and race conditions", () => {
     render(<PlayersPage />);
     await user.click(screen.getByRole("button", { name: /Aaron Judge/ }));
     expect(await screen.findByRole("button", { name: /Add Aaron Judge to favorites/i })).toBeInTheDocument();
+    expect(screen.getByTestId("player-profile-favorite")).toHaveTextContent("Favorite");
     await user.click(screen.getByRole("button", { name: /Add Aaron Judge to favorites/i }));
     expect(screen.getByText("Save Changes")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Remove Aaron Judge from favorites/i })).toHaveTextContent("Favorited");
     expect(JSON.parse(localStorage.getItem("skip-player-favorites:v1"))).toEqual([expect.objectContaining({ id:592450, fullName:"Aaron Judge" })]);
 
     cleanup();

@@ -1978,6 +1978,24 @@ export function MetricSparkline({ values, tone }) {
   );
 }
 
+function PlayerProfileFavoriteButton({ playerName, isFavorite, onToggle, onSaved }) {
+  const label = isFavorite
+    ? `Remove ${playerName} from favorites`
+    : `Add ${playerName} to favorites`;
+  return (
+    <button type="button"
+      className={`skip-player-profile-favorite${isFavorite ? ' is-active' : ''}`}
+      data-testid="player-profile-favorite"
+      onClick={() => { onToggle?.(); onSaved?.(); }}
+      aria-pressed={isFavorite}
+      aria-label={label}
+      title={isFavorite ? 'Remove from favorites' : 'Save to favorites'}>
+      <span aria-hidden="true">{isFavorite ? '★' : '☆'}</span>
+      {isFavorite ? ' Favorited' : ' Favorite'}
+    </button>
+  );
+}
+
 function PlayerProfile({ player, derived, boxscoreStatus = 'unavailable', isFavorite = false, onToggleFavorite, onCompare, onSwitchPlayer }) {
   const visualQaOptions = VISUAL_QA_PLAYERS.some(candidate => String(candidate.id) === String(player.id))
     ? VISUAL_QA_PLAYERS
@@ -2299,9 +2317,7 @@ function PlayerProfile({ player, derived, boxscoreStatus = 'unavailable', isFavo
               <PlayerDataConfidenceBadge confidence={dataConfidence} compact />
               <PlayerIdentityConfidenceBadge identity={player.providerIdentity} pending={player.extrasLoading} compact />
               <div style={{ display:'flex', alignItems:'center', gap:6, flexWrap:'wrap', marginTop:8 }}>
-                <button type="button" onClick={() => { onToggleFavorite?.(); showSaveChanges(); }} aria-pressed={isFavorite} aria-label={isFavorite ? `Remove ${p.fullName} from favorites` : `Add ${p.fullName} to favorites`} title={isFavorite ? 'Remove from favorites' : 'Save to favorites'} style={{ padding:'5px 9px', border:`0.5px solid ${isFavorite ? C.amber : C.border}`, borderRadius:5, background:isFavorite ? C.amberSoft : C.surface2, color:isFavorite ? C.amberDark : C.text2, cursor:'pointer', ...sans({ fontSize:9.5, fontWeight:800, letterSpacing:'.04em', textTransform:'uppercase' }) }}>
-                  {isFavorite ? '★ Favorited' : '☆ Favorite'}
-                </button>
+                <PlayerProfileFavoriteButton playerName={p.fullName} isFavorite={isFavorite} onToggle={onToggleFavorite} onSaved={showSaveChanges} />
                 <button type="button" onClick={onCompare} style={{ padding:'5px 9px', border:`0.5px solid ${C.teal}`, borderRadius:5, background:`color-mix(in srgb, ${C.teal} 8%, transparent)`, color:C.teal, cursor:'pointer', ...sans({ fontSize:9.5, fontWeight:800, letterSpacing:'.04em', textTransform:'uppercase' }) }}>
                   Compare player
                 </button>
