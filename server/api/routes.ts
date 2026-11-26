@@ -53,6 +53,8 @@ export async function registerLegacyApiRoutes(app: Express) {
     import("./cache-health.js"),
     // @ts-expect-error JavaScript handler has no separate declaration file.
     import("./player-identity.js"),
+    // @ts-expect-error JavaScript handler has no separate declaration file.
+    import("./mlb-warehouse.js"),
   ])) as ApiModule[];
 
   const paths = [
@@ -70,6 +72,7 @@ export async function registerLegacyApiRoutes(app: Express) {
     "/api/playoffstatus-odds",
     "/api/cache-health",
     "/api/player-identity",
+    "/api/mlb-warehouse",
   ] as const;
   paths.forEach((path, index) => {
     app.all(path, wrapLegacyHandler(modules[index].default));
@@ -104,6 +107,7 @@ export const legacyApiPaths = [
   "/api/natural-search",
   "/api/playoffstatus-odds",
   "/api/player-identity",
+  "/api/mlb-warehouse",
 ] as const;
 
 void legacyApiPaths;
