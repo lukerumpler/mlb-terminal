@@ -12,12 +12,16 @@ describe("Vercel API routing", () => {
       resolve(process.cwd(), "api/index.ts"),
       "utf8"
     );
-    expect(catchAllSource).toContain('import handler from "../server/vercel-handler";');
+    expect(catchAllSource).toContain(
+      'import handler from "../server/vercel-handler";'
+    );
     expect(catchAllSource).toContain("export default handler;");
     expect(catchAllSource).not.toContain('from "./index"');
-    expect(primarySource).toContain('import handler, {');
+    expect(primarySource).toContain("import handler, {");
     expect(primarySource).toContain('} from "../server/vercel-handler";');
-    expect(primarySource).toContain("export { normalizeServerlessRequestUrl };");
+    expect(primarySource).toContain(
+      "export { normalizeServerlessRequestUrl };"
+    );
     expect(primarySource).toContain("export default handler;");
   });
 
@@ -42,18 +46,43 @@ describe("Vercel API routing", () => {
 
     expect(dashboardSource).toContain('from "../server/api/uptime-monitor.js"');
     expect(dashboardSource).toContain("serveUptimeMonitorDashboard");
-    expect(scheduledSource).toContain('from "../../server/api/uptime-monitor.js"');
+    expect(scheduledSource).toContain(
+      'from "../../server/api/uptime-monitor.js"'
+    );
     expect(scheduledSource).toContain("scheduledDailyUptimeMonitor");
   });
 
   it("keeps uptime database access handler-bound so initialization errors become controlled responses", () => {
-    const source = readFileSync(resolve(process.cwd(), "server/api/uptime-monitor.ts"), "utf8");
-    const databaseSource = readFileSync(resolve(process.cwd(), "server/db.ts"), "utf8");
+    const source = readFileSync(
+      resolve(process.cwd(), "server/api/uptime-monitor.ts"),
+      "utf8"
+    );
+    const databaseSource = readFileSync(
+      resolve(process.cwd(), "server/db.ts"),
+      "utf8"
+    );
 
     expect(source).not.toContain('from "../db"');
     expect(source).not.toContain('from "express"');
     expect(source).toContain('await import("../db.js")');
     expect(databaseSource).toContain('from "../drizzle/schema.js"');
     expect(databaseSource).toContain('from "./_core/env.js"');
+  });
+
+  it("registers the read-only warehouse route and bundles its deferred database boundary", () => {
+    const routesSource = readFileSync(
+      resolve(process.cwd(), "server/api/routes.ts"),
+      "utf8"
+    );
+    const vercelSource = readFileSync(
+      resolve(process.cwd(), "vercel.json"),
+      "utf8"
+    );
+
+    expect(routesSource).toContain('import("./mlb-warehouse.js")');
+    expect(routesSource).toContain('"/api/mlb-warehouse"');
+    expect(vercelSource).toContain('"server/db.ts"');
+    expect(vercelSource).toContain('"server/mlb-warehouse/**"');
+    expect(vercelSource).toContain('"drizzle/**"');
   });
 });

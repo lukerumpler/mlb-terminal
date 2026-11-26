@@ -47,4 +47,15 @@ describe.skipIf(!baseUrl)("Vercel deployment smoke test", () => {
     expect(response.status).not.toBe(404);
     expectJsonContentType(response);
   });
+
+  it("routes the read-only warehouse surface to a controlled JSON state", async () => {
+    const response = await fetchSmokePath(
+      "/api/mlb-warehouse?view=status&season=2026"
+    );
+    expect([200, 503]).toContain(response.status);
+    expectJsonContentType(response);
+    const payload = await response.json();
+    expect(payload).toHaveProperty("available");
+    expect(payload).not.toHaveProperty("html");
+  });
 });
