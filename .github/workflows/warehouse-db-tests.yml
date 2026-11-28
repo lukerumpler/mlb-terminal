@@ -73,6 +73,9 @@ jobs:
       - name: Fail if the schema drifted from the migrations
         run: pnpm drizzle-kit generate 2>&1 | tee /tmp/generate.log && grep -q "No schema changes" /tmp/generate.log
 
+      - name: Build warehouse runtime bundle for integration tests
+        run: pnpm build:mlb-warehouse-runtime
+
       # The integration files TRUNCATE shared tables, so they must not run in parallel.
       - name: Run warehouse suites against the real database
         run: pnpm vitest run --no-file-parallelism server/mlb-warehouse server/api/mlb-warehouse
