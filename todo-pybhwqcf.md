@@ -117,7 +117,7 @@
 - [x] Design provider-neutral normalized contracts for session, athlete, device, pitch, batted-ball, and workload records with explicit provenance
 - [x] Implement an authorization-gated provider readiness registry, validation pipeline, import ledger, and disabled-by-default interface without vendor credentials or data
 - [x] Add source-safety and normalization regressions, run full release validation, and document exact onboarding steps for authorized BATS, TrackMan, Rapsodo, Hawkeye, or MLB feeds
-- [ ] Publish and report the data-ready foundation while distinguishing implemented infrastructure from not-yet-authorized vendor connections
+- [x] Publish and report the data-ready foundation while distinguishing implemented infrastructure from not-yet-authorized vendor connections (published checkpoint `af442780`; no vendor connections or data were added)
 
 - [x] Implement the selected live-feed-ready receiver model: signed-event contract, idempotent receipt ledger, queue-ready validation boundary, and disabled-by-default provider registry
 - [x] Implement a minimal provider-neutral normalization worker that maps documented approved receipt content into tracking session, participant, event, and unit-bearing measurement records without name matching
