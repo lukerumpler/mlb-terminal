@@ -59,11 +59,12 @@ describe("About page", () => {
     });
 
     expect(container.textContent).toContain("Lucas Rumpler");
-    expect(container.textContent).toContain("baseball operations and scouting professional");
+    expect(container.textContent).toContain("first-generation Arizona State University graduate");
+    expect(container.textContent).toContain("baseball operations, scouting, contracts, systems, and video");
     expect(container.textContent).toContain("San Diego Padres");
     expect(container.textContent).toContain("Arizona Fall League");
-    expect(container.textContent).toContain("Arizona Diamondbacks");
-    expect(container.textContent).toContain("Microsoft + Carvana");
+    expect(container.textContent).toContain("Arizona State Baseball");
+    expect(container.textContent).toContain("Healdsburg Prune Packers");
     expect(container.textContent).toContain("platform is in development");
     expect(container.textContent).not.toContain("BASEBALL OPS");
     expect(container.textContent).not.toContain("Operations / systems");
@@ -145,6 +146,29 @@ describe("About page", () => {
     expect(container.querySelector('a[aria-label="Open Lucas Rumpler LinkedIn profile"]')).not.toBeNull();
     expect(container.querySelector('a[aria-label="Open Lucas Rumpler LinkedIn profile from External References"]')).not.toBeNull();
     expect(container.querySelector('a[href="https://lukerumpler.com/"]')).toBeNull();
-    expect(container.textContent).not.toContain("Portfolio");
+    expect(container.textContent).toContain("portfolio");
+  });
+
+  it("renders the uploaded baseball operations portfolio download link", async () => {
+    const container = document.createElement("div");
+    document.body.appendChild(container);
+    await act(async () => {
+      root = createRoot(container);
+      root.render(<About />);
+    });
+
+    const portfolioLink = container.querySelector(
+      'a[download="Lucas-Rumpler-Baseball-Operations-Portfolio-2026.docx"]',
+    );
+    expect(portfolioLink).not.toBeNull();
+    expect(portfolioLink.getAttribute("href")).toBe(
+      "/manus-storage/public/LucasRumplerBaseballPortfolio2026_dee37fc9.docx",
+    );
+    expect(portfolioLink.getAttribute("aria-label")).toBe(
+      "Download Lucas Rumpler baseball operations portfolio",
+    );
+    expect(portfolioLink.textContent).toContain(
+      "Download baseball operations portfolio",
+    );
   });
 });

@@ -1,13 +1,13 @@
 import React, { useEffect, useState } from 'react';
-import { ArrowUpRight, BarChart3, Download, ExternalLink, Mail, Radar, ShieldCheck } from 'lucide-react';
+import { ArrowUpRight, BarChart3, Download, ExternalLink, FileText, Mail, Radar, ShieldCheck } from 'lucide-react';
 import { C, px, sans } from '../constants/colors.js';
 import { Badge, Panel } from '../components/atoms.jsx';
 
 const experience = [
-  { organization: 'San Diego Padres', role: 'Operations Assistant', detail: 'Clubhouse operations, organizational events, transportation, and exposure to baseball operations workflows, BATS, and video systems.', accent: C.teal },
-  { organization: 'Arizona Fall League', role: 'Finance Associate', detail: 'Invoice accuracy, reimbursement visibility, Power BI dashboarding, and multi-year financial data organization for the MLB Office of the Commissioner.', accent: C.amber },
-  { organization: 'Arizona Diamondbacks', role: 'Guest Relations Representative', detail: 'VIP services, ADA support, event operations, and guest experience across the MLB Draft Combine, playoffs, and 2023 World Series.', accent: C.rust },
-  { organization: 'Microsoft + Carvana', role: 'Technology & data operations', detail: 'Technical support for small businesses and high-volume, confidential multi-state transactions requiring careful systems thinking and accuracy.', accent: C.slate },
+  { organization: 'San Diego Padres', role: 'Spring Training Operations Assistant', detail: 'Clubhouse operations, transportation, events, facility readiness, daily batting practice, and exposure to Baseball Operations, Player Development, Video Operations, BATS, and pitching-evaluation workflows.', accent: C.teal },
+  { organization: 'Arizona Fall League', role: 'Finance + Business Development Associate', detail: 'Invoices, reimbursements, vendor payments, multi-year spending analysis, and a Power BI dashboard supporting MLB league-office budget review.', accent: C.amber },
+  { organization: 'Arizona State Baseball', role: 'Student Manager', detail: 'Field and cage setup, player support, Synergy and Yakkertech pitch-tracking capture, and a first-hand view of how collegiate staff use video and data to prepare.', accent: C.rust },
+  { organization: 'Healdsburg Prune Packers', role: 'Vice President of Operations', detail: 'Recruiting and training interns, coordinating ticketing, promotions, statistics, housing, game-day logistics, and a live-videography system for a championship summer program.', accent: C.slate },
 ];
 
 const principles = [
@@ -68,8 +68,8 @@ export default function About() {
         <Panel title="Lucas Rumpler" accent={C.teal} badge="Baseball operations + scouting">
           <div style={{ padding:'15px 14px 14px' }}>
             <div style={sans({ fontSize:18, fontWeight:800, color:C.text, letterSpacing:'-.025em', lineHeight:1.2 })}>Building a better connection between scouting and analytics.</div>
-            <p style={sans({ margin:'10px 0 0', maxWidth:720, fontSize:12, lineHeight:1.65, color:C.text2 })}>I’m Lucas Rumpler, a baseball operations and scouting professional with a B.A. in Business & Statistics from Arizona State University. SKIP is my working attempt to bring the observations, data, context, and decision questions around a player into one place.</p>
-            <p style={sans({ margin:'9px 0 0', maxWidth:720, fontSize:12, lineHeight:1.65, color:C.text2 })}>The platform is in development. Some phases run on live MLB Stats API and Baseball Savant data, while other tools are still being tested and refined.</p>
+            <p style={sans({ margin:'10px 0 0', maxWidth:720, fontSize:12, lineHeight:1.65, color:C.text2 })}>I’m Lucas Rumpler, a first-generation Arizona State University graduate focused on baseball operations, scouting, contracts, systems, and video. My background spans San Diego Padres Spring Training, the Arizona Fall League, collegiate baseball, and game-day operations. SKIP is my working attempt to bring the observations, data, context, and decision questions around a player into one place.</p>
+            <p style={sans({ margin:'9px 0 0', maxWidth:720, fontSize:12, lineHeight:1.65, color:C.text2 })}>The platform is in development. It uses public and third-party sources only, labels live, cached, calculated, and unavailable values, and is being designed so authorized club data—such as tracking, video, and internal baseball systems—can be added later without pretending those feeds exist today.</p>
             <div style={{ display:'flex', flexWrap:'wrap', gap:7, marginTop:13 }}>
               <a href="https://www.linkedin.com/in/lucasrumpler/" target="_blank" rel="noreferrer" aria-label="Open Lucas Rumpler LinkedIn profile" style={sans({ display:'inline-flex', alignItems:'center', gap:5, padding:'5px 8px', border:`1px solid ${C.border}`, borderRadius:6, color:C.teal, background:C.tealSoft, textDecoration:'none', fontSize:10, fontWeight:800 })}>LinkedIn <ExternalLink size={11} /></a>
             </div>
@@ -114,8 +114,9 @@ export default function About() {
       </div>
 
       <div className="skip-about-references-grid" style={{ display:'grid', gridTemplateColumns:'minmax(0,1fr)', gap:12 }}>
-        <Panel title="External references" accent={C.slate} badge="Public links + resume">
+        <Panel title="External references" accent={C.slate} badge="Public links + portfolio">
           <div style={{ padding:14, display:'flex', flexDirection:'column', gap:8 }}>
+            <a href="/manus-storage/public/LucasRumplerBaseballPortfolio2026_dee37fc9.docx" download="Lucas-Rumpler-Baseball-Operations-Portfolio-2026.docx" aria-label="Download Lucas Rumpler baseball operations portfolio" style={{ display:'flex', alignItems:'center', justifyContent:'space-between', gap:8, padding:'10px 11px', border:`1px solid ${C.purple}`, borderRadius:7, background:C.purple, color:'#fff', textDecoration:'none', boxShadow:`0 5px 14px color-mix(in srgb, ${C.purple} 22%, transparent)` }}><span style={{ display:'flex', alignItems:'center', gap:7, ...sans({ fontSize:10.5, fontWeight:800 }) }}><FileText size={14} color="#fff" /> Download baseball operations portfolio</span><ArrowUpRight size={13} color="#fff" /></a>
             <a href="/manus-storage/LucasRumplerResumeandCV_4ca8c2eb.pdf" download="Lucas-Rumpler-Resume-and-CV.pdf" aria-label="Download Lucas Rumpler resume" style={{ display:'flex', alignItems:'center', justifyContent:'space-between', gap:8, padding:'10px 11px', border:`1px solid ${C.teal}`, borderRadius:7, background:C.teal, color:'#fff', textDecoration:'none', boxShadow:`0 5px 14px color-mix(in srgb, ${C.teal} 22%, transparent)` }}><span style={{ display:'flex', alignItems:'center', gap:7, ...sans({ fontSize:10.5, fontWeight:800 }) }}><Download size={14} color="#fff" /> Download resume</span><ArrowUpRight size={13} color="#fff" /></a>
             <a href="mailto:lukerumpler@gmail.com" style={{ display:'flex', alignItems:'center', justifyContent:'space-between', gap:8, padding:'8px 9px', border:`1px solid ${C.border}`, borderRadius:7, background:C.surface2, color:C.text, textDecoration:'none' }}><span style={{ display:'flex', alignItems:'center', gap:7, ...sans({ fontSize:10.5, fontWeight:800 }) }}><Mail size={13} color={C.teal} /> lukerumpler@gmail.com</span><ArrowUpRight size={12} color={C.text3} /></a>
             <a href="https://www.linkedin.com/in/lucasrumpler/" target="_blank" rel="noreferrer" aria-label="Open Lucas Rumpler LinkedIn profile from External References" style={{ display:'flex', alignItems:'center', justifyContent:'space-between', gap:8, padding:'8px 9px', border:`1px solid ${C.border}`, borderRadius:7, background:C.surface2, color:C.text, textDecoration:'none', ...sans({ fontSize:10.5, fontWeight:800 }) }}>LinkedIn profile <ExternalLink size={12} color={C.text3} /></a>
