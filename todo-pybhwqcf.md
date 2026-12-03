@@ -76,7 +76,7 @@
 - [x] Inspect existing scheduled refresh endpoints, daily provider gates, and durable cache behavior
 - [x] Confirm the preferred morning refresh time and select the safe background refresh approach
 - [x] Retain and regression-test the existing idempotent daily refresh path without bypassing provider request budgets or telemetry
-- [ ] Verify the retained 09:00 UTC schedule with one successful current-deployment Heartbeat callback, then restore and confirm its daily cadence
+- [x] Verify the retained 09:00 UTC schedule with one successful current-deployment Heartbeat callback, then restore and confirm its daily cadence (run `3MNUhbwGDHyhwengaf5DhX` completed 2026-12-03 09:01:06 UTC with HTTP 200; next run 2026-12-04 09:00:00 UTC)
 - [x] Save and report the daily automatic-update setup and its management path
 - [x] Verify the retained 09:00 UTC Savant warm-up is enabled, its deployed callback is protected, and it has a future execution without creating a duplicate job
 - [x] Inventory every active baseball-data provider, its product role, refresh policy, cache behavior, and fallback boundary
