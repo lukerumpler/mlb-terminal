@@ -1,0 +1,125 @@
+# Project TODO
+
+- [x] Inspect existing cache telemetry, Settings alerts, and workspace navigation contracts
+- [x] Add a live cache-health dashboard using existing provider telemetry without generating additional provider requests
+- [x] Add evidence-based live alert sources to the Settings alert area with clear provenance and empty states
+- [x] Add a compact, accessible mobile workspace switcher for the combined navigation model
+- [x] Add regression coverage and validate the new dashboard, alert, and mobile navigation behavior
+- [x] Keep the cache-health dashboard populated and visibly refreshing during manual or scheduled telemetry rereads
+- [x] Add regression coverage for the non-blank cache-dashboard refresh state and rerun validation
+- [x] Save and report the verified operations-dashboard update
+- [x] Audit current runtime, browser, network, and provider behavior for concrete optimization opportunities
+- [x] Audit client request deduplication, staged loading, cache TTLs, and retry boundaries across high-traffic data flows
+- [x] Review production build, dependency, accessibility, and test-quality signals for verified release gaps
+- [x] Implement and test only high-impact, evidence-based fixes discovered during the audit
+- [x] Run final release validation, checkpoint, and report the master optimization result
+- [x] Trace the current Playoff Odds and Team WAR provenance, fallback eligibility, and unavailable-state behavior
+- [x] Replace unsupported unavailable metric displays with transparent verified or calculated values only where the available data supports them
+- [x] Correct Team Leaders player-photo cropping so official headshots keep faces centered and visible
+- [x] Add regression coverage and validate the affected metric and photo presentation paths
+- [x] Publish and report the metric-availability and photo-framing fixes
+- [x] Inspect team visual tokens, profile composition, existing news contracts, and low-contrast color usage
+- [x] Strengthen selected-team visual identity on Team Overview and player profiles without obscuring verified data
+- [x] Add a sourced Team News view to Team Overview with clear provider and freshness states
+- [x] Improve readable contrast for team palettes, including Padres brown, across the new and affected team-context elements
+- [x] Add regression coverage and validate responsive desktop/mobile rendering
+- [x] Publish and report the team-context visual improvements
+- [x] Inspect shared chart colors and selected-team accent usage for a readable theme preview
+- [x] Apply a reversible selected-team chart color preview without changing metric values or comparison semantics
+- [x] Validate the chart-color preview at desktop and mobile widths
+- [x] Deliver the preview and implementation options
+- [x] Inspect the default-team path and current Padres Team Overview presentation
+- [x] Set San Diego Padres as the default Team Overview and refine its readable team treatment
+- [x] Add regression coverage and validate Padres desktop and mobile views
+- [x] Publish and report the Padres-default Overview release
+- [x] Inspect existing venue, Settings, schedule, cache, and provenance contracts for the requested additions
+- [x] Add verified Petco Park and stadium context to the Padres Operations workspace
+- [x] Add a sourced Padres recent-games card using official completed schedule results
+- [x] Add a persistent user-selected default-team option to Settings and apply it safely at Team Overview startup
+- [x] Add regression coverage and validate desktop/mobile Operations, recent-games, and default-preference workflows
+- [x] Publish and report the verified Padres Operations and preference release
+- [x] Record relevant attachment guidance separately: keep production audit checks in the release gate and defer Vercel/PR and development-toolchain remediation to dedicated work
+- [x] Reconcile and preserve the shared complete-population radar benchmark through the Padres Operations release
+- [x] Add an App-level regression proving a stored default-team preference becomes the initial Team Overview selection
+- [x] Add targeted Operations and Settings UI regressions covering recent results, Petco Park context, and the saved default-team control when browser automation is unavailable
+- [x] Finalize an attachment-guidance note that distinguishes this release’s adopted checks from deferred Vercel/PR and development-toolchain remediation
+- [x] Save a checkpoint and deliver the verified Padres Operations and preference release report
+- [x] Save the validated Padres Operations and default-team-preference release checkpoint
+- [x] Deliver the final Padres Operations and preference release report
+- [x] Deliver the user-facing Padres Operations and preference release report
+- [x] Inspect existing schedule, game metadata, venue, cache, and Operations request-boundary contracts
+- [x] Add an official schedule-derived winning or losing streak summary to Recent Results
+- [x] Add a verified Petco Park game-time and weather module with transparent live, scheduled, cached, and unavailable states
+- [x] Add regression coverage and validate the Operations presentation at desktop and mobile widths
+- [x] Publish and report the verified streak and Petco Park context release
+- [x] Reconcile and preserve the shared front-office source refinements while adding Operations context
+- [x] Capture explicit desktop and mobile visual evidence for the Operations streak and Petco Park game-context panels after the schedule snapshot resolves, or document an upstream blocker with alternate verifiable rendering evidence
+- [x] Save and report the validated streak and Petco Park context release
+- [x] Reconcile and preserve the shared selected-team source-isolation refinements in the final Operations release
+- [x] Inspect the validated checkpoint, GitHub main, open pull requests, and all branch tips
+- [x] Synchronize the validated release to GitHub main and verify the remote commit
+- [x] Audit every active repository branch for duplicated work, quality gaps, merge readiness, and safe optimization opportunities
+- [x] Implement and validate only branch optimizations that are safe, source-backed, and non-conflicting
+- [x] Save and report the GitHub main synchronization and branch-audit results
+- [x] Inventory managed-release versus GitHub-main changes and retain all GitHub-only Vercel deployment safeguards
+- [x] Create a dedicated reconciliation branch from current GitHub main without force-pushing or replacing history
+- [x] Integrate source-backed managed-project improvements and resolve conflicts without deleting GitHub-main behavior
+- [x] Run the complete release gate on the reconciliation branch and open a normal pull request to GitHub main
+- [x] Report the reconciliation pull request and all-branch optimization disposition
+- [x] Audit current GitHub branch-protection configuration, workflow names, stale Vercel branches, and broad code-health signals
+- [x] Add a GitHub Actions workflow that runs the verified Padres Operations streak and Petco Park regression suite
+- [x] Complete a source-backed debugging and optimization audit; retain the clean functional code path rather than introducing a speculative refactor
+- [x] Validate the current protected main branch locally and through the successful GitHub Actions Padres Operations workflow
+- [x] Require successful GitHub validation checks before future merges to main
+- [x] Delete only the confirmed stale fix/vercel-* branches after the protected release is merged
+- [x] Save and report the completed repository hardening and optimization release
+- [x] Inspect existing scheduled refresh endpoints, daily provider gates, and durable cache behavior
+- [x] Confirm the preferred morning refresh time and select the safe background refresh approach
+- [x] Retain and regression-test the existing idempotent daily refresh path without bypassing provider request budgets or telemetry
+- [x] Verify the retained 09:00 UTC schedule with one successful current-deployment Heartbeat callback, then restore and confirm its daily cadence (run `3MNUhbwGDHyhwengaf5DhX` completed 2026-12-03 09:01:06 UTC with HTTP 200; next run 2026-12-04 09:00:00 UTC)
+- [x] Save and report the daily automatic-update setup and its management path
+- [x] Verify the retained 09:00 UTC Savant warm-up is enabled, its deployed callback is protected, and it has a future execution without creating a duplicate job
+- [x] Inventory every active baseball-data provider, its product role, refresh policy, cache behavior, and fallback boundary
+- [x] Separate observed MLB and Baseball Savant upstream limitations from application-side reliability risks using source and runtime evidence
+- [x] Identify realistic supplemental data sources and safe fixes without weakening data provenance or provider request limits
+- [x] Deliver a beginner-friendly data-source reliability rundown and prioritized improvement options
+- [x] Compare the proposed six-layer SKIP data stack with the current MLB, Savant, FanGraphs, contract, news, and internal-calculation architecture
+- [x] Validate Chadwick Register and Retrosheet as identity and historical-data supplements, including license and update constraints
+- [x] Define a source-governed player identity model and the integration prerequisites for commercial operational redundancy
+- [x] Deliver a practical field-matrix and phased data-stack implementation roadmap for approval before adding any new provider
+- [x] Inspect the synchronized schema, database helpers, provider contracts, and existing cache metadata before adding normalized records
+- [x] Add master-data tables and migrations for player, team, game, venue, and provider-identity records without populating unverified data
+- [x] Add a Chadwick Register ingestion and exact MLBAM-first identity crosswalk with update provenance and conservative conflict handling
+- [x] Add durable cross-instance provider lock and daily-budget coordination without weakening the current per-instance safeguards
+- [x] Add migrations, focused regressions, full validation, and a source-governed implementation report
+
+- [x] Inventory current runtime, provider, client-loading, dependency, and test signals after the latest shared synchronization
+- [x] Diagnose verified request-control, data-loading, and maintainability risks without expanding provider budgets or fabricating metrics
+- [x] Implement only high-impact, source-safe master debugging improvements and preserve concurrent work
+- [x] Add focused regressions and run the complete release gate for the master-debugging changes
+- [x] Publish and report the verified master-debugging release, separately tracking any time-dependent scheduled-callback observation
+
+- [x] Inspect the live ticker implementation, animation/reduced-motion rules, current runtime signals, and synchronized branch state
+- [x] Smooth the ticker’s rendering and update behavior without adding provider requests or obscuring live/cached status
+- [x] Compile and validate the current shared codebase and branch state with targeted and full release checks
+- [x] Publish the verified ticker improvement and report the deployed version and branch-validation result
+
+- [x] Reconfirm the sole Savant Heartbeat task, deployed callback route, authentication contract, and production reachability after the missing execution window
+- [x] Diagnose the missing scheduler execution record without adding a duplicate job or changing the daily refresh budget
+- [x] Apply and validate only an evidence-backed non-duplicating scheduler repair, or document the control-plane limitation precisely
+- [x] Publish and report the verified scheduler diagnosis or repair while preserving the live ticker release
+
+- [x] Retry execution-record verification for the same enabled daily Savant task without changing cadence, creating another task, or forcing a provider refresh
+- [x] Report the retried scheduler result accurately and retain the successful-callback requirement unless concrete execution evidence appears
+
+- [x] Inspect current master-data, import-provenance, authorization, and provider-readiness contracts for future club-authorized feeds
+- [x] Define and document two viable authorized-feed operating models before selecting the implementation boundary
+- [x] Design provider-neutral normalized contracts for session, athlete, device, pitch, batted-ball, and workload records with explicit provenance
+- [x] Implement an authorization-gated provider readiness registry, validation pipeline, import ledger, and disabled-by-default interface without vendor credentials or data
+- [x] Add source-safety and normalization regressions, run full release validation, and document exact onboarding steps for authorized BATS, TrackMan, Rapsodo, Hawkeye, or MLB feeds
+- [x] Publish and report the data-ready foundation while distinguishing implemented infrastructure from not-yet-authorized vendor connections (published checkpoint `af442780`; no vendor connections or data were added)
+
+- [x] Implement the selected live-feed-ready receiver model: signed-event contract, idempotent receipt ledger, queue-ready validation boundary, and disabled-by-default provider registry
+- [x] Implement a minimal provider-neutral normalization worker that maps documented approved receipt content into tracking session, participant, event, and unit-bearing measurement records without name matching
+- [x] Add normalization regressions for success, repeat-safe processing, unmatched participants, and rejection of undocumented or unitless measurements
+- [x] Re-run the full release gate after normalization coverage and record the validated result
