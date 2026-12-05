@@ -27,7 +27,13 @@ const TEAM_ALIASES = {
   DET: ["DET", "DETROIT TIGERS", "TIGERS"],
   HOU: ["HOU", "HOUSTON ASTROS", "ASTROS"],
   KC: ["KC", "KCR", "KANSAS CITY ROYALS", "ROYALS"],
-  LAA: ["LAA", "ANA", "LOS ANGELES ANGELS", "LOS ANGELES ANGELS OF ANAHEIM", "ANGELS"],
+  LAA: [
+    "LAA",
+    "ANA",
+    "LOS ANGELES ANGELS",
+    "LOS ANGELES ANGELS OF ANAHEIM",
+    "ANGELS",
+  ],
   LAD: ["LAD", "LOS ANGELES DODGERS", "DODGERS"],
   MIA: ["MIA", "FLA", "MIAMI MARLINS", "MARLINS"],
   MIL: ["MIL", "MILWAUKEE BREWERS", "BREWERS"],
@@ -66,16 +72,21 @@ function canonicalTeamAbbreviation(value) {
 
 function findWarRow(rows, requestedTeam) {
   const target = canonicalTeamAbbreviation(requestedTeam);
-  return (Array.isArray(rows) ? rows : []).find(row => {
-    const rowAbbr = canonicalTeamAbbreviation(row.teamAbbreviation || row.abbr || row.team);
-    return rowAbbr && target && rowAbbr === target;
-  }) || null;
+  return (
+    (Array.isArray(rows) ? rows : []).find(row => {
+      const rowAbbr = canonicalTeamAbbreviation(
+        row.teamAbbreviation || row.abbr || row.team
+      );
+      return rowAbbr && target && rowAbbr === target;
+    }) || null
+  );
 }
 
 function sourceFreshness(financials, warData) {
   const values = [financials?.freshness, warData?.freshness].filter(Boolean);
   if (values.includes("stale-cached")) return "stale-cached";
-  if (values.includes("daily-cached") || values.includes("cached")) return "cached";
+  if (values.includes("daily-cached") || values.includes("cached"))
+    return "cached";
   return "live";
 }
 
@@ -85,14 +96,20 @@ function durableEfficiencyKey(team, season, payrollBasis) {
 
 function payrollAmount(financials, payrollBasis) {
   if (payrollBasis === "taxPayroll") return financials?.tax?.taxPayroll;
-  if (payrollBasis === "totalTaxPayroll") return financials?.tax?.totalTaxPayroll;
+  if (payrollBasis === "totalTaxPayroll")
+    return financials?.tax?.totalTaxPayroll;
   return financials?.payroll?.[payrollBasis];
 }
 
 export function calculateSalaryWarEfficiency({ payrollUsd, totalWar }) {
   const payroll = Number(payrollUsd);
   const war = Number(totalWar);
-  if (!Number.isFinite(payroll) || payroll <= 0 || !Number.isFinite(war) || war <= 0) {
+  if (
+    !Number.isFinite(payroll) ||
+    payroll <= 0 ||
+    !Number.isFinite(war) ||
+    war <= 0
+  ) {
     return { dollarsPerWar: null, warPer100m: null };
   }
   return {
@@ -107,9 +124,16 @@ export function calculateSalaryWarEfficiency({ payrollUsd, totalWar }) {
  * Only produced when two or more providers agree the team is above replacement.
  */
 export function calculateEfficiencyRange({ payrollUsd, totalSummary }) {
-  if (!totalSummary || totalSummary.n < 2 || !(totalSummary.min > 0)) return null;
-  const atLow = calculateSalaryWarEfficiency({ payrollUsd, totalWar: totalSummary.min });
-  const atHigh = calculateSalaryWarEfficiency({ payrollUsd, totalWar: totalSummary.max });
+  if (!totalSummary || totalSummary.n < 2 || !(totalSummary.min > 0))
+    return null;
+  const atLow = calculateSalaryWarEfficiency({
+    payrollUsd,
+    totalWar: totalSummary.min,
+  });
+  const atHigh = calculateSalaryWarEfficiency({
+    payrollUsd,
+    totalWar: totalSummary.max,
+  });
   if (atLow.warPer100m == null || atHigh.warPer100m == null) return null;
   return {
     warPer100mLow: atLow.warPer100m,
@@ -130,36 +154,67 @@ function describeSplitProviders(consensus) {
   const batting = providerLabel(consensus.batting);
   const pitching = providerLabel(consensus.pitching);
   if (batting && pitching) {
-    return batting === pitching ? batting : `${batting} (batting) · ${pitching} (pitching)`;
+    return batting === pitching
+      ? batting
+      : `${batting} (batting) · ${pitching} (pitching)`;
   }
   return batting || pitching || null;
 }
 
-export function calculateBlendedWar({ fanGraphsWar, baseballReferenceWar, fanGraphsDefensiveWar = null, baseballReferenceDefensiveWar = null }) {
-  const numeric = value => value == null || value === "" ? null : Number(value);
+export function calculateBlendedWar({
+  fanGraphsWar,
+  baseballReferenceWar,
+  fanGraphsDefensiveWar = null,
+  baseballReferenceDefensiveWar = null,
+}) {
+  const numeric = value =>
+    value == null || value === "" ? null : Number(value);
   const fWAR = numeric(fanGraphsWar);
   const bWAR = numeric(baseballReferenceWar);
-  const defensiveValues = [numeric(fanGraphsDefensiveWar), numeric(baseballReferenceDefensiveWar)].filter(Number.isFinite);
+  const defensiveValues = [
+    numeric(fanGraphsDefensiveWar),
+    numeric(baseballReferenceDefensiveWar),
+  ].filter(Number.isFinite);
   return {
     fWAR: Number.isFinite(fWAR) ? fWAR : null,
     bWAR: Number.isFinite(bWAR) ? bWAR : null,
-    blendedWAR: Number.isFinite(fWAR) && Number.isFinite(bWAR)
-      ? Number(((fWAR + bWAR) / 2).toFixed(1))
-      : Number.isFinite(fWAR) ? fWAR : Number.isFinite(bWAR) ? bWAR : null,
-    defensiveAverage: defensiveValues.length === 2
-      ? Number(((defensiveValues[0] + defensiveValues[1]) / 2).toFixed(1))
-      : null,
-    defensiveMethodology: defensiveValues.length === 2
-      ? "Average of comparable FanGraphs and Baseball-Reference defensive WAR"
-      : "Unavailable unless both providers expose comparable defensive WAR",
+    blendedWAR:
+      Number.isFinite(fWAR) && Number.isFinite(bWAR)
+        ? Number(((fWAR + bWAR) / 2).toFixed(1))
+        : Number.isFinite(fWAR)
+          ? fWAR
+          : Number.isFinite(bWAR)
+            ? bWAR
+            : null,
+    defensiveAverage:
+      defensiveValues.length === 2
+        ? Number(((defensiveValues[0] + defensiveValues[1]) / 2).toFixed(1))
+        : null,
+    defensiveMethodology:
+      defensiveValues.length === 2
+        ? "Average of comparable FanGraphs and Baseball-Reference defensive WAR"
+        : "Unavailable unless both providers expose comparable defensive WAR",
   };
 }
 
-export function normalizeEfficiencyRecord({ team, season, payrollBasis, financials, warData, warRow, fanGraphsRow = null, baseballReferenceRow = null, warnings = [] }) {
+export function normalizeEfficiencyRecord({
+  team,
+  season,
+  payrollBasis,
+  financials,
+  warData,
+  warRow,
+  fanGraphsRow = null,
+  baseballReferenceRow = null,
+  warnings = [],
+}) {
   const payroll = payrollAmount(financials, payrollBasis);
   const payrollUsd = payroll == null ? null : Number(payroll);
-  const fWARRow = fanGraphsRow || (warData?.source === "FanGraphs" ? warRow : null);
-  const bWARRow = baseballReferenceRow || (warData?.source === "Baseball-Reference" ? warRow : null);
+  const fWARRow =
+    fanGraphsRow || (warData?.source === "FanGraphs" ? warRow : null);
+  const bWARRow =
+    baseballReferenceRow ||
+    (warData?.source === "Baseball-Reference" ? warRow : null);
   const blend = calculateBlendedWar({
     fanGraphsWar: fWARRow?.totalWAR,
     baseballReferenceWar: bWARRow?.totalWAR,
@@ -168,12 +223,28 @@ export function normalizeEfficiencyRecord({ team, season, payrollBasis, financia
   });
   const totalWar = blend.blendedWAR;
   const consensus = buildWarConsensus([
-    fWARRow && { provider: "FanGraphs", total: fWARRow.totalWAR, batting: fWARRow.battingWAR, pitching: fWARRow.pitchingWAR, defensive: fWARRow.defensiveWAR },
-    bWARRow && { provider: "Baseball-Reference", total: bWARRow.totalWAR, batting: bWARRow.battingWAR, pitching: bWARRow.pitchingWAR, defensive: bWARRow.defensiveWAR },
+    fWARRow && {
+      provider: "FanGraphs",
+      total: fWARRow.totalWAR,
+      batting: fWARRow.battingWAR,
+      pitching: fWARRow.pitchingWAR,
+      defensive: fWARRow.defensiveWAR,
+    },
+    bWARRow && {
+      provider: "Baseball-Reference",
+      total: bWARRow.totalWAR,
+      batting: bWARRow.battingWAR,
+      pitching: bWARRow.pitchingWAR,
+      defensive: bWARRow.defensiveWAR,
+    },
   ]);
   const efficiency = calculateSalaryWarEfficiency({ payrollUsd, totalWar });
-  const efficiencyRange = calculateEfficiencyRange({ payrollUsd, totalSummary: consensus.total });
-  const complete = efficiency.dollarsPerWar != null && efficiency.warPer100m != null;
+  const efficiencyRange = calculateEfficiencyRange({
+    payrollUsd,
+    totalSummary: consensus.total,
+  });
+  const complete =
+    efficiency.dollarsPerWar != null && efficiency.warPer100m != null;
   const freshness = sourceFreshness(financials, warData);
   return {
     found: complete,
@@ -185,7 +256,10 @@ export function normalizeEfficiencyRecord({ team, season, payrollBasis, financia
       amountUsd: Number.isFinite(payrollUsd) ? payrollUsd : null,
       basis: payrollBasis,
       source: financials?.source || "Spotrac",
-      sourceUrl: financials?.sourceUrls?.payroll || financials?.payroll?.sourceUrl || null,
+      sourceUrl:
+        financials?.sourceUrls?.payroll ||
+        financials?.payroll?.sourceUrl ||
+        null,
       retrievedAt: financials?.retrievedAt || null,
       freshness: financials?.freshness || "unavailable",
     },
@@ -212,15 +286,32 @@ export function normalizeEfficiencyRecord({ team, season, payrollBasis, financia
       defensive: blend.defensiveAverage,
       defensiveFanGraphs: fWARRow?.defensiveWAR ?? null,
       defensiveBaseballReference: bWARRow?.defensiveWAR ?? null,
-      provider: blend.fWAR != null && blend.bWAR != null
-        ? "FanGraphs + Baseball-Reference"
-        : fWARRow ? "FanGraphs" : bWARRow ? "Baseball-Reference" : "Unavailable",
-      methodology: blend.fWAR != null && blend.bWAR != null ? "Blended fWAR/bWAR average" : fWARRow ? "fWAR" : bWARRow ? "bWAR/rWAR" : "Unavailable",
+      provider:
+        blend.fWAR != null && blend.bWAR != null
+          ? "FanGraphs + Baseball-Reference"
+          : fWARRow
+            ? "FanGraphs"
+            : bWARRow
+              ? "Baseball-Reference"
+              : "Unavailable",
+      methodology:
+        blend.fWAR != null && blend.bWAR != null
+          ? "Blended fWAR/bWAR average"
+          : fWARRow
+            ? "fWAR"
+            : bWARRow
+              ? "bWAR/rWAR"
+              : "Unavailable",
       defensiveMethodology: blend.defensiveMethodology,
-      sourceUrl: warData?.sourceUrls?.aggregate || warData?.sourceUrls?.batting || null,
+      sourceUrl:
+        warData?.sourceUrls?.aggregate || warData?.sourceUrls?.batting || null,
       sourceUrls: {
-        fanGraphs: warData?.providerSnapshots?.fanGraphs?.sourceUrls || (fWARRow ? warData?.sourceUrls : null),
-        baseballReference: warData?.providerSnapshots?.baseballReference?.sourceUrls || (bWARRow ? warData?.sourceUrls : null),
+        fanGraphs:
+          warData?.providerSnapshots?.fanGraphs?.sourceUrls ||
+          (fWARRow ? warData?.sourceUrls : null),
+        baseballReference:
+          warData?.providerSnapshots?.baseballReference?.sourceUrls ||
+          (bWARRow ? warData?.sourceUrls : null),
       },
       retrievedAt: warData?.retrievedAt || null,
       freshness: warData?.freshness || "unavailable",
@@ -234,22 +325,41 @@ export function normalizeEfficiencyRecord({ team, season, payrollBasis, financia
     sourceUrls: {
       payroll: financials?.sourceUrls?.payroll || null,
       tax: financials?.sourceUrls?.tax || null,
-      war: warData?.sourceUrls?.aggregate || warData?.sourceUrls?.batting || null,
+      war:
+        warData?.sourceUrls?.aggregate || warData?.sourceUrls?.batting || null,
     },
     retrievedAt: new Date().toISOString(),
     freshness,
-    warnings: [...warnings,
+    warnings: [
+      ...warnings,
       // Name the missing provider only when the other one really supplied the number;
       // when neither did, the "Team WAR unavailable" warnings above already say so.
-      ...(blend.fWAR == null && blend.bWAR != null ? ["FanGraphs fWAR unavailable; WAR uses Baseball-Reference only"] : []),
-      ...(blend.bWAR == null && blend.fWAR != null ? ["Baseball-Reference bWAR unavailable; WAR uses FanGraphs only"] : []),
-      ...(consensus.agreement === "low" ? [`Provider team WAR differs by ${consensus.total.spread.toFixed(1)}; the blended value is approximate`] : []),
-      ...(Number.isFinite(totalWar) && totalWar <= 0 && payrollUsd > 0
-        ? ["Total WAR is zero or negative, so a salary-per-WAR ratio is not defined; the WAR values are still shown"]
+      ...(blend.fWAR == null && blend.bWAR != null
+        ? ["FanGraphs fWAR unavailable; WAR uses Baseball-Reference only"]
         : []),
-      ...(blend.defensiveAverage == null ? ["Defensive WAR blend unavailable because both comparable provider fields were not present"] : []),
-      ...(financials?.freshness === "stale-cached" ? ["Payroll is stale-cached"] : []),
-      ...(warData?.freshness === "stale-cached" ? ["WAR is stale-cached"] : [])],
+      ...(blend.bWAR == null && blend.fWAR != null
+        ? ["Baseball-Reference bWAR unavailable; WAR uses FanGraphs only"]
+        : []),
+      ...(consensus.agreement === "low"
+        ? [
+            `Provider team WAR differs by ${consensus.total.spread.toFixed(1)}; the blended value is approximate`,
+          ]
+        : []),
+      ...(Number.isFinite(totalWar) && totalWar <= 0 && payrollUsd > 0
+        ? [
+            "Total WAR is zero or negative, so a salary-per-WAR ratio is not defined; the WAR values are still shown",
+          ]
+        : []),
+      ...(blend.defensiveAverage == null
+        ? [
+            "Defensive WAR blend unavailable because both comparable provider fields were not present",
+          ]
+        : []),
+      ...(financials?.freshness === "stale-cached"
+        ? ["Payroll is stale-cached"]
+        : []),
+      ...(warData?.freshness === "stale-cached" ? ["WAR is stale-cached"] : []),
+    ],
   };
 }
 
@@ -259,31 +369,65 @@ async function fetchEfficiencyRecord(team, season, payrollBasis) {
     getTeamFinancialSnapshot(team, season),
     loadAggregateWar(season),
   ]);
-  const financials = financialResult.status === "fulfilled" ? financialResult.value : null;
-  const warData = warResult.status === "fulfilled" ? warResult.value?.data || warResult.value : null;
-  if (financialResult.status === "rejected") warnings.push("Spotrac payroll unavailable");
-  if (warResult.status === "rejected") warnings.push("Team WAR unavailable from FanGraphs and Baseball-Reference");
+  const financials =
+    financialResult.status === "fulfilled" ? financialResult.value : null;
+  const warData =
+    warResult.status === "fulfilled"
+      ? warResult.value?.data || warResult.value
+      : null;
+  if (financialResult.status === "rejected")
+    warnings.push("Spotrac payroll unavailable");
+  if (warResult.status === "rejected")
+    warnings.push("Team WAR unavailable from FanGraphs and Baseball-Reference");
   const fanGraphsData = warData?.providerSnapshots?.fanGraphs;
   const baseballReferenceData = warData?.providerSnapshots?.baseballReference;
   const warRow = findWarRow(warData?.teams, team);
-  const fanGraphsRow = findWarRow(fanGraphsData?.teams, team) || (warData?.source === "FanGraphs" ? warRow : null);
-  const baseballReferenceRow = findWarRow(baseballReferenceData?.teams, team) || (warData?.source === "Baseball-Reference" ? warRow : null);
-  if (!fanGraphsRow && !baseballReferenceRow) warnings.push("No verified team WAR row matched the requested team");
-  if (!financials?.found) warnings.push("No verified team payroll matched the requested team");
-  return normalizeEfficiencyRecord({ team, season, payrollBasis, financials, warData, warRow, fanGraphsRow, baseballReferenceRow, warnings });
+  const fanGraphsRow =
+    findWarRow(fanGraphsData?.teams, team) ||
+    (warData?.source === "FanGraphs" ? warRow : null);
+  const baseballReferenceRow =
+    findWarRow(baseballReferenceData?.teams, team) ||
+    (warData?.source === "Baseball-Reference" ? warRow : null);
+  if (!fanGraphsRow && !baseballReferenceRow)
+    warnings.push("No verified team WAR row matched the requested team");
+  if (!financials?.found)
+    warnings.push("No verified team payroll matched the requested team");
+  return normalizeEfficiencyRecord({
+    team,
+    season,
+    payrollBasis,
+    financials,
+    warData,
+    warRow,
+    fanGraphsRow,
+    baseballReferenceRow,
+    warnings,
+  });
 }
 
-export async function getTeamEfficiencySnapshot(team, season = currentMlbSeason(), payrollBasis = "payroll") {
+export async function getTeamEfficiencySnapshot(
+  team,
+  season = currentMlbSeason(),
+  payrollBasis = "payroll"
+) {
   const normalizedTeam = canonicalTeamAbbreviation(team);
-  const normalizedSeason = Number.isInteger(Number(season)) ? Number(season) : currentMlbSeason();
+  const normalizedSeason = Number.isInteger(Number(season))
+    ? Number(season)
+    : currentMlbSeason();
   const normalizedBasis = String(payrollBasis || "payroll");
   const cacheKey = `${normalizedTeam}:${normalizedSeason}:${normalizedBasis}`;
   const now = Date.now();
   let cached = efficiencyCache.get(cacheKey);
   if (cached?.freshUntil > now) return { ...cached.data, cache: "HIT" };
 
-  if (!process.env.VITEST && process.env.DATABASE_URL && (!cached || cached.staleUntil <= now)) {
-    const durable = await readDurableCache(durableEfficiencyKey(normalizedTeam, normalizedSeason, normalizedBasis));
+  if (
+    !process.env.VITEST &&
+    process.env.DATABASE_URL &&
+    (!cached || cached.staleUntil <= now)
+  ) {
+    const durable = await readDurableCache(
+      durableEfficiencyKey(normalizedTeam, normalizedSeason, normalizedBasis)
+    );
     if (durable) {
       cached = {
         data: durable.data,
@@ -291,14 +435,19 @@ export async function getTeamEfficiencySnapshot(team, season = currentMlbSeason(
         staleUntil: new Date(durable.staleUntil).getTime(),
       };
       efficiencyCache.set(cacheKey, cached);
-      if (cached.freshUntil > now) return { ...cached.data, cache: "DURABLE-HIT" };
+      if (cached.freshUntil > now)
+        return { ...cached.data, cache: "DURABLE-HIT" };
     }
   }
 
   const existing = efficiencyInFlight.get(cacheKey);
   if (existing) return { ...(await existing), cache: "COALESCED" };
 
-  const request = fetchEfficiencyRecord(normalizedTeam, normalizedSeason, normalizedBasis);
+  const request = fetchEfficiencyRecord(
+    normalizedTeam,
+    normalizedSeason,
+    normalizedBasis
+  );
   efficiencyInFlight.set(cacheKey, request);
   try {
     const data = await request;
@@ -307,7 +456,11 @@ export async function getTeamEfficiencySnapshot(team, season = currentMlbSeason(
     efficiencyCache.set(cacheKey, { data, freshUntil, staleUntil });
     if (!process.env.VITEST && process.env.DATABASE_URL) {
       void writeDurableCache({
-        cacheKey: durableEfficiencyKey(normalizedTeam, normalizedSeason, normalizedBasis),
+        cacheKey: durableEfficiencyKey(
+          normalizedTeam,
+          normalizedSeason,
+          normalizedBasis
+        ),
         source: "SKIP normalized team efficiency",
         data,
         freshUntil: new Date(freshUntil),
@@ -321,13 +474,17 @@ export async function getTeamEfficiencySnapshot(team, season = currentMlbSeason(
         ...cached.data,
         status: "stale-cached",
         freshness: "stale-cached",
-        warnings: [...(cached.data.warnings || []), error?.message || "Efficiency refresh failed"],
+        warnings: [
+          ...(cached.data.warnings || []),
+          error?.message || "Efficiency refresh failed",
+        ],
         cache: "STALE",
       };
     }
     throw error;
   } finally {
-    if (efficiencyInFlight.get(cacheKey) === request) efficiencyInFlight.delete(cacheKey);
+    if (efficiencyInFlight.get(cacheKey) === request)
+      efficiencyInFlight.delete(cacheKey);
   }
 }
 
@@ -348,43 +505,93 @@ export function aggregateStatus(rows) {
 export default async function handler(req, res) {
   applyCors(req, res);
   if (req.method === "OPTIONS") return res.status(204).end();
-  if (req.method !== "GET") return res.status(405).json({ error: "Method not allowed" });
+  if (req.method !== "GET")
+    return res.status(405).json({ error: "Method not allowed" });
 
   const url = new URL(req.url, "https://placeholder.invalid");
-  const seasonValue = Number(url.searchParams.get("season") || currentMlbSeason());
-  const season = isSupportedSeason(seasonValue) ? seasonValue : currentMlbSeason();
+  const seasonValue = Number(
+    url.searchParams.get("season") || currentMlbSeason()
+  );
+  const season = isSupportedSeason(seasonValue)
+    ? seasonValue
+    : currentMlbSeason();
   const payrollBasis = url.searchParams.get("payrollBasis") || "payroll";
   const requested = [
     ...String(url.searchParams.get("teams") || "").split(","),
     url.searchParams.get("team") || "",
-  ].map(value => canonicalTeamAbbreviation(value)).filter(Boolean);
+  ]
+    .map(value => canonicalTeamAbbreviation(value))
+    .filter(Boolean);
   const teams = [...new Set(requested)];
-  if (!teams.length || teams.length > MAX_COMPARISON_TEAMS || teams.some(team => !TEAM_CODE.test(team))) {
-    return res.status(400).json({ error: "Provide one team or up to 30 comma-separated MLB team abbreviations", example: "/api/team-efficiency?team=SD&season=2026" });
+  if (
+    !teams.length ||
+    teams.length > MAX_COMPARISON_TEAMS ||
+    teams.some(team => !TEAM_CODE.test(team))
+  ) {
+    return res.status(400).json({
+      error:
+        "Provide one team or up to 30 comma-separated MLB team abbreviations",
+      example: "/api/team-efficiency?team=SD&season=2026",
+    });
   }
-  if (!['payroll', 'active', 'taxPayroll', 'totalTaxPayroll'].includes(payrollBasis)) {
-    return res.status(400).json({ error: "Unsupported payrollBasis", valid: ['payroll', 'active', 'taxPayroll', 'totalTaxPayroll'] });
+  if (
+    !["payroll", "active", "taxPayroll", "totalTaxPayroll"].includes(
+      payrollBasis
+    )
+  ) {
+    return res.status(400).json({
+      error: "Unsupported payrollBasis",
+      valid: ["payroll", "active", "taxPayroll", "totalTaxPayroll"],
+    });
   }
   if (isRateLimited(req, "team-efficiency")) return rateLimitResponse(res);
 
-  const results = await Promise.allSettled(teams.map(team => getTeamEfficiencySnapshot(team, season, payrollBasis)));
-  const rows = results.map((result, index) => result.status === "fulfilled"
-    ? result.value
-    : {
-        found: false,
-        status: "source-gap",
-        freshness: "unavailable",
-        team: teams[index],
-        teamAbbreviation: teams[index],
-        season,
-        payroll: { amountUsd: null, basis: payrollBasis, source: "Unavailable", sourceUrl: null, retrievedAt: null, freshness: "unavailable" },
-        war: { total: null, offensive: null, pitching: null, defensive: null, provider: "Unavailable", methodology: "Unavailable", sourceUrl: null, retrievedAt: null, freshness: "unavailable", fallback: false },
-        efficiency: { dollarsPerWar: null, warPer100m: null, calculationVersion: "salary-war-v1" },
-        sourceUrls: { payroll: null, tax: null, war: null },
-        retrievedAt: new Date().toISOString(),
-        warnings: [result.reason?.message || "Team efficiency snapshot failed"],
-        cache: "ERROR",
-      });
+  const results = await Promise.allSettled(
+    teams.map(team => getTeamEfficiencySnapshot(team, season, payrollBasis))
+  );
+  const rows = results.map((result, index) =>
+    result.status === "fulfilled"
+      ? result.value
+      : {
+          found: false,
+          status: "source-gap",
+          freshness: "unavailable",
+          team: teams[index],
+          teamAbbreviation: teams[index],
+          season,
+          payroll: {
+            amountUsd: null,
+            basis: payrollBasis,
+            source: "Unavailable",
+            sourceUrl: null,
+            retrievedAt: null,
+            freshness: "unavailable",
+          },
+          war: {
+            total: null,
+            offensive: null,
+            pitching: null,
+            defensive: null,
+            provider: "Unavailable",
+            methodology: "Unavailable",
+            sourceUrl: null,
+            retrievedAt: null,
+            freshness: "unavailable",
+            fallback: false,
+          },
+          efficiency: {
+            dollarsPerWar: null,
+            warPer100m: null,
+            calculationVersion: "salary-war-v1",
+          },
+          sourceUrls: { payroll: null, tax: null, war: null },
+          retrievedAt: new Date().toISOString(),
+          warnings: [
+            result.reason?.message || "Team efficiency snapshot failed",
+          ],
+          cache: "ERROR",
+        }
+  );
   const complete = rows.filter(row => row.found);
   const response = {
     found: complete.length > 0,
@@ -396,8 +603,16 @@ export default async function handler(req, res) {
     retrievedAt: new Date().toISOString(),
     status: aggregateStatus(rows),
   };
-  res.setHeader("Cache-Control", "public, s-maxage=300, stale-while-revalidate=86400");
-  res.setHeader("X-Provider-Cache", rows.some(row => row.cache === "HIT" || row.cache === "DURABLE-HIT") ? "HIT" : "MISS");
+  res.setHeader(
+    "Cache-Control",
+    "public, s-maxage=300, stale-while-revalidate=86400"
+  );
+  res.setHeader(
+    "X-Provider-Cache",
+    rows.some(row => row.cache === "HIT" || row.cache === "DURABLE-HIT")
+      ? "HIT"
+      : "MISS"
+  );
   res.setHeader("X-Provider-Freshness", response.status);
   return res.status(200).json(response);
 }
