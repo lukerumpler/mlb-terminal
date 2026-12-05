@@ -27,11 +27,12 @@ The first migration syncs the current nine Expo color tokens. Spacing, typograph
 
 ## Enable GitHub Actions production deployment
 
-The workflow is `.github/workflows/deploy-vercel.yml`. It runs lint, typecheck, tests, the Vercel production build, and deploys the prebuilt output on pushes to `main` (or a manual workflow dispatch).
+The workflow is `.github/workflows/deploy-vercel.yml`. It runs lint, typecheck, tests, the Vercel production build, and deploys the prebuilt output on pushes to `main`. Manual dispatch is also restricted to `main`.
 
 1. In GitHub repository **Settings → Secrets and variables → Actions**, add these repository secrets: `VERCEL_TOKEN`, `VERCEL_ORG_ID`, and `VERCEL_PROJECT_ID`. Obtain the IDs from the correct Vercel team/project; do not put token values in source control.
-2. This Vercel project already has Git-based deployments enabled. Do not run both deploy paths: before merging/enabling this workflow, disable the Vercel project's automatic Git production deployment (or leave this workflow unmerged and keep the native Vercel integration). Otherwise one push can trigger two production builds/deployments.
-3. Once secrets are in place and the deployment path is chosen, merge the workflow to `main`. Watch the GitHub Actions run and the resulting deployment in Vercel. `workflow_dispatch` can be used for a deliberate manual run.
+2. This Vercel project already has Git-based deployments enabled. Do not run both deploy paths: before merging/enabling this workflow, disable automatic Git deployments by setting `"git": { "deploymentEnabled": false }` in `vercel.json` (or leave this workflow unmerged and keep the native Vercel integration). Otherwise one push can trigger two production builds/deployments.
+   Vercel's [external CI/CD pipeline guide](https://vercel.com/docs/git/external-pipelines) confirms the three required variables and the Git deployment setting.
+3. Once secrets are in place and the deployment path is chosen, merge the workflow to `main`. Watch the GitHub Actions run and the resulting deployment in Vercel. `workflow_dispatch` can be used for a deliberate manual run from `main`.
 4. This workflow deploys only after checks pass; a failed check prevents the Vercel deployment step from running. A feature-branch push does not trigger the `main` deployment.
 
 The workflow deploys on pushes to `main`; do not merge it until the required Vercel secrets are configured and the duplicate Git integration path is resolved.
