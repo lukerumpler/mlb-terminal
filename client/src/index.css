@@ -1,6 +1,7 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 
+@import "./expo-design-tokens.generated.css";
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
