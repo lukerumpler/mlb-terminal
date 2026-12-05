@@ -26,12 +26,6 @@ export const PROVIDER_PROBES = [
     accepts: body =>
       Array.isArray(body?.items) && Array.isArray(body?.sourceStatuses),
   },
-  {
-    id: "fangraphs",
-    critical: false,
-    path: `/api/fangraphs-models?team=LAD&season=${CURRENT_SEASON}`,
-    accepts: body => typeof body === "object" && body !== null,
-  },
 ];
 
 export function classifyProviderResult(

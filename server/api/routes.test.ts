@@ -15,8 +15,8 @@ describe("legacy API route registration", () => {
       "/api/team-financials",
       "/api/team-efficiency",
       "/api/playoffstatus-odds",
-      "/api/player-advanced",
       "/api/player-identity",
+      "/api/mlb-warehouse",
     ]);
   });
 });

@@ -46,23 +46,36 @@ const modelFailureCooldownUntil = new Map();
 const modelDailyAttemptDay = new Map();
 const aggregateAttempts = new Map();
 const TEAM_NAME_ALIASES = {
-  ARI: ["Diamondbacks"], ATH: ["Athletics"], ATL: ["Braves"],
-  BAL: ["Orioles"], BOS: ["Red Sox"], CHC: ["Cubs"], CIN: ["Reds"],
-  CLE: ["Guardians"], COL: ["Rockies"], CWS: ["White Sox"], DET: ["Tigers"],
-  HOU: ["Astros"], KC: ["Royals"], KCR: ["Royals"], LAA: ["Angels"],
-  LAD: ["Dodgers"], MIA: ["Marlins"], MIL: ["Brewers"], MIN: ["Twins"],
-  NYM: ["Mets"], NYY: ["Yankees"], OAK: ["Athletics"], PHI: ["Phillies"],
-  PIT: ["Pirates"], SD: ["Padres"], SEA: ["Mariners"], SF: ["Giants"],
-  STL: ["Cardinals"], TB: ["Rays"], TEX: ["Rangers"], TOR: ["Blue Jays"],
-  WSH: ["Nationals"],
+  ARI: ['Diamondbacks'], ATH: ['Athletics'], ATL: ['Braves'],
+  BAL: ['Orioles'], BOS: ['Red Sox'], CHC: ['Cubs'], CIN: ['Reds'],
+  CLE: ['Guardians'], COL: ['Rockies'], CWS: ['White Sox'], DET: ['Tigers'],
+  HOU: ['Astros'], KC: ['Royals'], KCR: ['Royals'], LAA: ['Angels'],
+  LAD: ['Dodgers'], MIA: ['Marlins'], MIL: ['Brewers'], MIN: ['Twins'],
+  NYM: ['Mets'], NYY: ['Yankees'], OAK: ['Athletics'], PHI: ['Phillies'],
+  PIT: ['Pirates'], SD: ['Padres'], SEA: ['Mariners'], SF: ['Giants'],
+  STL: ['Cardinals'], TB: ['Rays'], TEX: ['Rangers'], TOR: ['Blue Jays'],
+  WSH: ['Nationals'],
 };
 
-export function __seedFanGraphsModelCacheForTests(teamAbbr, season, data, { expiresAt, staleExpiresAt } = {}) {
-  modelCache.set(modelKey(teamAbbr, season), {
-    data,
-    expiresAt: expiresAt ?? Date.now() - 1,
-    staleExpiresAt: staleExpiresAt ?? Date.now() + 60_000,
-  });
+/**
+ * Retained only as a migration-safe test helper. No FanGraphs record can be
+ * hydrated, cached, or served through production SKIP routes without a later
+ * authorized production access path.
+ */
+export function ensureBackendTeamSwar(data) {
+  if (!data || typeof data !== 'object') return data;
+  const season = Number.isInteger(Number(data.season)) ? Number(data.season) : DEFAULT_SEASON;
+  return {
+    ...data,
+    source: 'Authorized Team WAR source not connected',
+    teamWar: null,
+    swar: resolveSwar({ season, candidates: [] }),
+    statuses: { ...(data.statuses || {}), teamWar: 'authorization-required' },
+  };
+}
+
+export function __seedFanGraphsModelCacheForTests() {
+  // Retired intentionally: stale FanGraphs snapshots must not reach production.
 }
 
 export function __resetFanGraphsProviderStateForTests() {
@@ -81,39 +94,13 @@ export function isFanGraphsProviderBlockedResponse(status, body) {
   return Number(status) === 403 && /cloudflare|just a moment|challenge/i.test(String(body || ''));
 }
 
-function parseRetryAfterMs(response) {
-  const value = response?.headers?.get?.("Retry-After");
-  if (!value) return DEFAULT_COOLDOWN_MS;
-  const seconds = Number(value);
-  if (Number.isFinite(seconds))
-    return Math.max(1_000, Math.min(120_000, seconds * 1_000));
-  const date = Date.parse(value);
-  return Number.isFinite(date)
-    ? Math.max(1_000, Math.min(120_000, date - Date.now()))
-    : DEFAULT_COOLDOWN_MS;
-}
-
-function durableFanGraphsKey(scope) {
-  return `fangraphs:${createHash('sha256').update(scope).digest('hex')}`;
-}
-
-function modelKey(teamAbbr, season) {
-  return `${teamAbbr}:${season}`;
-}
-
-function staleModel(cacheEntry) {
-  return cacheEntry && cacheEntry.staleExpiresAt > Date.now()
-    ? cacheEntry
-    : null;
-}
-
 function stripTags(value) {
   return String(value || "")
     .replace(/<[^<>]+>/g, " ")
     .replace(/&amp;/g, "&")
     .replace(/&#39;/g, "'")
     .replace(/&quot;/g, '"')
-    .replace(/\s+/g, " ")
+    .replace(/\s+/g, ' ')
     .trim();
 }
 
@@ -153,29 +140,6 @@ function findTeamRow(html, teamAbbr) {
   return null;
 }
 
-function parsePercentage(value) {
-  const match = String(value || "").match(/(\d+(?:\.\d+)?)\s*%/);
-  return match ? Number(match[1]) : null;
-}
-
-function normalizeMetricKey(value) {
-  return String(value || "")
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "_")
-    .replace(/^_|_$/g, "");
-}
-
-function matchesTeamName(cell, teamAbbr) {
-  const upper = String(teamAbbr).toUpperCase();
-  const aliases = [upper, ...(TEAM_NAME_ALIASES[upper] || [])];
-  return aliases.some(alias =>
-    new RegExp(
-      `(?:^|\\s)${alias.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?:\\s|$)`,
-      "i"
-    ).test(cell)
-  );
-}
-
 function findTeamRowDetails(html, teamAbbr) {
   for (const table of tablesFromHtml(html)) {
     const tableRows = closedBlocks(table, ROW_BLOCK, ROW_CLOSE);
@@ -183,23 +147,28 @@ function findTeamRowDetails(html, teamAbbr) {
     const headers = headerMatch ? cellsFromRow(headerMatch[1]) : [];
     for (const row of tableRows) {
       const cells = cellsFromRow(row[1]);
-      if (cells.some(cell => matchesTeamName(cell, teamAbbr))) {
-        const metrics = {};
-        cells.forEach((cell, index) => {
-          const key = normalizeMetricKey(headers[index]);
-          const value = numeric(cell);
-          if (key && value != null) metrics[key] = value;
-        });
-        return { cells, metrics };
-      }
+      if (!cells.some(cell => matchesTeamName(cell, teamAbbr))) continue;
+      const metrics = {};
+      cells.forEach((cell, index) => {
+        const key = normalizeMetricKey(headers[index]);
+        const value = numeric(cell);
+        if (key && value != null) metrics[key] = value;
+      });
+      return { cells, metrics };
     }
   }
   return null;
 }
 
+export function diagnoseFanGraphsTeamWarMiss(html, teamAbbr) {
+  const tables = tablesFromHtml(html);
+  if (!tables.length) return 'no-tables';
+  if (!findTeamRow(html, teamAbbr)) return 'no-team-row';
+  return 'no-war-value';
+}
+
 export function parseFanGraphsProviderUpdatedText(html) {
-  const text = stripTags(html);
-  const match = text.match(/\bUpdated:\s*([^\n]+?\b(?:ET|EST|EDT))\b/i);
+  const match = stripTags(html).match(/\bUpdated:\s*([^\n]+?\b(?:ET|EST|EDT))\b/i);
   return match ? match[1].trim() : null;
 }
 
@@ -212,45 +181,33 @@ export function parseFanGraphsModelHtml(
   const warDetails = findTeamRowDetails(warHtml, teamAbbr);
   const oddsRow = oddsDetails?.cells || findTeamRow(oddsHtml, teamAbbr);
   const warRow = warDetails?.cells || findTeamRow(warHtml, teamAbbr);
-  const metrics = {
-    ...(oddsDetails?.metrics || {}),
-    ...(warDetails?.metrics || {}),
-  };
-  const pick = (...keys) =>
-    keys.map(key => metrics[key]).find(value => value != null) ?? null;
-  const playoffOdds = pick(
-    "make_playoffs",
-    "playoff_odds",
-    "make_postseason",
-    "postseason_odds"
-  ) ?? (oddsRow
-    ? (oddsRow.map(parsePercentage).find(value => value != null) ?? null)
-    : null);
-  const teamWar = pick("war", "team_war", "total_war") ?? (warRow
-    ? (warRow.map(numeric).find(value => value != null) ?? null)
-    : null);
+  const metrics = { ...(oddsDetails?.metrics || {}), ...(warDetails?.metrics || {}) };
+  const pick = (...keys) => keys.map(key => metrics[key]).find(value => value != null) ?? null;
+  const playoffOdds = pick('make_playoffs', 'playoff_odds', 'make_postseason', 'postseason_odds')
+    ?? (oddsRow ? oddsRow.map(value => {
+      const match = String(value || '').match(/(\d+(?:\.\d+)?)\s*%/);
+      return match ? Number(match[1]) : null;
+    }).find(value => value != null) ?? null : null);
+  const teamWar = pick('war', 'team_war', 'total_war') ?? (warRow ? warRow.map(numeric).find(value => value != null) ?? null : null);
   return {
     playoffOdds,
     teamWar,
+    teamWarMissReason: teamWar == null ? diagnoseFanGraphsTeamWarMiss(warHtml, teamAbbr) : null,
+    swar: resolveSwar({ season, candidates: [{ sourceId: 'fangraphs-fixture', source: 'FanGraphs fixture only', value: teamWar, season, verified: true }] }),
     season,
     teamAbbr,
-    source: "FanGraphs",
-    sourceUrls: { playoffOdds: ODDS_URL, teamWar: WAR_URL },
+    source: 'FanGraphs fixture parser only',
     providerUpdatedText: parseFanGraphsProviderUpdatedText(oddsHtml),
     advancedMetrics: {
-      projectedWins: pick("projected_wins", "proj_w", "wins", "w"),
-      projectedLosses: pick("projected_losses", "proj_l", "losses", "l"),
-      projectedRuns: pick("projected_runs", "runs", "r"),
-      projectedRunsAllowed: pick(
-        "projected_runs_allowed",
-        "runs_allowed",
-        "ra"
-      ),
-      offenseWar: pick("offense_war", "off_war", "batting_war"),
-      defenseWar: pick("defense_war", "def_war", "fielding_war"),
-      bullpenWar: pick("bullpen_war", "relief_war"),
-      projectedWrcPlus: pick("projected_wrc_plus", "wrc_plus"),
-      projectedFip: pick("projected_fip", "fip"),
+      projectedWins: pick('projected_wins', 'proj_w', 'wins', 'w'),
+      projectedLosses: pick('projected_losses', 'proj_l', 'losses', 'l'),
+      projectedRuns: pick('projected_runs', 'runs', 'r'),
+      projectedRunsAllowed: pick('projected_runs_allowed', 'runs_allowed', 'ra'),
+      offenseWar: pick('offense_war', 'off_war', 'batting_war'),
+      defenseWar: pick('defense_war', 'def_war', 'fielding_war'),
+      bullpenWar: pick('bullpen_war', 'relief_war'),
+      projectedWrcPlus: pick('projected_wrc_plus', 'wrc_plus'),
+      projectedFip: pick('projected_fip', 'fip'),
     },
   };
 }
@@ -265,16 +222,8 @@ export function parseFanGraphsAggregateWarHtml(
       const matches = closedBlocks(table, ROW_BLOCK, ROW_CLOSE);
       if (!matches.length) continue;
       const headers = cellsFromRow(matches[0][1]);
-      const teamIndex = headers.findIndex(
-        header =>
-          normalizeMetricKey(header) === "team" ||
-          normalizeMetricKey(header).includes("team")
-      );
-      const warIndex = headers.findIndex(
-        header =>
-          normalizeMetricKey(header) === "war" ||
-          normalizeMetricKey(header).endsWith("_war")
-      );
+      const teamIndex = headers.findIndex(header => normalizeMetricKey(header) === 'team' || normalizeMetricKey(header).includes('team'));
+      const warIndex = headers.findIndex(header => normalizeMetricKey(header) === 'war' || normalizeMetricKey(header).endsWith('_war'));
       if (teamIndex < 0 || warIndex < 0) continue;
       for (const match of matches.slice(1)) {
         const cells = cellsFromRow(match[1]);
@@ -297,10 +246,7 @@ export function parseFanGraphsAggregateWarHtml(
       team,
       battingWAR: batting.get(team) ?? null,
       pitchingWAR: pitching.get(team) ?? null,
-      totalWAR:
-        batting.has(team) && pitching.has(team)
-          ? Number((batting.get(team) + pitching.get(team)).toFixed(1))
-          : null,
+      totalWAR: batting.has(team) && pitching.has(team) ? Number((batting.get(team) + pitching.get(team)).toFixed(1)) : null,
     })),
   };
 }
@@ -698,6 +644,22 @@ export async function loadAggregateWar(season) {
     if (aggregateWarInFlight.get(key) === request)
       aggregateWarInFlight.delete(key);
   }
+  return {
+    found: false,
+    retired: true,
+    season,
+    teamAbbr,
+    source: 'Authorized Team WAR source not connected',
+    access: 'authorization-required',
+    freshness: 'unavailable',
+    playoffOdds: null,
+    teamWar: null,
+    teamWarMissReason: 'authorization-required',
+    advancedMetrics: {},
+    statuses: { playoffOdds: 'authorization-required', teamWar: 'authorization-required' },
+    swar: resolveSwar({ season, candidates: [] }),
+    reason: 'SKIP does not retrieve or serve FanGraphs data without an authorized production access path.',
+  };
 }
 
 export default async function handler(req, res) {
@@ -1026,4 +988,7 @@ export default async function handler(req, res) {
   } finally {
     if (modelInFlight.get(key) === upstreamRequest) modelInFlight.delete(key);
   }
+  const teamAbbr = String(url.searchParams.get('team') || '').trim().toUpperCase();
+  if (!TEAM_CODE.test(teamAbbr)) return res.status(400).json({ error: 'Missing or invalid team abbreviation' });
+  return res.status(410).json({ ...retiredFanGraphsResponse({ season, teamAbbr }), servedAt: new Date().toISOString() });
 }

@@ -3,7 +3,7 @@ import {
   RadarChart, Radar, PolarGrid, PolarAngleAxis, PolarRadiusAxis,
   ResponsiveContainer,
 } from 'recharts';
-import { C, px, sans } from '../constants/colors.js';
+import { C, px, sans, Z_INDEX } from '../constants/colors.js';
 import { SEASON } from '../constants/data.js';
 import { searchPlayers, loadFullPlayer } from '../api/mlb.js';
 import { percentileColor, percentileLabel } from '../lib/percentile.js';
@@ -214,7 +214,7 @@ export default function PlayerComparisonModal({ primary, isPitcher, getAxes, onC
   }, [getAxes, isPitcher, primary, primaryAxes, secondary, secondaryAxes]);
 
   return (
-    <div className="skip-compare-backdrop" onClick={onClose} role="presentation" style={{ position:'fixed', inset:0, background:'rgba(0,0,0,.56)', zIndex:200, display:'flex', alignItems:'flex-start', justifyContent:'center', padding:'28px 16px', overflowY:'auto' }}>
+    <div className="skip-compare-backdrop" onClick={onClose} role="presentation" style={{ position:'fixed', inset:0, background:'rgba(0,0,0,.56)', zIndex:Z_INDEX.modal, display:'flex', alignItems:'flex-start', justifyContent:'center', padding:'28px 16px', overflowY:'auto' }}>
       <div className="skip-compare-dialog" ref={dialogRef} onClick={event => event.stopPropagation()} role="dialog" aria-modal="true" aria-label={`Compare ${displayName(primary)} with another player`} style={{ width:'min(1080px,100%)', background:C.surface, borderRadius:12, overflow:'hidden', border:`0.5px solid ${C.border}`, boxShadow:'0 24px 60px rgba(0,0,0,.38)' }}>
         <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', gap:12, padding:'14px 18px', borderBottom:`0.5px solid ${C.border}` }}>
           <div>
@@ -228,7 +228,7 @@ export default function PlayerComparisonModal({ primary, isPitcher, getAxes, onC
           <label htmlFor="comparison-player-search" style={sans({ display:'block', fontSize:9.5, fontWeight:700, color:C.text3, textTransform:'uppercase', letterSpacing:'.07em', marginBottom:6 })}>Add second player</label>
           <input id="comparison-player-search" value={query} onChange={event => setQuery(event.target.value)} placeholder={`Search a ${isPitcher ? 'pitcher' : 'position player'} by name…`} style={{ width:'100%', height:36, padding:'0 11px', border:`0.5px solid ${C.border}`, borderRadius:7, background:C.surface2, color:C.text, outline:'none', ...sans({ fontSize:12 }) }} />
           {results.length > 0 && (
-            <div style={{ position:'absolute', top:76, left:18, right:18, background:C.surface, border:`1px solid ${C.border}`, borderRadius:7, zIndex:5, boxShadow:'0 8px 26px rgba(0,0,0,.18)', maxHeight:230, overflowY:'auto' }}>
+            <div style={{ position:'absolute', top:76, left:18, right:18, background:C.surface, border:`1px solid ${C.border}`, borderRadius:7, zIndex:Z_INDEX.popover, boxShadow:'0 8px 26px rgba(0,0,0,.18)', maxHeight:230, overflowY:'auto' }}>
               {results.map(result => (
                 <button key={result.id} onClick={() => pickSecondary(result)} style={{ width:'100%', display:'flex', alignItems:'center', gap:10, padding:'9px 11px', border:0, borderBottom:`0.5px solid ${C.borderLight}`, background:'transparent', cursor:'pointer', textAlign:'left' }}>
                   <span style={sans({ fontSize:11.5, fontWeight:700, color:C.text })}>{result.fullName}</span>

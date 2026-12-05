@@ -15,6 +15,7 @@ import {
 } from '../engine/skip.js';
 import { Badge, Panel, KVRow, GradeBar, PosBadge } from '../components/atoms.jsx';
 import { PlayerProfileSkeleton, PlayerProfileHydrationSkeleton } from '../components/PageSkeletons.jsx';
+import { useSaveChangesToast } from '../components/SaveChangesToast.jsx';
 import TeamLogo from '../components/TeamLogo.jsx';
 import Breadcrumbs from '../components/Breadcrumbs.jsx';
 import { openTab, openTeamOverview } from '../lib/navigation.js';
@@ -31,6 +32,7 @@ import PlayerNewsPanel from '../components/PlayerNewsPanel.jsx';
 import NaturalLanguageMlbQuery from '../components/NaturalLanguageMlbQuery.jsx';
 import { fmt, fmtIP, fmtDollar, clamp8 } from '../lib/formatting.js';
 import { percentile, percentileColor, percentileLabel } from '../lib/percentile.js';
+import { readServerSwar } from '../lib/serverSwar.js';
 import PlayerPhoto from '../components/PlayerPhoto.jsx';
 import { PlayerMediaPanel } from '../features/player-profile/PlayerMediaPanel.jsx';
 import { BoxscoreSplitPanel, ReconciliationPanel } from '../features/player-profile/PlayerBoxscorePanels.jsx';
@@ -40,6 +42,7 @@ import { downloadTeamFinancialCsv } from '../lib/csvExports.js';
 import { PLAYER_NOTE_CATEGORIES, readPlayerNotes, writePlayerNotes, sortPlayerNotes, normalizeImportedNotes, renameNoteTag, removeNoteTag, buildNotesExportPayload, applyImportedNotes } from './playerNotes.js';
 import { buildHandednessComparison } from '../features/player-profile/handedness.js';
 import { buildRecentGameSeries, buildRecentPerformanceSeries, summarizeRecentPerformance } from '../features/player-profile/boxscore.js';
+import SWarDetailDrawer from '../components/SWarDetailDrawer.jsx';
 
 export {
   buildPlayerHighlightSearches, buildPlayerVideoLinks, loadPlayerPlaylists,
@@ -1807,8 +1810,10 @@ function PlayersPage({ initialPlayer = null, onInitialPlayerConsumed }) {
     };
   }, [player]);
 
+  const profileContentReady = Boolean(player && derived && !loading);
+
   return (
-    <div className="page-enter skip-player-page" style={{ display:'flex', flexDirection:'column', gap:12 }}>
+    <div className={profileContentReady ? 'skip-page-fade-in skip-player-page' : 'skip-player-page'} style={{ display:'flex', flexDirection:'column', gap:12 }}>
 
       {/* ── Search ── */}
       <div style={{ position:'relative' }}>
@@ -1862,7 +1867,7 @@ function PlayersPage({ initialPlayer = null, onInitialPlayerConsumed }) {
           Loading verified profile data{switchingPlayerName ? ` for ${switchingPlayerName}` : ''}…
         </div>
       )}
-      {loading && <PlayerProfileSkeleton />}
+      {loading && <PlayerProfileSkeleton beforeFade />}
       {player?.extrasLoading && <PlayerProfileHydrationSkeleton />}
       {error && (
         <div role="alert" style={{ textAlign:'center', padding:24, color:C.rust, fontSize:12,
@@ -1875,7 +1880,7 @@ function PlayersPage({ initialPlayer = null, onInitialPlayerConsumed }) {
 
       {player && derived && !loading && (
         <>
-          <div className="skip-profile-view-transition">
+          <div className="skip-profile-content">
           <PlayerProfile player={player} derived={derived} boxscoreStatus={boxscoreStatus} isFavorite={favorites.some(item => String(item.id) === String(player.id))} onToggleFavorite={() => toggleFavorite(player)} onCompare={() => setCompareOpen(true)} onSwitchPlayer={pickPlayer}           />
           </div>
           {compareOpen && (
@@ -2008,6 +2013,24 @@ export function MetricSparkline({ values, tone }) {
   );
 }
 
+function PlayerProfileFavoriteButton({ playerName, isFavorite, onToggle, onSaved }) {
+  const label = isFavorite
+    ? `Remove ${playerName} from favorites`
+    : `Add ${playerName} to favorites`;
+  return (
+    <button type="button"
+      className={`skip-player-profile-favorite${isFavorite ? ' is-active' : ''}`}
+      data-testid="player-profile-favorite"
+      onClick={() => { onToggle?.(); onSaved?.(); }}
+      aria-pressed={isFavorite}
+      aria-label={label}
+      title={isFavorite ? 'Remove from favorites' : 'Save to favorites'}>
+      <span aria-hidden="true">{isFavorite ? '★' : '☆'}</span>
+      {isFavorite ? ' Favorited' : ' Favorite'}
+    </button>
+  );
+}
+
 function PlayerProfile({ player, derived, boxscoreStatus = 'unavailable', isFavorite = false, onToggleFavorite, onCompare, onSwitchPlayer }) {
   const visualQaOptions = VISUAL_QA_PLAYERS.some(candidate => String(candidate.id) === String(player.id))
     ? VISUAL_QA_PLAYERS
@@ -2019,6 +2042,7 @@ function PlayerProfile({ player, derived, boxscoreStatus = 'unavailable', isFavo
   const [activeTab, setActiveTab] = useState('overview');
   const [expandedChart, setExpandedChart] = useState(null);
   const [expandedSummary, setExpandedSummary] = useState(null);
+  const [sWarDrawerOpen, setSWarDrawerOpen] = useState(false);
   const [pdfExportState, setPdfExportState] = useState('idle');
   const [noteText, setNoteText] = useState('');
   const [noteCategory, setNoteCategory] = useState('Scouting');
@@ -2032,6 +2056,7 @@ function PlayerProfile({ player, derived, boxscoreStatus = 'unavailable', isFavo
   const importInputRef = useRef(null);
   const [editingNoteId, setEditingNoteId] = useState(null);
   const [deleteNoteId, setDeleteNoteId] = useState(null);
+  const { showSaveChanges, saveChangesToast } = useSaveChangesToast();
   const [observations, setObservations] = useState(() => readPlayerNotes(player.id));
   useEffect(() => { setObservations(readPlayerNotes(player.id)); setNoteText(''); setNoteTags(''); setEditingNoteId(null); setDeleteNoteId(null); setNoteFilterTag(''); setNoteSearch(''); setBulkTag(''); setBulkTagReplacement(''); }, [player.id]);
   useEffect(() => { writePlayerNotes(player.id, observations); }, [player.id, observations]);
@@ -2105,10 +2130,17 @@ function PlayerProfile({ player, derived, boxscoreStatus = 'unavailable', isFavo
   const statcastPopulation = player.savant?.est_woba != null
     ? (player.statcastPopulation || []).map(row => row?.est_woba)
     : (player.statcastPopulation || []).map(row => row?.avg_hit_speed);
-  const advancedWar = player.advancedMetrics?.war ?? player.war ?? s.war ?? player.fangraphs?.war;
-  const advancedWrcPlus = player.advancedMetrics?.wrcPlus ?? s.wrcPlus ?? s.wrc_plus ?? player.wrcPlus;
-  const advancedWarSource = player.advancedMetrics?.provenance?.war || player.advancedMetrics?.source || 'MLB Stats API seasonAdvanced';
-  const advancedWrcPlusSource = player.advancedMetrics?.provenance?.wrcPlus || player.advancedMetrics?.source || 'MLB Stats API seasonAdvanced';
+  const playerWarSeason = Number(player.advancedMetrics?.season ?? player.fangraphs?.season ?? SEASON);
+  const advancedWarResolution = readServerSwar(player.advancedMetrics?.swar, playerWarSeason);
+  const advancedWar = advancedWarResolution.value;
+  const hasAdvancedWar = advancedWar != null && Number.isFinite(Number(advancedWar));
+  const advancedWrcPlus = player.advancedMetrics?.wrcPlus ?? null;
+  const hasAdvancedWrcPlus =
+    advancedWrcPlus != null && Number.isFinite(Number(advancedWrcPlus));
+  const advancedWarSource = advancedWarResolution.mode === 'unavailable'
+    ? 'Unavailable'
+    : advancedWarResolution.sourceLabel;
+  const advancedWrcPlusSource = player.advancedMetrics?.provenance?.wrcPlus || player.advancedMetrics?.source || 'Authorized advanced-stat source not connected';
   const summaryMetric = (metric, value, config) => ({
     label: metric,
     value: value == null || value === '' ? 'Unavailable' : value,
@@ -2116,9 +2148,9 @@ function PlayerProfile({ player, derived, boxscoreStatus = 'unavailable', isFavo
     ...config,
   });
   const performanceSummary = [
-    summaryMetric('WAR', Number.isFinite(Number(advancedWar)) ? Number(advancedWar).toFixed(1) : null, {
-      detail:'Player value', definition:'Wins Above Replacement estimates player value relative to a replacement-level player.', source:advancedWarSource,
-      coverage:Number.isFinite(Number(advancedWar)) ? (advancedWarSource.includes('Baseball-Reference') ? 'Fallback WAR supplied by the verified Baseball-Reference player summary.' : 'Explicit WAR field returned by the verified provider.') : 'The verified MLB seasonAdvanced response did not return an explicit WAR field for this player; the verified fallback provider also has no explicit WAR field.',
+    summaryMetric('sWAR', hasAdvancedWar ? Number(advancedWar).toFixed(1) : null, {
+      detail:'Source-transparent player value', definition:'sWAR is SKIP’s source-transparent Wins Above Replacement display. It shows a verified same-season average only when two or more distinct providers are available.', source:advancedWarSource, isSWar:true,
+      coverage:hasAdvancedWar ? (advancedWarResolution.mode === 'blended' ? `Average of ${advancedWarResolution.sources.length} independently sourced, season-matched WAR values: ${advancedWarResolution.sources.map(source => source.source).join(' + ')}.` : 'Single-source sWAR supplied by the verified backend provider contract.') : 'The backend sWAR contract has no verified same-season input for this player; SKIP does not substitute a client-side WAR value.',
       trend:'No verified comparison series', tone:C.purple,
     }),
     summaryMetric('OPS', s.ops != null ? fmt(s.ops) : null, {
@@ -2126,9 +2158,9 @@ function PlayerProfile({ player, derived, boxscoreStatus = 'unavailable', isFavo
       coverage:s.ops != null ? 'Current-season hitting split from the official MLB Stats API.' : 'The official MLB season hitting split is unavailable.',
       trend:opsDelta == null ? 'No prior verified season' : `${opsDelta >= 0 ? '▲' : '▼'} ${Math.abs(opsDelta).toFixed(3)} vs prior available season`, series:recentOpsSeries, tone:C.amber,
     }),
-    summaryMetric('wRC+', Number.isFinite(Number(advancedWrcPlus)) ? String(Math.round(Number(advancedWrcPlus))) : null, {
+    summaryMetric('wRC+', hasAdvancedWrcPlus ? String(Math.round(Number(advancedWrcPlus))) : null, {
       detail:'Offensive runs', definition:'Weighted Runs Created Plus measures offensive production relative to league and park context.', source:advancedWrcPlusSource,
-      coverage:Number.isFinite(Number(advancedWrcPlus)) ? (advancedWrcPlusSource.includes('Baseball-Reference') ? 'Fallback wRC+ supplied by the verified Baseball-Reference player summary.' : 'Explicit wRC+ field returned by the verified provider.') : 'The verified MLB seasonAdvanced response did not return an explicit wRC+ field for this player; the verified fallback provider also has no explicit wRC+ field.',
+      coverage:hasAdvancedWrcPlus ? 'Explicit wRC+ field returned by an authorized provider.' : 'Unavailable — an authorized advanced-stat source is not connected. SKIP does not substitute a scraped or calculated value.',
       trend:'No verified comparison series', tone:C.teal,
     }),
     summaryMetric('Statcast', statcastValue != null ? fmt(statcastValue, player.savant?.est_woba != null ? 3 : 1) : null, {
@@ -2228,12 +2260,13 @@ function PlayerProfile({ player, derived, boxscoreStatus = 'unavailable', isFavo
     setNoteText('');
     setNoteTags('');
     setEditingNoteId(null);
+    showSaveChanges();
   };
   const beginEditObservation = note => { setEditingNoteId(note.id); setNoteText(note.text); setNoteCategory(note.category || 'Scouting'); setNoteTags((note.tags || []).join(', ')); setDeleteNoteId(null); };
   const cancelEditObservation = () => { setEditingNoteId(null); setNoteText(''); setNoteTags(''); setNoteCategory('Scouting'); };
-  const confirmDeleteObservation = () => { if (!deleteNoteId) return; setObservations(current => current.filter(note => note.id !== deleteNoteId)); if (editingNoteId === deleteNoteId) cancelEditObservation(); setDeleteNoteId(null); };
-  const renameBulkTag = () => { if (!bulkTag.trim() || !bulkTagReplacement.trim()) return; setObservations(current => renameNoteTag(current, bulkTag, bulkTagReplacement)); setNoteFilterTag(''); setBulkTag(''); setBulkTagReplacement(''); };
-  const removeBulkTag = () => { if (!bulkTag.trim()) return; setObservations(current => removeNoteTag(current, bulkTag)); if (noteFilterTag === bulkTag.trim().replace(/^#/, '').toLowerCase()) setNoteFilterTag(''); setBulkTag(''); };
+  const confirmDeleteObservation = () => { if (!deleteNoteId) return; setObservations(current => current.filter(note => note.id !== deleteNoteId)); if (editingNoteId === deleteNoteId) cancelEditObservation(); setDeleteNoteId(null); showSaveChanges(); };
+  const renameBulkTag = () => { if (!bulkTag.trim() || !bulkTagReplacement.trim()) return; setObservations(current => renameNoteTag(current, bulkTag, bulkTagReplacement)); setNoteFilterTag(''); setBulkTag(''); setBulkTagReplacement(''); showSaveChanges(); };
+  const removeBulkTag = () => { if (!bulkTag.trim()) return; setObservations(current => removeNoteTag(current, bulkTag)); if (noteFilterTag === bulkTag.trim().replace(/^#/, '').toLowerCase()) setNoteFilterTag(''); setBulkTag(''); showSaveChanges(); };
   const exportObservations = () => {
     const name = (p?.fullName || 'player').replace(/[^a-z0-9]+/gi, '-').replace(/^-|-$/g, '').toLowerCase();
     const payload = JSON.stringify(buildNotesExportPayload(player.id, p?.fullName, observations), null, 2);
@@ -2251,6 +2284,7 @@ function PlayerProfile({ player, derived, boxscoreStatus = 'unavailable', isFavo
         if (!incoming.length) return;
         setObservations(current => applyImportedNotes(current, incoming, importMode));
         setNoteFilterTag('');
+        showSaveChanges();
       } catch (error) { console.warn('[SKIP] observation import rejected', error); }
     };
     reader.readAsText(file);
@@ -2267,6 +2301,7 @@ function PlayerProfile({ player, derived, boxscoreStatus = 'unavailable', isFavo
 
   return (
     <>
+      {saveChangesToast}
       <Breadcrumbs items={breadcrumbItems} accent={teamAccent} />
       {/* ══ HERO ══════════════════════════════════════════════════════════ */}
       <div className="skip-player-hero" style={{ '--team-accent':teamAccent, background:`linear-gradient(110deg, color-mix(in srgb, ${teamAccent} 9%, ${C.surface}), ${C.surface} 48%)`, border:`1px solid color-mix(in srgb, ${teamAccent} 28%, ${C.border})`, borderTop:`3px solid ${teamAccent}`, borderRadius:12,
@@ -2317,9 +2352,7 @@ function PlayerProfile({ player, derived, boxscoreStatus = 'unavailable', isFavo
               <PlayerDataConfidenceBadge confidence={dataConfidence} compact />
               <PlayerIdentityConfidenceBadge identity={player.providerIdentity} pending={player.extrasLoading} compact />
               <div style={{ display:'flex', alignItems:'center', gap:6, flexWrap:'wrap', marginTop:8 }}>
-                <button type="button" onClick={onToggleFavorite} aria-pressed={isFavorite} aria-label={isFavorite ? `Remove ${p.fullName} from favorites` : `Add ${p.fullName} to favorites`} title={isFavorite ? 'Remove from favorites' : 'Save to favorites'} style={{ padding:'5px 9px', border:`0.5px solid ${isFavorite ? C.amber : C.border}`, borderRadius:5, background:isFavorite ? C.amberSoft : C.surface2, color:isFavorite ? C.amberDark : C.text2, cursor:'pointer', ...sans({ fontSize:9.5, fontWeight:800, letterSpacing:'.04em', textTransform:'uppercase' }) }}>
-                  {isFavorite ? '★ Favorited' : '☆ Favorite'}
-                </button>
+                <PlayerProfileFavoriteButton playerName={p.fullName} isFavorite={isFavorite} onToggle={onToggleFavorite} onSaved={showSaveChanges} />
                 <button type="button" onClick={onCompare} style={{ padding:'5px 9px', border:`0.5px solid ${C.teal}`, borderRadius:5, background:`color-mix(in srgb, ${C.teal} 8%, transparent)`, color:C.teal, cursor:'pointer', ...sans({ fontSize:9.5, fontWeight:800, letterSpacing:'.04em', textTransform:'uppercase' }) }}>
                   Compare player
                 </button>
@@ -2397,12 +2430,14 @@ function PlayerProfile({ player, derived, boxscoreStatus = 'unavailable', isFavo
                   <div className={`skip-performance-summary-card-coverage ${metric.isUnavailable ? 'is-unavailable' : ''}`}>{metric.coverage}</div>
                   <strong>Provider:</strong> {metric.source}<br />
                   <strong>Context:</strong> {metric.trend}
+                  {metric.isSWar && <button type="button" data-testid="open-player-swar-detail" onClick={() => setSWarDrawerOpen(true)} aria-haspopup="dialog" style={{display:'inline-flex',marginTop:8,padding:'4px 7px',border:`1px solid ${C.purple}`,borderRadius:5,background:C.purpleSoft,color:C.purple,cursor:'pointer',...sans({fontSize:9,fontWeight:800,letterSpacing:'.05em',textTransform:'uppercase'})}}>View sWAR inputs & calculation</button>}
                 </div>}
               </div>
             );
           })}
         </div>
       </div>
+      <SWarDetailDrawer open={sWarDrawerOpen} onClose={() => setSWarDrawerOpen(false)} resolution={advancedWarResolution} entityLabel={p.fullName || 'Player'} season={playerWarSeason} />
 
       <div className="skip-profile-source-strip" aria-label="Player profile data sources">
         <span className="skip-profile-source-title">DATA CONFIDENCE</span>
@@ -2434,7 +2469,7 @@ function PlayerProfile({ player, derived, boxscoreStatus = 'unavailable', isFavo
               <ReconciliationPanel player={player} />
               <BoxscoreSplitPanel player={player} />
               <PlayerNewsPanel player={p} accent={teamAccent} />
-              <NaturalLanguageMlbQuery accent={teamAccent} context={{ view:'player profile', player:p?.fullName || 'Selected player', team:p?.currentTeam?.name || 'Free Agent', position:p?.primaryPosition?.abbreviation || 'Unavailable', stats:{ ops:s?.ops ?? null, avg:s?.avg ?? null, homeRuns:s?.homeRuns ?? null, era:s?.era ?? null, strikeouts:s?.strikeouts ?? null }, recentTrend:recentPerformanceSummary?.label || 'Unavailable' }} />
+              <NaturalLanguageMlbQuery accent={teamAccent} context={{ view:'player profile', sourceType:'mlb_stats_api', sourceDetail:'Current season player profile metrics', player:p?.fullName || 'Selected player', team:p?.currentTeam?.name || 'Free Agent', position:p?.primaryPosition?.abbreviation || 'Unavailable', stats:{ ops:s?.ops ?? null, avg:s?.avg ?? null, homeRuns:s?.homeRuns ?? null, era:s?.era ?? null, strikeouts:s?.strikeouts ?? null }, recentTrend:recentPerformanceSummary?.label || 'Unavailable' }} />
               <HandednessSplitComparison splits={player.handednessSplits} />
               <Panel title={player.isPitcher ? 'Career Pitching Splits' : 'Career Batting Splits'} accent={teamAccent} badge={`${careerRows.length} seasons`}>
               <div className="skip-long-table"><table className="skip-profile-splits-table"><thead><tr className="skip-table-group-row"><th colSpan={1}>Identity</th><th colSpan={5}>Volume</th><th colSpan={4}>Rate &amp; value</th></tr><tr>{careerHeaders.map(h => <th key={h}>{h}</th>)}</tr></thead><tbody>{careerRows.map((r, i) => { const st = r.stat || {}; const cells = player.isPitcher ? [st.gamesPlayed,st.gamesStarted,fmtIP(st.inningsPitched),st.wins,st.losses,st.era?(+st.era).toFixed(2):'—',st.strikeOuts,st.baseOnBalls,st.whip?(+st.whip).toFixed(3):'—'] : [st.gamesPlayed,st.atBats,st.hits,st.homeRuns,st.rbi,fmt(st.avg),fmt(st.obp),fmt(st.slg),fmt(st.ops)]; return <tr key={i}><td title={r.isHistorical ? 'Filled from the Lahman historical database' : undefined}>{r.season}{r.isHistorical ? '†' : ''}</td>{cells.map((v,j) => <td key={j}>{v ?? '—'}</td>)}</tr>; })}</tbody></table></div>
@@ -2897,7 +2932,7 @@ function PlayerProfile({ player, derived, boxscoreStatus = 'unavailable', isFavo
             </div>
           </Panel>
 
-          <PlayerVideoPanel player={player} profile={p} accent={teamAccent} />
+          <PlayerVideoPanel player={player} profile={p} accent={teamAccent} onSaved={showSaveChanges} />
 
           <ContractPanel contractData={player.contractData} loading={player.contractLoading ?? player.extrasLoading} />
 

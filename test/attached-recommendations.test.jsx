@@ -53,11 +53,11 @@ describe("attached SKIP UI recommendation contracts", () => {
       { pitch_type: "SL", release_speed: 87 },
     ]);
     expect(rows[0]).toMatchObject({ type: "FF", pct: 66.7, count: 2 });
-    expect(overviewSource).toContain(
-      "usage ${p.pct == null ? 'unavailable' : `${p.pct.toFixed(1)} percent`}"
+    expect(overviewSource).toMatch(
+      /usage \$\{p\.pct == null \? ["']unavailable["'] : `\$\{p\.pct\.toFixed\(1\)\} percent`\}/
     );
-    expect(overviewSource).toContain(
-      "p.pct == null ? '—' : `${p.pct.toFixed(1)}%`"
+    expect(overviewSource).toMatch(
+      /p\.pct == null \? ["']—["'] : `\$\{p\.pct\.toFixed\(1\)\}%`/
     );
   });
 
@@ -86,13 +86,17 @@ describe("attached SKIP UI recommendation contracts", () => {
   });
 
   it("uses shared status badges and non-clipping desktop navigation rules", () => {
-    expect(overviewSource).toContain(
-      "import StatusBadge from '../components/StatusBadge.jsx';"
+    expect(overviewSource).toMatch(
+      /import StatusBadge from ["']\.\.\/components\/StatusBadge\.jsx["'];/
     );
     expect(overviewSource).toContain("coverage-gap");
-    expect(overviewSource).toContain('aria-label="Batted Ball Profile data source"');
+    expect(overviewSource).toContain(
+      'aria-label="Batted Ball Profile data source"'
+    );
     expect(overviewSource).toContain('aria-label="Pitch Arsenal data source"');
-    expect(overviewSource).toContain('aria-label="Contact Quality Allowed data source"');
+    expect(overviewSource).toContain(
+      'aria-label="Contact Quality Allowed data source"'
+    );
     expect(indexSource).toContain(".skip-overview-empty-note summary");
     expect(indexSource).toContain(
       "white-space:nowrap;overflow:visible;text-overflow:clip;"

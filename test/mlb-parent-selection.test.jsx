@@ -1,5 +1,5 @@
 import React from 'react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import OverviewPage, { normalizeMinorLeagueAffiliates } from '../client/src/pages/OverviewPage.jsx';
 import { __resetMlbClientStateForTests } from '../client/src/api/mlb.js';
@@ -8,6 +8,13 @@ describe('MLB parent team selection routing', () => {
   beforeEach(() => {
     cleanup();
     vi.restoreAllMocks();
+    __resetMlbClientStateForTests();
+  });
+
+  afterEach(() => {
+    cleanup();
+    vi.unstubAllGlobals();
+    localStorage.clear();
     __resetMlbClientStateForTests();
   });
 
@@ -83,8 +90,9 @@ describe('MLB parent team selection routing', () => {
             id: 9999,
             name: 'Oklahoma City Comets',
             abbreviation: 'OKC',
+            parentOrgId: 119,
             sport: { id: 11, name: 'Triple-A' },
-            league: { name: 'Pacific Coast League' },
+            league: { id: 112, name: 'Pacific Coast League' },
           }],
         }),
         text: async () => JSON.stringify({}),

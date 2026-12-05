@@ -41,8 +41,31 @@ export const C = {
 export const px = (s) => ({ fontFamily: "'DM Mono', monospace", ...s });
 export const sans = (s) => ({ fontFamily: "'Plus Jakarta Sans', sans-serif", ...s });
 
+// Named layers keep overlays, mobile chrome, and tooltips predictable without
+// encouraging one-off maximum values. Chart tooltips remain intentionally high
+// because the chart library renders them outside their local stacking context.
+export const Z_INDEX = Object.freeze({
+  inline: 1,
+  popover: 20,
+  sticky: 40,
+  mobileTopbar: 60,
+  mobileBackdrop: 70,
+  mobileSidebar: 80,
+  modal: 110,
+  drawer: 120,
+  commandPalette: 130,
+  chartTooltip: 9999,
+});
+
+export const MOTION = Object.freeze({
+  quick: '160ms',
+  standard: '200ms',
+  easeOut: 'cubic-bezier(.23,1,.32,1)',
+  easeInOut: 'cubic-bezier(.77,0,.175,1)',
+});
+
 export const WARM_TOOLTIP = {
-  wrapperStyle: { zIndex: 9999 },
+  wrapperStyle: { zIndex: Z_INDEX.chartTooltip },
   contentStyle: {
     background: C.surface,
     border: `0.5px solid ${C.border}`,

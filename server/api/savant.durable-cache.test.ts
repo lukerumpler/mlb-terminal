@@ -1,10 +1,14 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const { readDurableCache, writeDurableCache } = vi.hoisted(() => ({
   readDurableCache: vi.fn(),
   writeDurableCache: vi.fn(),
 }));
+const { acquireProviderLease } = vi.hoisted(() => ({
+  acquireProviderLease: vi.fn(),
+}));
 vi.mock('../durable-cache', () => ({ readDurableCache, writeDurableCache }));
+vi.mock('../provider-coordination', () => ({ acquireProviderLease }));
 
 import handler, { __resetSavantStateForTests } from './savant.js';
 
@@ -39,11 +43,16 @@ function createRequest() {
 }
 
 describe('Savant durable shared cache', () => {
+  beforeEach(() => {
+    acquireProviderLease.mockResolvedValue({ acquired: true, coordinated: true, reason: 'acquired', release: vi.fn().mockResolvedValue(undefined) });
+  });
+
   afterEach(() => {
     vi.useRealTimers();
     vi.restoreAllMocks();
     readDurableCache.mockReset();
     writeDurableCache.mockReset();
+    acquireProviderLease.mockReset();
     __resetSavantStateForTests();
   });
 
@@ -87,5 +96,43 @@ describe('Savant durable shared cache', () => {
     expect(response.headers['X-Provider-Freshness']).toBe('stale-cached');
     expect(response.body).toEqual([{ launch_speed: '97' }]);
   });
-});
 
+  it('serves a durable result written by another application instance instead of requesting Savant twice', async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-08-17T12:00:00.000Z'));
+    readDurableCache
+      .mockResolvedValueOnce(null)
+      .mockResolvedValueOnce({
+        source: 'Baseball Savant',
+        data: [{ launch_speed: '97' }],
+        freshUntil: new Date('2026-08-18T00:00:00.000Z'),
+        staleUntil: new Date('2026-08-25T00:00:00.000Z'),
+      });
+    acquireProviderLease.mockResolvedValue({ acquired: false, coordinated: true, reason: 'lease-held', release: vi.fn().mockResolvedValue(undefined) });
+    const upstream = vi.fn();
+    vi.stubGlobal('fetch', upstream);
+
+    const response = createResponse();
+    await handler(createRequest(), response);
+
+    expect(upstream).not.toHaveBeenCalled();
+    expect(response.statusCode).toBe(200);
+    expect(response.headers['X-Provider-Cache']).toBe('DURABLE-COALESCED');
+    expect(response.body).toEqual([{ launch_speed: '97' }]);
+  });
+
+  it('returns a short retry instead of duplicating a cold cross-instance Savant refresh', async () => {
+    readDurableCache.mockResolvedValue(null);
+    acquireProviderLease.mockResolvedValue({ acquired: false, coordinated: true, reason: 'lease-held', release: vi.fn().mockResolvedValue(undefined) });
+    const upstream = vi.fn();
+    vi.stubGlobal('fetch', upstream);
+
+    const response = createResponse();
+    await handler(createRequest(), response);
+
+    expect(upstream).not.toHaveBeenCalled();
+    expect(response.statusCode).toBe(503);
+    expect(response.headers['Retry-After']).toBe('3');
+    expect(response.body).toEqual(expect.objectContaining({ retryAfter: 3 }));
+  });
+});

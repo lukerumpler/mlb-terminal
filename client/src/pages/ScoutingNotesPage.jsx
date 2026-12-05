@@ -1,5 +1,5 @@
 import React, { memo, useCallback, useEffect, useMemo, useState } from 'react';
-import { C, px, sans } from '../constants/colors.js';
+import { C, px, sans, Z_INDEX } from '../constants/colors.js';
 import { PROSPECT_BATTERS, PROSPECT_PITCHERS, DRAFT_CLASS_2026 } from '../constants/data.js';
 import { Panel, Badge, PosBadge, RiskDot, GradeBar, FVBadge } from '../components/atoms.jsx';
 import PitchChartTool from '../components/PitchChartTool.jsx';
@@ -98,7 +98,7 @@ function NoteForm({ draft, onChange, onSave, onCancel }) {
   };
 
   return (
-    <div style={{ position:'fixed', inset:0, background:'rgba(0,0,0,.45)', zIndex:200, display:'flex', alignItems:'center', justifyContent:'center', padding:20 }}
+    <div style={{ position:'fixed', inset:0, background:'rgba(0,0,0,.45)', zIndex:Z_INDEX.modal, display:'flex', alignItems:'center', justifyContent:'center', padding:20 }}
       onMouseDown={(e) => { if (e.target === e.currentTarget) onCancel(); }}>
       <div style={{ width:'100%', maxWidth:540, maxHeight:'88vh', overflowY:'auto', background:C.surface, border:`1px solid ${C.border}`, borderRadius:12, boxShadow:'0 12px 40px rgba(0,0,0,.28)' }}>
 

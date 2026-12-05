@@ -9,6 +9,7 @@ const STATUS_META = {
   cached: { label:'Cached', symbol:'↻' },
   'cached-fallback': { label:'Stale Fallback', symbol:'↻' },
   unavailable: { label:'Unavailable', symbol:'—' },
+  'authorization-required': { label:'Authorization required', symbol:'!' },
   'coverage-gap': { label:'Coverage Gap', symbol:'!' },
   'provider-blocked': { label:'Provider Blocked', symbol:'!' },
   loading: { label:'Loading', symbol:'…' },
@@ -24,6 +25,7 @@ export function normalizeStatus(status, fallback = 'unavailable') {
   if (value === 'cached' || value === 'fresh-cached') return 'cached';
   if (value === 'cached-fallback' || value === 'stale-cached' || value === 'fallback') return 'cached-fallback';
   if (value === 'loading' || value === 'pending' || value === 'connecting') return 'loading';
+  if (value === 'authorization-required' || value === 'authorization') return 'authorization-required';
   if (value === 'unavailable' || value === 'upstream-unavailable' || value === 'request-failed' || value === 'error') return 'unavailable';
   return fallback;
 }

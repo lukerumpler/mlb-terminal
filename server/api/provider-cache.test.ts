@@ -4,14 +4,14 @@ const { readDurableCache, writeDurableCache } = vi.hoisted(() => ({
   readDurableCache: vi.fn().mockResolvedValue(null),
   writeDurableCache: vi.fn().mockResolvedValue(false),
 }));
-vi.mock('../durable-cache', () => ({ readDurableCache, writeDurableCache }));
+vi.mock("../durable-cache", () => ({ readDurableCache, writeDurableCache }));
 
 import fangraphsHandler, {
   __resetFanGraphsProviderStateForTests,
   parseBaseballReferenceTeamWarHtml,
 } from "./fangraphs-models.js";
 import savantHandler, { __resetSavantStateForTests } from "./savant.js";
-import ncaaHandler from "./ncaa.js";
+import ncaaHandler, { __resetNcaaProxyStateForTests } from "./ncaa.js";
 
 type MockResponse = {
   statusCode: number;
@@ -68,6 +68,7 @@ afterEach(() => {
   vi.useRealTimers();
   __resetSavantStateForTests();
   __resetFanGraphsProviderStateForTests();
+  __resetNcaaProxyStateForTests();
 });
 
 describe("FanGraphs provider cache", () => {
@@ -114,8 +115,7 @@ describe("FanGraphs provider cache", () => {
         })
     );
     vi.stubGlobal("fetch", fetchMock);
-    const first = response();
-    const second = response();
+    const result = response();
     await fangraphsHandler(
       req("/api/fangraphs-models?team=TST&season=2009"),
       first
@@ -130,12 +130,21 @@ describe("FanGraphs provider cache", () => {
     expect((second.body as { freshness: string }).freshness).toBe("cached");
   });
 
-  it("cools down repeated FanGraphs model failures instead of reopening both sources immediately", async () => {
-    const fetchMock = vi.fn(async () => {
-      throw Object.assign(new Error("FanGraphs unavailable"), { status: 502 });
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(result.statusCode).toBe(410);
+    expect(result.body).toMatchObject({
+      found: false,
+      retired: true,
+      access: "authorization-required",
+      teamWar: null,
+      swar: { value: null, mode: "unavailable" },
     });
+  });
+
+  it("returns no aggregate rows and never serves a stale snapshot", async () => {
+    const fetchMock = vi.fn();
     vi.stubGlobal("fetch", fetchMock);
-    const first = response();
+    const result = response();
     await fangraphsHandler(
       req("/api/fangraphs-models?team=LAD&season=2003"),
       first
@@ -247,6 +256,47 @@ describe("NCAA proxy error handling", () => {
       error: "NCAA API responded with 404",
       url: "https://ncaa-api.henrygd.me/scores",
     });
+  });
+
+  it("serves a source-labeled stale NCAA snapshot when a later refresh fails", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-08-26T00:00:00.000Z"));
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            standings: { conferences: [{ name: "Verified NCAA sample" }] },
+          }),
+          {
+            status: 200,
+            headers: { "content-type": "application/json" },
+          }
+        )
+      )
+      .mockResolvedValueOnce(
+        new Response("busy", { status: 429, headers: { "Retry-After": "9" } })
+      );
+    vi.stubGlobal("fetch", fetchMock);
+
+    const url = "/api/ncaa?path=/standings/baseball/d1&season=2099";
+    const live = response();
+    await ncaaHandler(req(url), live);
+    expect(live.statusCode).toBe(200);
+    expect(live.headers["X-Proxy-Freshness"]).toBe("fresh");
+
+    vi.setSystemTime(new Date("2026-08-26T00:05:01.000Z"));
+    const stale = response();
+    await ncaaHandler(req(url), stale);
+    expect(stale.statusCode).toBe(200);
+    expect(stale.headers["X-Proxy-Cache"]).toBe("STALE");
+    expect(stale.headers["X-Proxy-Freshness"]).toBe("stale-cached");
+    expect(stale.headers["X-Proxy-Stale-Reason"]).toBe("upstream-rate-limit");
+    expect(stale.headers["X-Proxy-Cached-At"]).toBe("2026-08-26T00:00:00.000Z");
+    expect(stale.body).toMatchObject({
+      standings: { conferences: [{ name: "Verified NCAA sample" }] },
+    });
+    expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 });
 
