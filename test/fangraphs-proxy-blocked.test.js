@@ -1,9 +1,5 @@
-import { beforeEach, afterEach, describe, expect, it, vi } from 'vitest';
-vi.mock('../server/durable-cache.ts', () => ({
-  readDurableCache: vi.fn(async () => null),
-  writeDurableCache: vi.fn(async () => undefined),
-}));
-import handler, { __resetFanGraphsProviderStateForTests, __seedFanGraphsModelCacheForTests } from '../server/api/fangraphs-models.js';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import handler, { ensureBackendTeamSwar } from '../server/api/fangraphs-models.js';
 
 function makeResponse() {
   const headers = new Map();
@@ -18,71 +14,53 @@ function makeResponse() {
   };
 }
 
-function makeRequest(url = '/api/fangraphs-models?team=LAD&season=2026') {
-  return {
-    method: 'GET',
-    url,
-    headers: { 'x-forwarded-for': 'provider-blocked-test' },
-    socket: { remoteAddress: 'provider-blocked-test' },
-  };
-}
+afterEach(() => vi.unstubAllGlobals());
 
-describe('FanGraphs provider-blocked proxy behavior', () => {
-  beforeEach(() => {
-    __resetFanGraphsProviderStateForTests();
-  });
-
-  afterEach(() => {
-    vi.unstubAllGlobals();
-  });
-
-  it('serves a stale verified snapshot when both model sources are Cloudflare-blocked', async () => {
-    __seedFanGraphsModelCacheForTests('LAD', 2026, {
-      found: true,
-      retrievedAt: '2026-08-15T12:00:00.000Z',
-      source: 'FanGraphs',
-      playoffOdds: 81.2,
-      teamWar: 39.7,
-      statuses: { playoffOdds: 'live', teamWar: 'live' },
-    });
-    vi.stubGlobal('fetch', vi.fn(async () => new Response('<title>Just a moment...</title> Cloudflare challenge', { status: 403 })));
-
-    const response = makeResponse();
-    await handler(makeRequest(), response);
-
-    expect(response.statusCode).toBe(200);
-    expect(response.body).toEqual(expect.objectContaining({
-      freshness: 'stale-cached',
-      playoffOdds: 81.2,
-      teamWar: 39.7,
-      staleReason: 'FanGraphs provider blocked the request',
-    }));
-  });
-
-  it('coalesces blocked model sources and suppresses repeat upstream work during cooldown', async () => {
-    const fetchMock = vi.fn(async () => new Response('<html><title>Just a moment...</title> Cloudflare challenge</html>', {
-      status: 403,
-      headers: { 'content-type': 'text/html' },
-    }));
+describe('retired FanGraphs proxy behavior', () => {
+  it('makes no upstream request and returns an authorization-required Team WAR contract', async () => {
+    const fetchMock = vi.fn();
     vi.stubGlobal('fetch', fetchMock);
+    const response = makeResponse();
 
-    const first = makeResponse();
-    const second = makeResponse();
-    await Promise.all([
-      handler(makeRequest(), first),
-      handler(makeRequest(), second),
-    ]);
+    await handler({ method: 'GET', url: '/api/fangraphs-models?team=LAD&season=2026', headers: {}, socket: { remoteAddress: 'test' } }, response);
 
-    expect(fetchMock).toHaveBeenCalledTimes(2);
-    expect(first.statusCode).toBe(502);
-    expect(first.body).toEqual(expect.objectContaining({ providerBlocked: true }));
-    expect(second.statusCode).toBe(502);
-    expect(second.body).toEqual(expect.objectContaining({ providerBlocked: true }));
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(response.statusCode).toBe(410);
+    expect(response.body).toMatchObject({
+      found: false,
+      retired: true,
+      access: 'authorization-required',
+      teamWar: null,
+      teamWarMissReason: 'authorization-required',
+      statuses: { teamWar: 'authorization-required' },
+      swar: { value: null, mode: 'unavailable' },
+    });
+  });
 
-    const cooldownResponse = makeResponse();
-    await handler(makeRequest(), cooldownResponse);
-    expect(cooldownResponse.statusCode).toBe(503);
-    expect(cooldownResponse.body.error).toMatch(/daily refresh already attempted/i);
-    expect(fetchMock).toHaveBeenCalledTimes(2);
+  it('makes no upstream request for the aggregate endpoint and serves no stale rows', async () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal('fetch', fetchMock);
+    const response = makeResponse();
+
+    await handler({ method: 'GET', url: '/api/fangraphs-models?mode=aggregate&season=2026', headers: {}, socket: { remoteAddress: 'test' } }, response);
+
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(response.statusCode).toBe(410);
+    expect(response.body).toMatchObject({
+      found: false,
+      retired: true,
+      access: 'authorization-required',
+      teams: [],
+      statuses: { batting: 'authorization-required', pitching: 'authorization-required' },
+    });
+  });
+
+  it('does not hydrate a historical FanGraphs cache into Team WAR or sWAR', () => {
+    const result = ensureBackendTeamSwar({ season: 2026, teamWar: 39.7, source: 'FanGraphs' });
+    expect(result).toMatchObject({
+      source: 'Authorized Team WAR source not connected',
+      teamWar: null,
+      swar: { value: null, mode: 'unavailable' },
+    });
   });
 });

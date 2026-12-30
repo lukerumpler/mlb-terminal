@@ -134,4 +134,22 @@ describe("Vercel API routing", () => {
     expect(buildSource).toContain("build:mlb-warehouse-runtime");
     expect(buildSource).toContain("server/api/mlb-warehouse-runtime.bundle.js");
   });
+
+  it("registers the read-only warehouse route and bundles its deferred database boundary", () => {
+    const routesSource = readFileSync(
+      resolve(process.cwd(), "server/api/routes.ts"),
+      "utf8"
+    );
+    const vercelSource = readFileSync(
+      resolve(process.cwd(), "vercel.json"),
+      "utf8"
+    );
+
+    expect(routesSource).toContain('import("./mlb-warehouse.js")');
+    expect(routesSource).toContain('"/api/mlb-warehouse"');
+    expect(vercelSource).toContain('"server/db.ts"');
+    expect(vercelSource).toContain('"server/mlb-warehouse/**"');
+    expect(vercelSource).toContain('"drizzle/**"');
+  });
+  });
 });

@@ -6,7 +6,6 @@ import { Panel } from './atoms.jsx';
 const PROVIDERS = [
   { key: 'mlb', label: 'MLB Stats API', source: 'Official MLB schedule, standings, player, and team feeds', feedKeys: ['mlb-scores', 'mlb-stats'] },
   { key: 'boxscore', label: 'MLB boxscore feed', source: 'Official completed-game boxscores used for player OPS and ERA splits', feedKeys: ['boxscore'] },
-  { key: 'fangraphs', label: 'FanGraphs', source: 'Team model and projection provider', feedKeys: ['fangraphs'] },
   { key: 'savant', label: 'Baseball Savant', source: 'Statcast and batted-ball provider', feedKeys: ['savant'] },
   { key: 'ncaa', label: 'NCAA feed', source: 'College baseball scoreboard and rankings proxy', feedKeys: ['ncaa'] },
   { key: 'roster-insights', label: 'Roster insights', source: 'Verified local fallback plus optional AI interpretation', feedKeys: ['roster-insights'] },

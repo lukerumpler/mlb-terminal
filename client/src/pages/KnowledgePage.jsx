@@ -194,6 +194,68 @@ function PerformanceLevels() {
   );
 }
 
+function FormulaBlock({ label, formula, accent = C.teal, children }) {
+  return (
+    <div style={{ padding:'12px 13px', border:`0.5px solid ${C.borderLight}`, borderTop:`3px solid ${accent}`, borderRadius:7, background:C.surface2 }}>
+      <div style={sans({ fontSize:10.5, fontWeight:800, color:C.text, marginBottom:7 })}>{label}</div>
+      <div style={{ padding:'8px 9px', borderRadius:5, background:C.surface, border:`0.5px solid ${C.border}`, ...px({ fontSize:10, color:accent, lineHeight:1.45, overflowWrap:'anywhere' }) }}>{formula}</div>
+      <div style={sans({ fontSize:9.5, color:C.text2, lineHeight:1.5, marginTop:8 })}>{children}</div>
+    </div>
+  );
+}
+
+function WarMethodologyView() {
+  return (
+    <div style={{ display:'flex', flexDirection:'column', gap:12 }}>
+      <Panel title="WAR Methodology" accent={C.purple} badge="Conceptual · source transparent">
+        <div style={{ padding:'9px 13px 2px', ...sans({ fontSize:10, color:C.text2, lineHeight:1.55 }) }}>
+          WAR providers measure player value through different frameworks. The equations below are conceptual guides—not complete official or proprietary provider calculations—and SKIP preserves each verified source instead of treating either as universally correct.
+        </div>
+        <div style={{ display:'grid', gridTemplateColumns:'repeat(auto-fit, minmax(270px, 1fr))', gap:10, padding:13 }}>
+          <FormulaBlock label="FanGraphs fWAR · hitter" accent={C.teal} formula="fWAR ≈ (wRAA + BsR + Def + Pos + Replacement Runs) ÷ Runs per Win">
+            <strong>wRAA</strong> measures batting runs above average; <strong>BsR</strong> baserunning; <strong>Def</strong> defense; and <strong>Pos</strong> positional adjustment. This is a conceptual component view, not a full official calculation.
+          </FormulaBlock>
+          <FormulaBlock label="Baseball-Reference bWAR · hitter" accent={C.amber} formula="bWAR ≈ Runs Above Replacement ÷ Runs per Win">
+            Its conceptual framework includes batting, baserunning, fielding, positional value, replacement level, league adjustments, and park/context effects. It is not presented here as a complete Baseball-Reference formula.
+          </FormulaBlock>
+        </div>
+      </Panel>
+
+      <Panel title="Pitching WAR Methodology" accent={C.rust} badge="Why sources can diverge">
+        <div style={{ display:'grid', gridTemplateColumns:'repeat(auto-fit, minmax(270px, 1fr))', gap:10, padding:13 }}>
+          <FormulaBlock label="FanGraphs fWAR · pitcher" accent={C.teal} formula="FIP = [13HR + 3(BB + HBP) − 2K] ÷ IP + C">
+            A conceptual view of fWAR pitching emphasizes FIP-style components: strikeouts, walks, hit batters, home runs, innings, park, league environment, and replacement level. It is not a full official fWAR calculation.
+          </FormulaBlock>
+          <FormulaBlock label="Baseball-Reference bWAR · pitcher" accent={C.amber} formula="bWARₚ ≈ Runs Prevented vs. Replacement ÷ Runs per Win">
+            This conceptual frame focuses more on actual run prevention and runs allowed, with innings, RA/9, park, league, defensive, and contextual adjustments. It is not a full official bWAR calculation.
+          </FormulaBlock>
+        </div>
+      </Panel>
+
+      <div style={{ display:'grid', gridTemplateColumns:'repeat(auto-fit, minmax(300px, 1fr))', gap:12 }}>
+        <Panel title="WAR Methodology Gap" accent={C.purple} badge="Only with two verified inputs">
+          <InfoRow label="Gap" value="bWAR − fWAR" color={C.purple} />
+          <InfoRow label="Positive gap" value="bWAR favors the player under that provider’s methodology; investigate actual run prevention, defense, sequencing, and context." />
+          <InfoRow label="Negative gap" value="fWAR favors the player under that provider’s methodology; investigate peripherals, FIP versus runs allowed, sequencing, and context." />
+          <InsightBox text="A gap is a research cue, not a verdict. Neither methodology is automatically correct or incorrect." color={C.purple} />
+        </Panel>
+        <Panel title="sWAR Display Contract" accent={C.teal} badge="Verified inputs only">
+          <InfoRow label="Blend" value="sWAR = (fWAR + bWAR) ÷ 2 only when both are distinct, verified values for the exact same player and season." color={C.teal} />
+          <InfoRow label="One source" value="Show the verified source without manufacturing an average." />
+          <InfoRow label="No source" value="Show Unavailable; never replace WAR with a proxy, mirror, or estimate." />
+          <InfoRow label="Review cue" value="The sWAR drawer flags a material source spread at 1.0 WAR or more without altering the equal-weight average." color={C.amber} last />
+        </Panel>
+      </div>
+
+      <Panel title="Historical, Projection & Valuation Coverage" accent={C.slate} badge="Source-gated">
+        <InfoRow label="Historical fWAR / bWAR" value="Unavailable until two verified provider histories are connected for the same player-season records. SKIP does not draw placeholder trends." />
+        <InfoRow label="Aging curves / future WAR" value="Unavailable until a documented projection model and source-backed historical inputs are connected. Scouting five-year estimates remain separately labelled and are not substituted for live WAR." />
+        <InfoRow label="Contract valuation" value="Unavailable until a documented valuation methodology and verified contract plus WAR inputs are connected. No contract values are inferred from the conceptual formulas above." last />
+      </Panel>
+    </div>
+  );
+}
+
 const VIEWS = [
   { key:'gametheory',  label:'Game Theory'      },
   { key:'biases',      label:'Behavioral Biases' },
@@ -201,6 +263,7 @@ const VIEWS = [
   { key:'futurevalue', label:'Future Value'      },
   { key:'grades',      label:'Grade Rubric'      },
   { key:'projection',  label:'Projections'       },
+  { key:'war',         label:'WAR Methodology'   },
   { key:'leadership',  label:'Leadership Model'  },
 ];
 
@@ -483,6 +546,8 @@ function KnowledgePage() {
           </div>
         </div>
       )}
+
+      {view === 'war' && <WarMethodologyView />}
 
       {view === 'leadership' && (
         <div style={{ display:'flex', flexDirection:'column', gap:12 }}>

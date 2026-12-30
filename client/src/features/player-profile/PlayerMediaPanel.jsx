@@ -35,7 +35,7 @@ export function PlayerVideoThumbnail({ item, playerName, accent }) {
   );
 }
 
-export function PlayerMediaPanel({ player, profile, accent }) {
+export function PlayerMediaPanel({ player, profile, accent, onSaved }) {
   const playerName = profile?.fullName || `${profile?.useName || profile?.firstName || ''} ${profile?.useLastName || profile?.lastName || ''}`.trim();
   const playerId = player?.id || profile?.id;
   const highlightSearches = buildPlayerHighlightSearches({ fullName:playerName, teamName:profile?.currentTeam?.name, teamAbbreviation:profile?.currentTeam?.abbreviation });
@@ -53,7 +53,7 @@ export function PlayerMediaPanel({ player, profile, accent }) {
     setSelectedClip(null);
   }, [playerId]);
   const activePlaylist = playlists.find(list => list.id === activePlaylistId) || playlists[0];
-  const updatePlaylists = next => { setPlaylists(next); savePlayerPlaylists(playerId, next); };
+  const updatePlaylists = next => { setPlaylists(next); savePlayerPlaylists(playerId, next); onSaved?.(); };
   const addClip = () => {
     const normalized = normalizeEmbeddableVideoUrl(clipUrl);
     if (!normalized) { setClipError('Paste a verified YouTube watch, short, or embed URL.'); return; }

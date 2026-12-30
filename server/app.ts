@@ -48,6 +48,7 @@ export async function createApp({
   app.post("/api/scheduled/snapshot-stats", scheduledSnapshotStats);
   registerUptimeMonitorRoutes(app);
 
+  app.all("/api/war-snapshots", warSnapshotsHandler);
   registerStorageProxy(app);
   registerOAuthRoutes(app);
   await registerLegacyApiRoutes(app);
@@ -77,3 +78,4 @@ export async function createApp({
 
   return app;
 }
+import warSnapshotsHandler from "./api/war-snapshots";

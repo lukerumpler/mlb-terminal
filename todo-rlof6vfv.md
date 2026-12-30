@@ -1,0 +1,144 @@
+# Project TODO
+
+- [x] Add a public `/about` route to the Skip Baseball app.
+- [x] Build the About page with Lucas Rumpler’s approved founder story and accurate background.
+- [x] Include named experience with the San Diego Padres, Arizona Fall League, Arizona Diamondbacks, Microsoft, and Carvana.
+- [x] Include personal email, LinkedIn URL, and portfolio URL as accessible external links.
+- [x] Match the Bloomberg-Terminal-inspired, Apple-like visual direction with responsive layout and clear hierarchy.
+- [x] Add navigation links between the home page and About page without creating dead ends.
+- [x] Add or update Vitest coverage for the About route/content and navigation behavior.
+- [x] Run type checks, tests, and visual verification for desktop and mobile layouts.
+- [x] Save a checkpoint after all requested changes are verified.
+- [x] Add a real About entry point to the active App.jsx dashboard shell.
+- [x] Make About-to-home navigation reliable in the active runtime.
+- [x] Replace source-string assertions with runtime UI coverage for the active About flow.
+- [x] Replace About-page wouter links with full-page anchors for reliable active-runtime navigation.
+- [x] Add active-runtime route coverage for the dashboard About anchor and public About render.
+- [x] Render the active app at `/` in Vitest and verify the live dashboard exposes the About anchor.
+- [x] Add a lightweight contact form UI that opens a pre-addressed email to lukerumpler@gmail.com.
+- [x] Add a styled professional headshot placeholder with clear replacement guidance in the About page layout.
+- [x] Add and run focused tests for the contact form and headshot placeholder.
+- [x] Verify the updated About page on desktop and mobile, then save a new checkpoint.
+- [x] Rebuild the About page to use the exact active SKIP terminal shell and visual format instead of a standalone editorial layout.
+- [x] Preserve the email contact form UI, headshot placeholder, approved founder content, and public links inside the terminal-style page.
+- [x] Add or update tests for the terminal-style About route and contact form behavior.
+- [x] Verify About consistency against the dashboard at desktop and mobile widths, then save a revision checkpoint.
+- [x] Test contact-form submission and verify the generated mailto draft contains the correct recipient, subject, and message fields.
+- [x] Add a runtime test that fills and submits the contact form, then asserts navigation to the expected mailto draft URL.
+- [x] Save a successful checkpoint after the terminal-style About revision and record its version URI.
+- [x] Audit the About page against the active dashboard shell for layout, density, responsive, and accessibility issues.
+- [x] Inspect browser/runtime logs for About-page errors or navigation problems.
+- [x] Optimize the About page without changing the approved terminal-style direction.
+- [x] Debug any contact-form, external-link, or responsive behavior issues found during audit.
+- [x] Add or update focused tests for every fix.
+- [x] Re-run type checks, tests, and desktop/mobile visual verification.
+- [x] Save a verified optimization checkpoint and record its version URI.
+- [x] Inspect the uploaded ZIP and identify the approved professional photo asset; no photo was included.
+- [x] Defer storing and wiring the professional photo until a future photo upload, per user instruction.
+- [x] Add a styled resume download link to the About page External References panel using the project resume.
+- [x] Preserve existing headshot-placeholder coverage and add focused resume-link coverage.
+- [x] Verify the About page at desktop and mobile sizes, then save a published checkpoint.
+- [x] Publish the resume download link while leaving the headshot placeholder unchanged pending a future photo upload.
+- [x] Save a successful checkpoint for the resume-only About-page revision and record its version URI.
+- [x] Confirm the resume-only revision is published after checkpointing.
+- [x] Add a Core Skills section covering baseball operations and technical expertise.
+- [x] Promote the Download resume link to a prominent primary button while preserving terminal styling.
+- [x] Store the supplied professional portrait in permanent web asset storage and replace the headshot placeholder.
+- [x] Add or update focused tests for Core Skills, the primary resume action, and the photo asset.
+- [x] Verify the updated About page at desktop and mobile sizes, then save a published checkpoint.
+- [x] Adjust the resume-button test to assert the project CSS token value rather than browser-resolved RGB in jsdom.
+- [x] Save a successful checkpoint for the About-page revision that adds Core Skills, promotes the resume link, and replaces the headshot placeholder with the uploaded portrait.
+- [x] After checkpointing, confirm the desktop/mobile verification and published revision are complete.
+- [x] Reduce the headshot’s rendered size while preserving the SKIP terminal frame and responsive behavior.
+- [x] Make the LinkedIn profile link clearly accessible from the About page and preserve the exact profile URL.
+- [x] Add or update focused tests for headshot sizing and LinkedIn link presentation.
+- [x] Verify the About page at desktop and mobile sizes, then save a published checkpoint.
+- [x] Save a successful checkpoint for the smaller-headshot and LinkedIn-link About-page revision and record its version URI.
+- [x] After checkpointing, confirm the desktop/mobile verification and published revision are complete.
+- [x] Restore the headshot border/frame to its original 205px height.
+- [x] Scale the portrait down inside the original frame and adjust positioning so the full face remains visible.
+- [x] Update focused tests for the restored frame and uncropped face treatment.
+- [x] Verify the correction at desktop and mobile widths, then save a published checkpoint.
+- [x] Save a successful checkpoint for the headshot-frame correction revision and record its version URI.
+- [x] After checkpointing, confirm the desktop/mobile verification and published revision are complete.
+- [x] Fill the original 205px headshot frame edge-to-edge to remove visible side space.
+- [x] Tune the photo crop position so the face remains readable inside the filled frame.
+- [x] Update focused tests for the filled portrait treatment.
+- [x] Verify the correction at desktop and mobile widths, then save a published checkpoint.
+- [x] Save a successful checkpoint for the no-dead-space headshot correction and record its version URI.
+- [x] After checkpointing, confirm the desktop/mobile verification and published revision are complete.
+- [x] Remove the Contact Lucas form panel from the About page.
+- [x] Keep the External References card as the sole panel in the lower references section.
+- [x] Remove obsolete contact-form imports, state, handlers, and tests while preserving email/LinkedIn/portfolio reference links.
+- [x] Verify the revised layout at desktop and mobile sizes, then save a published checkpoint.
+- [x] Correct the headshot regression by preserving the original frame and showing the smaller full portrait without face cropping or visible side dead space.
+- [x] Complete the Contact Lucas removal and references-only lower layout in the same revision.
+- [x] Update focused tests for the corrected portrait treatment and removed contact panel.
+- [x] Verify the combined revision at desktop and mobile sizes, then save a published checkpoint.
+- [x] Replace the cropped edge-to-edge portrait with a smaller full-face portrait over a photo-textured fill, keeping the original frame and avoiding visible empty space.
+- [x] Update portrait tests to assert the full-face contained foreground image and textured frame fill.
+- [x] Save a successful checkpoint for the contact-panel removal and corrected portrait treatment.
+- [x] After checkpointing, confirm the combined revision is published.
+- [x] Remove the BASEBALL OPS / PADRES / Operations / systems summary tile from the About page.
+- [x] Remove the Portfolio link from the About page while preserving LinkedIn and other references.
+- [x] Rebalance the summary grid after removing the tile so the remaining cards use the available width cleanly.
+- [x] Update focused tests for the removed tile and Portfolio link.
+- [x] Verify the revised About page at desktop and mobile sizes, then save a published checkpoint.
+- [x] Add focused assertions that BASEBALL OPS, PADRES, and Operations / systems are absent and the summary grid uses three columns.
+- [x] Save a successful checkpoint for the tile and Portfolio removal revision and record its version URI.
+- [x] After checkpointing, confirm the revised About page is published.
+- [x] Reconcile the published About page with the canonical source so BASEBALL OPS and Portfolio are absent in the live revision.
+- [x] Re-run live-site verification after republishing the corrected About page; cache-bypassed response reflects the corrected source.
+- [x] Save a new checkpoint after reconciling the canonical About page with the requested tile and Portfolio removals.
+- [x] Re-run live-site verification and confirm the removed tile and all Portfolio links are absent.
+- [x] Investigate service-worker/PWA registration and production asset caching for the published About route; no service-worker registration was found.
+- [x] Add a safe cache-busting or entry-version change if the stale bundle is confirmed; added a non-visible About release marker to force a new hashed bundle.
+- [x] Rebuild and republish the corrected About page after resolving the cache mismatch.
+- [x] Verify the published About page in a fresh browser context and confirm BASEBALL OPS/PADRES/Operations / systems and Portfolio are absent.
+- [x] Audit About-page transition styles, active runtime behavior, logs, and existing regression coverage.
+- [x] Add a smooth About-page fade-in transition with a reduced-motion fallback.
+- [x] Improve any safe, directly related code issues found during the mass debug audit without changing approved About content.
+- [x] Add or update focused tests for the transition and any code improvements.
+- [x] Run the broader test suite, TypeScript, lint, production build, runtime-log review, and desktop/mobile visual verification.
+- [x] Save a verified checkpoint and confirm the published About transition works.
+- [x] Verify the published About fade-in transition in a live browser session; propagated assets include the keyframes, 280ms animation, reduced-motion CSS, and inline JavaScript fallback.
+- [x] Audit Settings and profile page routes, shared motion styles, and current About navigation labels.
+- [x] Apply the approved smooth fade-in transition to Settings and profile views with reduced-motion support.
+- [x] Rename the About navigation label and accessible text to “About Me” without changing the `/about` route.
+- [x] Add or update focused tests for the Settings/profile transitions and “About Me” label.
+- [x] Run full regression, TypeScript, lint, production build, post-change log review, and desktop/mobile visual verification.
+- [x] Save a verified checkpoint and confirm the published Settings/profile transitions and “About Me” label.
+- [x] Investigate and resolve the two full-suite unhandled React scheduler errors reported after test teardown in savant-metric-display and mlb-team-loading-sequence tests; added explicit cleanup and corrected the test boundary.
+- [x] Review post-change development and browser logs for new errors or warnings from the Settings/profile transition and “About Me” label update; no new runtime errors or failed network requests found.
+- [x] Verify the published site after checkpoint 104b9ad4 shows the sidebar label “About Me”; the live entry bundle contains the label.
+- [x] Confirm the published Settings and player-profile assets include the shared fade-in transition and reduced-motion fallback; the live CSS contains the shared keyframes and reduced-motion rule, and the entry bundle contains the shared class.
+- [x] Verify the published Settings page root uses the shared `skip-page-fade-in` transition; the live OtherPages chunk contains the Settings Preferences root and shared class.
+- [x] Verify the published player-profile view or preview root uses the shared `skip-page-fade-in` transition; the live player and profile-preview chunks contain the shared class.
+- [x] Audit sidebar navigation hover hooks, Profile/Settings roots, lifecycle timing, and existing skeleton components.
+- [x] Add a subtle accessible hover effect to every sidebar navigation item, including About Me.
+- [x] Add pre-fade loading skeletons for Profile and Settings pages with reduced-motion-safe behavior.
+- [x] Add or update focused tests for sidebar hover classes and Profile/Settings skeleton-to-fade behavior.
+- [x] Run full regression, TypeScript, lint, production build, logs, and final desktop/mobile visual checks.
+- [x] Save a verified checkpoint and confirm the published hover and loading states; checkpoint 5940b09c is live.
+- [x] Investigate and resolve the remaining full-suite unhandled React scheduler teardown error reported by mlb-parent-selection.test.jsx.
+- [x] Verify the published site after checkpoint 5940b09c contains the sidebar hover treatment, including About Me; the live entry contains About Me and the deployed CSS contains the shared sidebar hover selector.
+- [x] Confirm the published Settings and Profile bundles expose the pre-fade skeleton states before the shared fade transition; the shared live PageSkeletons chunk contains both markers, OtherPages imports that chunk and contains the Settings fade root/readiness wiring, and PlayersPage contains the `beforeFade` handoff.
+- [x] Verify the deployed CSS asset after checkpoint 5940b09c contains the exact `.skip-sidebar-nav-item:hover` selector; the current live stylesheet contains it three times.
+- [x] Verify the published lazy page bundles contain the exact Settings/Profile pre-fade skeleton markers; the shared live PageSkeletons chunk contains both markers and PlayersPage contains the `beforeFade` handoff.
+- [x] Verify production OtherPages wiring imports the shared PageSkeletons chunk and invokes the Settings skeleton before the page fade; the live OtherPages chunk references the shared PageSkeletons asset and retains the fade root, while focused Settings tests verify the skeleton-to-ready handoff.
+- [x] Verify the published Settings route’s code-split skeleton handoff; a fresh production DOM probe observed the pre-fade skeleton at 1.62–1.66s with no fade root, followed by the fade root at 1.68s.
+- [x] Audit existing toast/notification utilities, Settings save-like actions, Profile save-like actions, and current runtime diagnostics.
+- [x] Implement a reusable “Save Changes” toast for confirmed Settings and Profile user actions.
+- [x] Optimize directly related toast timers, cleanup, and action handlers without changing approved behavior.
+- [x] Add focused tests for toast visibility, accessible announcements, auto-dismissal, and action coverage.
+- [x] Run full regression, TypeScript, lint, production build, runtime-log review, and desktop/mobile visual checks.
+- [x] Save a verified checkpoint and confirm the published “Save Changes” feedback on Settings and Profile; checkpoint 9609f831 is live.
+- [x] Fix the new toast regression test’s Node file-URL path resolution and rerun the focused suite.
+- [x] Trigger the Save Changes toast after successful Profile observation imports.
+- [x] Add a runtime Settings test that asserts the toast appears, announces accessibly, and auto-dismisses after a real preference change.
+- [x] Add runtime Profile tests that assert the toast appears after a favorite toggle and note save/import action.
+- [x] Isolate the repository-wide Prettier baseline issue from this change; targeted toast-file formatting and the separate production build pass, while 202 unrelated baseline files remain outside this release scope.
+- [x] Verify the suspected duplicate `role="switch"` attribute in the Settings Scouting Mode control; source contains one role declaration (the apparent duplicate came from overlapping audit output).
+- [x] Perform real desktop visual verification on the Settings and Profile views after triggering Save Changes, and capture evidence that the toast renders correctly.
+- [x] Perform real mobile visual verification on the Settings and Profile views after triggering Save Changes, and capture evidence that the toast renders correctly.
+- [x] Run a clean post-change runtime-log review tied to Settings/Profile save interactions, confirming no new console or network errors.

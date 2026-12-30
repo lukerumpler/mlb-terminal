@@ -211,6 +211,7 @@
 import { createHash } from "node:crypto";
 import { applyCors, isRateLimited, rateLimitResponse } from "./_shared.js";
 import { readDurableCache, writeDurableCache } from "../durable-cache";
+import { acquireProviderLease } from "../provider-coordination";
 import { authorizeProviderFailureHook, failureInjectionResponse, isFailureInjectionRequested } from "./provider-failure-hook.js";
 import { currentMlbSeason, isPlausibleSeason } from "../season.ts";
 
@@ -350,6 +351,8 @@ function nextUtcMidnightMs(now = Date.now()) {
 }
 const SAVANT_COOLDOWN_MS = 30_000;
 const SAVANT_FAILURE_COOLDOWN_MS = 15_000;
+const SAVANT_MISS_LEASE_MS = 90_000;
+const SAVANT_COALESCED_RETRY_AFTER_SECONDS = 3;
 const savantCache = new Map();
 const savantInFlight = new Map();
 let savantCooldownUntil = 0;
@@ -552,6 +555,37 @@ export default async function handler(req, res) {
   }
   if (isRateLimited(req, "savant")) return rateLimitResponse(res);
 
+  const lease = await acquireProviderLease({
+    provider: "Baseball Savant",
+    scope: durableSavantCacheKey(url),
+    leaseMs: SAVANT_MISS_LEASE_MS,
+  });
+  if (!lease.acquired) {
+    const shared = await readDurableCache(durableSavantCacheKey(url));
+    if (shared) {
+      const sharedEntry = {
+        data: shared.data,
+        expiresAt: new Date(shared.freshUntil).getTime(),
+        staleExpiresAt: new Date(shared.staleUntil).getTime(),
+      };
+      savantCache.set(key, sharedEntry);
+      if (sharedEntry.expiresAt > Date.now()) {
+        res.setHeader("Content-Type", "application/json; charset=utf-8");
+        res.setHeader("Cache-Control", "public, s-maxage=86400, stale-while-revalidate=604800");
+        res.setHeader("X-Provider-Cache", "DURABLE-COALESCED");
+        res.setHeader("X-Provider-Freshness", "cached");
+        return res.status(200).json(sharedEntry.data);
+      }
+      const sharedStale = staleSavant(sharedEntry);
+      if (sharedStale) return serveStaleSavant(res, sharedStale);
+    }
+    if (stale) return serveStaleSavant(res, stale);
+    res.setHeader("Retry-After", String(SAVANT_COALESCED_RETRY_AFTER_SECONDS));
+    return res.status(503).json({
+      error: "Baseball Savant refresh already in progress on another application instance",
+      retryAfter: SAVANT_COALESCED_RETRY_AFTER_SECONDS,
+    });
+  }
   const upstreamRequest = (async () => {
     const upstream = await fetchWithRedirects(url);
     if (!upstream.ok) {
@@ -649,7 +683,7 @@ export default async function handler(req, res) {
       expiresAt,
       staleExpiresAt,
     });
-    void writeDurableCache({
+    await writeDurableCache({
       cacheKey: durableSavantCacheKey(url),
       source: "Baseball Savant",
       data,
@@ -685,5 +719,6 @@ export default async function handler(req, res) {
       .json(error?.payload || { error: "Savant request failed", url });
   } finally {
     if (savantInFlight.get(key) === upstreamRequest) savantInFlight.delete(key);
+    await lease.release();
   }
 }

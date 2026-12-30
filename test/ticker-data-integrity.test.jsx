@@ -2,7 +2,7 @@ import React from 'react';
 import { describe, expect, it } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import { getMlbScheduleDate } from '../client/src/api/mlb.js';
-import { deriveTickerStatus, formatTickerGame, getTickerRefreshDelay, TICKER_SCROLL_DURATION_SECONDS } from '../client/src/lib/ticker.js';
+import { deriveTickerStatus, formatTickerGame, getTickerRefreshDelay, shouldRefreshTickerOnVisibility, TICKER_SCROLL_DURATION_SECONDS } from '../client/src/lib/ticker.js';
 import LiveScoreTicker from '../client/src/components/LiveScoreTicker.jsx';
 
 describe('official MLB ticker integrity', () => {
@@ -39,5 +39,11 @@ describe('official MLB ticker integrity', () => {
     expect(getTickerRefreshDelay('final')).toBe(900_000);
     expect(getTickerRefreshDelay('live', { lowDataMode: true })).toBe(180_000);
     expect(getTickerRefreshDelay('scheduled', { lowDataMode: true })).toBe(600_000);
+  });
+
+  it('refreshes only after the app becomes visible and the scheduled official refresh is due', () => {
+    expect(shouldRefreshTickerOnVisibility({ visibilityState: 'hidden', nextRefreshAt: 1_000, now: 1_000 })).toBe(false);
+    expect(shouldRefreshTickerOnVisibility({ visibilityState: 'visible', nextRefreshAt: 1_001, now: 1_000 })).toBe(false);
+    expect(shouldRefreshTickerOnVisibility({ visibilityState: 'visible', nextRefreshAt: 1_000, now: 1_000 })).toBe(true);
   });
 });

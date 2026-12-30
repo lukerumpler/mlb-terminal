@@ -272,7 +272,8 @@ export function parseSpotracTable(html, playerName) {
     }
   }
 
-  if (!best || !isAcceptableMatch(normTarget, bestCandidate, bestDist)) return null;
+  if (!best || !isAcceptableMatch(normTarget, bestCandidate, bestDist))
+    return null;
 
   // Map columns: Rank(0) Player(1) Team(2) Pos(3) Years(4) Total(5) AAV(6) Expires(7)
   const expiry = fmtExpiry(best[7]);
@@ -333,11 +334,16 @@ export function parseBRefTable(html, playerName) {
     const dist = levenshtein(normTarget, normalizeName(playerCell));
     if (dist < bestDist) {
       bestDist = dist;
-      best = { rowHtml, name: playerCell, normalizedName: normalizeName(playerCell) };
+      best = {
+        rowHtml,
+        name: playerCell,
+        normalizedName: normalizeName(playerCell),
+      };
     }
   }
 
-  if (!best || !isAcceptableMatch(normTarget, best.normalizedName, bestDist)) return null;
+  if (!best || !isAcceptableMatch(normTarget, best.normalizedName, bestDist))
+    return null;
 
   const { rowHtml, name } = best;
 
@@ -439,12 +445,19 @@ export default async function handler(req, res) {
     const durable = await readDurableCache(durableKey);
     if (durable && new Date(durable.freshUntil).getTime() > now) {
       recordCacheOutcome("contract", "durable-hit");
-      res.setHeader("Cache-Control", "public, s-maxage=21600, stale-while-revalidate=3600");
+      res.setHeader(
+        "Cache-Control",
+        "public, s-maxage=21600, stale-while-revalidate=3600"
+      );
       res.setHeader("X-Provider-Cache", "DURABLE-HIT");
       res.setHeader("X-Provider-Freshness", "cached");
       return res.status(200).json(durable.data);
     }
-    if (durable && new Date(durable.staleUntil).getTime() > now && durable.data?.found) {
+    if (
+      durable &&
+      new Date(durable.staleUntil).getTime() > now &&
+      durable.data?.found
+    ) {
       durableStale = durable.data;
     }
   }
@@ -452,7 +465,10 @@ export default async function handler(req, res) {
   const existing = contractInFlight.get(cacheKey);
   if (existing) {
     const result = await existing;
-    res.setHeader("Cache-Control", "public, s-maxage=21600, stale-while-revalidate=3600");
+    res.setHeader(
+      "Cache-Control",
+      "public, s-maxage=21600, stale-while-revalidate=3600"
+    );
     res.setHeader("X-Provider-Cache", "COALESCED");
     res.setHeader("X-Provider-Freshness", "live");
     return res.status(200).json(result);
@@ -502,9 +518,16 @@ export default async function handler(req, res) {
   try {
     const result = await request;
     if (!result?.found && durableStale) {
-      const staleResult = { ...durableStale, freshness: "stale-cached", staleReason: "Contract providers unavailable" };
+      const staleResult = {
+        ...durableStale,
+        freshness: "stale-cached",
+        staleReason: "Contract providers unavailable",
+      };
       recordCacheOutcome("contract", "stale-hit");
-      res.setHeader("Cache-Control", "public, s-maxage=60, stale-while-revalidate=300");
+      res.setHeader(
+        "Cache-Control",
+        "public, s-maxage=60, stale-while-revalidate=300"
+      );
       res.setHeader("X-Provider-Cache", "STALE");
       res.setHeader("X-Provider-Freshness", "stale-cached");
       return res.status(200).json(staleResult);
@@ -520,11 +543,15 @@ export default async function handler(req, res) {
         staleUntil: new Date(freshUntil + CONTRACT_STALE_TTL_MS),
       });
     }
-    res.setHeader("Cache-Control", "public, s-maxage=21600, stale-while-revalidate=3600");
+    res.setHeader(
+      "Cache-Control",
+      "public, s-maxage=21600, stale-while-revalidate=3600"
+    );
     res.setHeader("X-Provider-Cache", "MISS");
     res.setHeader("X-Provider-Freshness", "live");
     return res.status(200).json(result);
   } finally {
-    if (contractInFlight.get(cacheKey) === request) contractInFlight.delete(cacheKey);
+    if (contractInFlight.get(cacheKey) === request)
+      contractInFlight.delete(cacheKey);
   }
 }

@@ -10,6 +10,11 @@ vi.mock("../client/src/hooks/useAuth.js", () => ({
 
 vi.mock("../client/src/lib/trpc", () => ({
   trpc: {
+    ai: {
+      query: {
+        useMutation: () => ({ mutate: vi.fn(), isPending: false, data: null, error: null }),
+      },
+    },
     notes: {
       sync: {
         useMutation: () => ({ mutateAsync: vi.fn() }),
@@ -53,8 +58,8 @@ describe("SKIP app — mobile navigation", () => {
     const talentButton = document.querySelector(
       '.skip-sidebar button[title="Player"]'
     );
-    expect(talentButton).toBeTruthy();
-    await user.click(talentButton);
+    expect(playerButton).toBeTruthy();
+    await user.click(playerButton);
     await waitFor(() =>
       expect(
         document.querySelector(".skip-sidebar.skip-mobile-nav-open")

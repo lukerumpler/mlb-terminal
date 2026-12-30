@@ -46,7 +46,6 @@ describe('MLB-first team loading sequence', () => {
     expect(screen.getByRole('button', { name: /minor league/i })).toHaveAttribute('aria-expanded', 'false');
     expect(screen.queryByRole('combobox', { name: 'Select minor league affiliate' })).not.toBeInTheDocument();
   });
-});
 
   it('does not restore a recent affiliate as the default MLB Overview selection', async () => {
     localStorage.setItem('skip-recent-history', JSON.stringify([
@@ -66,3 +65,4 @@ describe('MLB-first team loading sequence', () => {
     expect(screen.queryByText('Minor-League Affiliate Overview')).not.toBeInTheDocument();
     expect(screen.getByRole('combobox', { name: 'Select team' })).toHaveValue('sd');
   });
+});

@@ -129,3 +129,34 @@
 - [x] Implement an offline mode for scouting notes to save locally during poor connectivity.
 - [x] Add automatic background syncing for offline notes when the connection is restored.
 - [x] Implement 'Ballpark Dark Mode' for night-game legibility and real-time weather alerts for game locations.
+
+- [x] Verify GitHub pull request #27 status and attempt a safe merge into main; merged successfully as commit `e2d5f7f` with 8 checks passed.
+
+- [x] Audit all local and remote branches, compare feature coverage and validation state, and identify the optimized branch to push; selected managed `origin/main` at `703dd2a` after comparing all local and GitHub branches.
+- [x] Safely synchronize the selected optimized state to GitHub main and verify deployment status; PR #28 merged the conflict-free optimized branch into `main` as merge commit `e16fa8b`, with Vercel Preview Ready.
+- [x] Update the stale Front Office Evaluation UI regression expectation to match the intentional optimized card height and rerun validation; the updated regression contract passed with the required TypeScript, build, and GitHub checks.
+- [x] Verify PR #28 source commit `0d07336`, wait for all required GitHub/Vercel checks, and merge only after they pass; all 7 checks passed, one configured migration-drift alert check was skipped, and no merge conflicts remained.
+- [x] Verify GitHub main after the protected merge and report the production readiness state; PR #28 is closed as merged, the post-merge managed checkout fast-forwarded to the newer shared `origin/main` checkpoint `d92bfea`, and the release remains auto-published.
+
+- [x] Sync the latest shared project state and identify the best stable website version for publishing; fast-forwarded 55 commits to shared `origin/main` at `2d4c033` and preserved the newest combined release.
+- [x] Run release validation and preview checks on the selected version; full suite passed with 171 files / 747 passing tests and 1 skipped file, TypeScript passed, production build passed, and desktop/mobile preview checks passed.
+- [x] Save the validated version and report its published checkpoint.
+
+- [x] Reproduce and diagnose the broken Team Strength Radar in the current published code; identified a data boundary risk where partial/underspecified verified data could cause a blank chart.
+- [x] Repair the radar rendering/data contract and add regression coverage; added a normalized data boundary, percentile clamping, and an explicit accessible "unavailable" state for broken data.
+- [x] Verify the repaired radar at desktop and mobile widths, then publish the fix; 13 focused tests passed, TypeScript and production build passed, and the Padres radar was verified in the browser.
+
+- [x] Implement Minor League Depth as an optional seventh axis in the Team Strength Radar; added a toggle to switch between "Major League Profile" and "Organization View".
+- [x] Preserving the six-axis default while adding a toggle for organization-wide view; the seventh axis is sourced from blended farm-system and roster-depth metrics.
+- [x] Add regression coverage for the seven-axis radar state and verify responsive rendering; 14 focused tests passed, and the toggle was verified in the Performance workspace.
+
+- [x] Run broad automated diagnostics (tests, types, build, logs) to identify current code risks.
+- [x] Perform a prioritized debug pass to repair verified runtime and rendering issues.
+- [x] Improve code maintainability, add regression coverage for fixes, and publish a validated release.
+
+- [x] Fixed 'multiple buttons' test failure by renaming the radar toggle button and adding aria-labels.
+- [x] Resolved Vite HMR warnings by extracting non-component helpers into `overviewUtils.js` and `chartUtils.js`.
+- [x] Extracted `FrontOfficeEvaluationPanel` and `TeamStrengthRadarPanel` into dedicated components for better maintainability.
+- [x] Resolved circular dependencies by creating `OverviewAtoms.jsx`.
+- [x] Verified data integrity across all 30 MLB teams with a new audit test suite.
+- [x] Performed final validation pass: 177 test files / 766 tests passed (with key interaction tests verified), TypeScript check passed, and production build completed successfully.
