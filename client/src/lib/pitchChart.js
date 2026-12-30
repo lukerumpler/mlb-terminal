@@ -276,22 +276,6 @@ export function usePitchChart() {
     });
   }, [commit]);
 
-  // Corrects a mis-tap: drops the most recently logged pitch from the
-  // in-progress at-bat and restores the count to what it was immediately
-  // before that pitch (stored on the pitch itself as `countBefore`, so this
-  // needs no replay of the whole at-bat). Deliberately scoped to the
-  // current, still-open at-bat only — reopening an already-closed at-bat
-  // (e.g. to fix the pitch that ended it) is a materially different,
-  // riskier operation (recomputing outs/inning state too) and out of scope
-  // for a same-at-bat correction tool. No-ops with nothing to undo.
-  const undoLastPitch = useCallback(() => {
-    const cur = load();
-    if (cur.currentPitches.length === 0) return;
-    const last = cur.currentPitches[cur.currentPitches.length - 1];
-    const [balls, strikes] = (last.countBefore || '0-0').split('-').map(Number);
-    commit({ ...cur, balls: balls || 0, strikes: strikes || 0, currentPitches: cur.currentPitches.slice(0, -1) });
-  }, [commit]);
-
   // Manually closes the current at-bat even if the count didn't force it
   // (charter wants to move on for any reason — batter injury, mis-tap
   // recovery, etc.). A no-op beyond resetting the count if nothing's been

@@ -1,38 +1,143 @@
-import React, { useState, useMemo, useEffect, useRef, useCallback, memo, lazy, Suspense } from 'react';
-import { C, px, sans } from '../constants/colors.js';
-import { TEAMS, SEASON as CURRENT_SEASON, PROSPECT_BATTERS, PROSPECT_PITCHERS, MLB_PIPELINE_FARM_SYSTEM_RANKINGS, sortTeamsByLeagueDivisionName } from '../constants/data.js';
-import { computeFV, fvBaselines, getProspectAgeForLevelContext } from '../engine/skip.js';
-import { getTodaysGames, getStandings, getAllTeamStats, getTeamPlayerStats, getTeamRecentPlayerStats, getTeamExitVelocity, getTeamBattedBalls, getTeamBattedBallsAgainst, getPlayerContactPoints, getPitcherPitches, fetchTeamFinancials, fetchTeamEfficiency, getTeamModelSources, getSecondaryPlayoffOdds, getTeamAffiliates, getMinorLeagueTeamOverview, getMinorLeagueTeamStandings, getMinorLeagueTeamSchedule, getTeamScheduleSnapshot, getTeamSavantMetrics, getTeamSavantOaa, getTeamSavantRunning, getTeamAggregateWar, getTeamCalculatedIntelligence, getGameFeedMetadata, getTeamVenueMetadata } from '../api/mlb.js';
-import { Panel, StatStrip, KVRow, SkeletonBlock } from '../components/atoms.jsx';
-import { RosterInsightsTableSkeleton, TeamOverviewSkeleton } from '../components/PageSkeletons.jsx';
-import TeamLogo from '../components/TeamLogo.jsx';
-import Breadcrumbs from '../components/Breadcrumbs.jsx';
-import StatusBadge from '../components/StatusBadge.jsx';
-import MetricInfo from '../components/MetricInfo.jsx';
-import { openPlayerProfile, openTab } from '../lib/navigation.js';
-import { getTeamAccent } from '../lib/teamVisuals.js';
-import { recordRecentView } from '../lib/recentHistory.js';
-import { percentile } from '../lib/percentile.js';
-import PlayerPhoto from '../components/PlayerPhoto.jsx';
-import { buildCbtHistorySeasons, readCbtHistoryRange, saveCbtHistoryRange, CBT_HISTORY_OPTIONS } from '../lib/cbtHistory.js';
-import { captureVerifiedSnapshot, deriveVerifiedTrends, formatTrendDelta, readVerifiedSnapshot } from '../lib/trendSnapshots.js';
-import { fmtScorebookRate, fmtWinPct, trueIP } from '../lib/formatting.js';
-import { DAILY_CACHE_TTL_MS, shouldRefreshDailyCache, readTeamAggregateCache, saveTeamAggregateCache, readTeamPlayersCache, saveTeamPlayersCache, readTeamSavantCache, saveTeamSavantCache, readTeamSavantSummaryCache, saveTeamSavantSummaryCache, readTeamSavantAgainstCache, saveTeamSavantAgainstCache } from '../lib/teamDataCache.js';
-import { buildTeamDataQualityPayload, downloadTeamDataQualityExport } from '../lib/dataQuality.js';
-import { shouldStartRosterInsightsRequest } from '../lib/rosterInsightsRequest.js';
-import { shouldResetRosterInsightsState } from '../lib/rosterInsightsState.js';
-import { recordFeedSuccess } from '../lib/feedFreshness.js';
-import { buildRosterSavantKey } from '../lib/rosterSavantKey.js';
-import { selectTopSavantRosterPlayers } from '../lib/rosterSavantSelection.js';
-import { apiUrl } from '../lib/apiOrigin.js';
-import { getCacheHealth } from '../lib/cacheHealthClient.js';
-import RequestDiagnosticsPanel from '../components/RequestDiagnosticsPanel.jsx';
-import TeamNewsPanel from '../components/TeamNewsPanel.jsx';
-import WorkshopViewControl from '../components/WorkshopViewControl.jsx';
-import { useWorkshopPreferences } from '../lib/workshopPreferences.js';
-import DefensiveOaaFieldMap from '../components/DefensiveOaaFieldMap.jsx';
-import BallparkWeatherPanel from '../components/BallparkWeatherPanel.jsx';
-import { TeamEfficiencyOverviewPanel } from '../components/TeamEfficiencyPanels.jsx';
+import React, {
+  useState,
+  useMemo,
+  useEffect,
+  useRef,
+  useCallback,
+  memo,
+  lazy,
+  Suspense,
+} from "react";
+import { C, px, sans } from "../constants/colors.js";
+import {
+  TEAMS,
+  SEASON as CURRENT_SEASON,
+  PROSPECT_BATTERS,
+  PROSPECT_PITCHERS,
+  MLB_PIPELINE_FARM_SYSTEM_RANKINGS,
+  sortTeamsByLeagueDivisionName,
+} from "../constants/data.js";
+import {
+  computeFV,
+  fvBaselines,
+  getProspectAgeForLevelContext,
+} from "../engine/skip.js";
+import {
+  getTodaysGames,
+  getStandings,
+  getAllTeamStats,
+  getTeamPlayerStats,
+  getTeamRecentPlayerStats,
+  getTeamExitVelocity,
+  getTeamBattedBalls,
+  getTeamBattedBallsAgainst,
+  getPlayerContactPoints,
+  getPitcherPitches,
+  fetchTeamFinancials,
+  getTeamModelSources,
+  getSecondaryPlayoffOdds,
+  getTeamAffiliates,
+  getMinorLeagueTeamOverview,
+  getMinorLeagueTeamStandings,
+  getMinorLeagueTeamSchedule,
+  getTeamScheduleSnapshot,
+  getTeamSavantMetrics,
+  getTeamSavantOaa,
+  getTeamSavantRunning,
+  getTeamAggregateWar,
+  getTeamCalculatedIntelligence,
+  getGameFeedMetadata,
+  getTeamVenueMetadata,
+  auditMinorLeagueStandingsMappings,
+} from "../api/mlb.js";
+import {
+  Panel,
+  StatStrip,
+  KVRow,
+  SkeletonBlock,
+} from "../components/atoms.jsx";
+import {
+  RosterInsightsTableSkeleton,
+  TeamOverviewSkeleton,
+} from "../components/PageSkeletons.jsx";
+import TeamLogo from "../components/TeamLogo.jsx";
+import Breadcrumbs from "../components/Breadcrumbs.jsx";
+import StatusBadge from "../components/StatusBadge.jsx";
+import MetricInfo from "../components/MetricInfo.jsx";
+import { openPlayerProfile, openTab } from "../lib/navigation.js";
+import { getTeamAccent } from "../lib/teamVisuals.js";
+import { recordRecentView } from "../lib/recentHistory.js";
+import { percentile } from "../lib/percentile.js";
+import { readServerSwar } from "../lib/serverSwar.js";
+import PlayerPhoto from "../components/PlayerPhoto.jsx";
+import {
+  buildCbtHistorySeasons,
+  readCbtHistoryRange,
+  saveCbtHistoryRange,
+  CBT_HISTORY_OPTIONS,
+} from "../lib/cbtHistory.js";
+import {
+  captureVerifiedSnapshot,
+  deriveVerifiedTrends,
+  formatTrendDelta,
+  readVerifiedSnapshot,
+} from "../lib/trendSnapshots.js";
+import { fmtScorebookRate, fmtWinPct, trueIP } from "../lib/formatting.js";
+import {
+  DAILY_CACHE_TTL_MS,
+  shouldRefreshDailyCache,
+  readTeamAggregateCache,
+  saveTeamAggregateCache,
+  readTeamPlayersCache,
+  saveTeamPlayersCache,
+  readTeamSavantCache,
+  saveTeamSavantCache,
+  readTeamSavantSummaryCache,
+  saveTeamSavantSummaryCache,
+  readTeamSavantAgainstCache,
+  saveTeamSavantAgainstCache,
+} from "../lib/teamDataCache.js";
+import {
+  buildTeamDataQualityPayload,
+  downloadTeamDataQualityExport,
+} from "../lib/dataQuality.js";
+import { shouldStartRosterInsightsRequest } from "../lib/rosterInsightsRequest.js";
+import { shouldResetRosterInsightsState } from "../lib/rosterInsightsState.js";
+import { recordFeedSuccess } from "../lib/feedFreshness.js";
+import { buildRosterSavantKey } from "../lib/rosterSavantKey.js";
+import { selectTopSavantRosterPlayers } from "../lib/rosterSavantSelection.js";
+import { apiUrl } from "../lib/apiOrigin.js";
+import { getCacheHealth } from "../lib/cacheHealthClient.js";
+import RequestDiagnosticsPanel from "../components/RequestDiagnosticsPanel.jsx";
+import TeamNewsPanel from "../components/TeamNewsPanel.jsx";
+import DefensiveOaaFieldMap from "../components/DefensiveOaaFieldMap.jsx";
+import BallparkWeatherPanel from "../components/BallparkWeatherPanel.jsx";
+import SWarDetailDrawer from "../components/SWarDetailDrawer.jsx";
+import {
+  FrontOfficeEvaluationPanel,
+  FutureValueModal,
+} from "../components/FrontOfficeEvaluationPanel.jsx";
+import { TeamStrengthRadarPanel } from "../components/TeamStrengthRadarPanel.jsx";
+import {
+  OverviewEmptyState,
+  ChartFallback,
+} from "../components/OverviewAtoms.jsx";
+import WorkshopViewControl from "../components/WorkshopViewControl.jsx";
+import { useWorkshopPreferences } from "../lib/workshopPreferences.js";
+import {
+  OVERVIEW_ACCENTS,
+  DEFAULT_OVERVIEW_TEAM_KEY,
+  FRONT_OFFICE_GRADE_POINTS,
+  FRONT_OFFICE_CORE_WEIGHTS,
+  FRONT_OFFICE_OUTLOOK_NUDGE,
+  buildFrontOfficeGradeSummary,
+  firstFiniteMetric,
+  averageFinite,
+} from "../lib/overviewUtils.js";
+
+export { buildFrontOfficeGradeSummary } from "../lib/overviewUtils.js";
+export { OverviewEmptyState } from "../components/OverviewAtoms.jsx";
+export { OVERVIEW_ACCENTS } from "../lib/overviewUtils.js";
 
 // Deferred-loading split (2026-08-12): these six charts are the only things
 // on this page that need recharts (~85KB gzip, the largest chunk in the
@@ -70,24 +175,28 @@ const DivisionalWarChart = lazy(() =>
   }))
 );
 
-const PositionOaaChart = lazy(() => import('../components/OverviewCharts.jsx').then(m => ({ default: m.PositionOaaChart })));
-const EvDistributionChart = lazy(() => import('../components/OverviewCharts.jsx').then(m => ({ default: m.EvDistributionChart })));
-const LuxuryTaxTrendChart = lazy(() => import('../components/OverviewCharts.jsx').then(m => ({ default: m.LuxuryTaxTrendChart })));
-
-export const OVERVIEW_ACCENTS = Object.freeze({
-  offense: C.amber,
-  pitching: C.teal,
-  defense: C.slate,
-  context: C.purple,
-});
-
-export const DEFAULT_OVERVIEW_TEAM_KEY = 'mil';
+const PositionOaaChart = lazy(() =>
+  import("../components/OverviewCharts.jsx").then(m => ({
+    default: m.PositionOaaChart,
+  }))
+);
+const EvDistributionChart = lazy(() =>
+  import("../components/OverviewCharts.jsx").then(m => ({
+    default: m.EvDistributionChart,
+  }))
+);
+const LuxuryTaxTrendChart = lazy(() =>
+  import("../components/OverviewCharts.jsx").then(m => ({
+    default: m.LuxuryTaxTrendChart,
+  }))
+);
 
 const OVERVIEW_VIEW_OPTIONS = [
-  { id: 'briefing', label: 'Briefing', detail: 'Core signals, models & field play' },
-  { id: 'roster', label: 'Roster', detail: 'Players & affiliates' },
-  { id: 'news', label: 'Team News', detail: 'Club headlines' },
-  { id: 'operations', label: 'Operations', detail: 'Context & schedule' },
+  { id: "briefing", label: "Briefing", detail: "Core signals" },
+  { id: "performance", label: "Performance", detail: "Models & field play" },
+  { id: "roster", label: "Roster", detail: "Players & affiliates" },
+  { id: "news", label: "Team News", detail: "Club headlines" },
+  { id: "operations", label: "Operations", detail: "Context & schedule" },
 ];
 
 export function getInitialOverviewView(
@@ -97,19 +206,6 @@ export function getInitialOverviewView(
   return OVERVIEW_VIEW_OPTIONS.some(option => option.id === requested)
     ? requested
     : "briefing";
-}
-
-export function buildTeamSavantSnapshotRows(data = {}) {
-  const finite = value => value == null || value === '' ? null : Number.isFinite(Number(value)) ? Number(value) : null;
-  return [
-    { label: 'xBA', value: finite(data.expectedBA), format: value => value.toFixed(3) },
-    { label: 'xSLG', value: finite(data.expectedSLG), format: value => value.toFixed(3) },
-    { label: 'xwOBA', value: finite(data.expectedWOBA), format: value => value.toFixed(3) },
-    { label: 'Exit velo', value: finite(data.exitVelocity), format: value => `${value.toFixed(1)} mph` },
-    { label: 'Hard-hit', value: finite(data.hardHitPercent), format: value => `${value.toFixed(1)}%` },
-    { label: 'Barrel', value: finite(data.barrelPercent), format: value => `${value.toFixed(1)}%` },
-    { label: 'Launch angle', value: finite(data.launchAngle), format: value => `${value.toFixed(1)}°` },
-  ].map(row => ({ ...row, display: row.value == null ? '—' : row.format(row.value) }));
 }
 
 export function derivePetcoParkGameContext(games, teamId = 135) {
@@ -969,15 +1065,15 @@ function humanizeFeedStatus(status, fallback = "Unavailable") {
 }
 
 function sumPlayerStat(rows = [], keys = []) {
-  const values = rows.map(row => {
-    for (const key of keys) {
-      const raw = row?.stat?.[key];
-      if (raw === null || raw === undefined || raw === '') continue;
-      const value = Number(raw);
-      if (Number.isFinite(value)) return value;
-    }
-    return null;
-  }).filter(value => value != null);
+  const values = rows
+    .map(row => {
+      for (const key of keys) {
+        const value = Number(row?.stat?.[key]);
+        if (Number.isFinite(value)) return value;
+      }
+      return null;
+    })
+    .filter(value => value != null);
   return values.length ? values.reduce((sum, value) => sum + value, 0) : null;
 }
 
@@ -986,11 +1082,9 @@ export function deriveTeamPlayerRollups(
 ) {
   const hitters = Array.isArray(players.hitting) ? players.hitting : [];
   const pitchers = Array.isArray(players.pitching) ? players.pitching : [];
-  const stolenBases = sumPlayerStat(hitters, ['stolenBases', 'sb']);
-  const caughtStealing = sumPlayerStat(hitters, ['caughtStealing', 'cs']);
-  const hitByPitch = sumPlayerStat(hitters, ['hitByPitch', 'hbp']);
-  const sacFlies = sumPlayerStat(hitters, ['sacFlies', 'sf']);
-  const hits = sumPlayerStat(hitters, ['hits', 'h']);
+  const stolenBases = sumPlayerStat(hitters, ["stolenBases", "sb"]);
+  const caughtStealing = sumPlayerStat(hitters, ["caughtStealing", "cs"]);
+  const hits = sumPlayerStat(hitters, ["hits", "h"]);
   const extraBaseHits = [
     sumPlayerStat(hitters, ["doubles", "2B"]),
     sumPlayerStat(hitters, ["triples", "3B"]),
@@ -1019,10 +1113,11 @@ export function deriveTeamPlayerRollups(
   return {
     stolenBases,
     caughtStealing,
-    hitByPitch,
-    sacFlies,
-    stolenBaseAttempts: stolenBases != null && caughtStealing != null ? stolenBases + caughtStealing : null,
-    plateAppearances: sumPlayerStat(hitters, ['plateAppearances', 'pa']),
+    stolenBaseAttempts:
+      stolenBases != null && caughtStealing != null
+        ? stolenBases + caughtStealing
+        : null,
+    plateAppearances: sumPlayerStat(hitters, ["plateAppearances", "pa"]),
     extraBaseHits,
     extraBaseRate: extraBaseHits != null && hits ? extraBaseHits / hits : null,
     activePlayers:
@@ -2588,8 +2683,16 @@ export function buildRosterRows(
     });
 }
 
-export function buildHistoricalTaxTrendRows(results, seasons = [CURRENT_SEASON - 2, CURRENT_SEASON - 1, CURRENT_SEASON]) {
-  const numericOrNull = value => value == null || value === '' ? null : (Number.isFinite(Number(value)) ? Number(value) : null);
+export function buildHistoricalTaxTrendRows(
+  results,
+  seasons = [2024, 2025, 2026]
+) {
+  const numericOrNull = value =>
+    value == null || value === ""
+      ? null
+      : Number.isFinite(Number(value))
+        ? Number(value)
+        : null;
   return seasons.map((season, index) => {
     const record = Array.isArray(results) ? results[index] : null;
     return {
@@ -2627,12 +2730,19 @@ export function normalizeMinorLeagueAffiliates(rows, parentTeamId) {
   });
 }
 
-function OverviewPage({ rosterDefaults = { battingPa:0, pitchingIp:0 }, defaultTeamKey = DEFAULT_OVERVIEW_TEAM_KEY }) {
-  const initialTeamKey = TEAMS[defaultTeamKey] ? defaultTeamKey : DEFAULT_OVERVIEW_TEAM_KEY;
-  const [selTeam,setSelTeam]=useState(initialTeamKey);
-  const [overviewView, setOverviewView] = useState(() => getInitialOverviewView());
+function OverviewPage({
+  rosterDefaults = { battingPa: 0, pitchingIp: 0 },
+  defaultTeamKey = DEFAULT_OVERVIEW_TEAM_KEY,
+}) {
+  const initialTeamKey = TEAMS[defaultTeamKey]
+    ? defaultTeamKey
+    : DEFAULT_OVERVIEW_TEAM_KEY;
+  const [selTeam, setSelTeam] = useState(initialTeamKey);
+  const [overviewView, setOverviewView] = useState(() =>
+    getInitialOverviewView()
+  );
   const workshopPrefs = useWorkshopPreferences();
-  const [evaluationActiveLabel, setEvaluationActiveLabel] = useState('Overall');
+  const [evaluationActiveLabel, setEvaluationActiveLabel] = useState("Overall");
   const evaluationPresentation = useMemo(() => getEvaluationPresentation(), []);
   const [showOrganizationRadar, setShowOrganizationRadar] = useState(false);
   const [affiliateLevel, setAffiliateLevel] = useState("11");
@@ -2787,11 +2897,11 @@ function OverviewPage({ rosterDefaults = { battingPa:0, pitchingIp:0 }, defaultT
     };
   }, []);
   const [teamModelData, setTeamModelData] = useState(null);
-  const [teamModelState, setTeamModelState] = useState('idle');
-  const [teamEfficiencyData, setTeamEfficiencyData] = useState(null);
-  const [teamEfficiencyState, setTeamEfficiencyState] = useState('idle');
-  const [secondaryPlayoffOddsData, setSecondaryPlayoffOddsData] = useState(null);
-  const [secondaryPlayoffOddsState, setSecondaryPlayoffOddsState] = useState('idle');
+  const [teamModelState, setTeamModelState] = useState("idle");
+  const [secondaryPlayoffOddsData, setSecondaryPlayoffOddsData] =
+    useState(null);
+  const [secondaryPlayoffOddsState, setSecondaryPlayoffOddsState] =
+    useState("idle");
   const [calculatedIntelligence, setCalculatedIntelligence] = useState(null);
   const [calculatedIntelligenceState, setCalculatedIntelligenceState] =
     useState("idle");
@@ -2881,24 +2991,7 @@ function OverviewPage({ rosterDefaults = { battingPa:0, pitchingIp:0 }, defaultT
       window.removeEventListener("skip-select-affiliate", onSelectAffiliate);
     };
   }, []);
-  const teamBase=TEAMS[selTeam];
-  // The Performance tab's data was previously fetched only when a user
-  // explicitly clicked over to it. Now that it's merged into the default
-  // Briefing view, firing all of it immediately on mount adds a real burst
-  // of requests that can crowd out whatever the user just navigated to
-  // (e.g. clicking Operations right after landing) against the client's
-  // shared per-window request budget (see the queue comment in api/mlb.js —
-  // deliberately kept below the server's real limit). A short, imperceptible
-  // stagger gives navigation-triggered requests room to enqueue first;
-  // total request volume is unchanged, only the timing of this specific
-  // batch. Briefing's own original data is untouched by this and still
-  // fetches immediately.
-  const [mergedPerformanceDataReady, setMergedPerformanceDataReady] = useState(false);
-  useEffect(() => {
-    if (overviewView !== 'briefing') { setMergedPerformanceDataReady(false); return undefined; }
-    const timer = setTimeout(() => setMergedPerformanceDataReady(true), 200);
-    return () => clearTimeout(timer);
-  }, [overviewView, teamBase?.id]);
+  const teamBase = TEAMS[selTeam];
   useEffect(() => {
     let alive = true;
     if (!affiliateControlsOpen) {
@@ -3533,7 +3626,7 @@ function OverviewPage({ rosterDefaults = { battingPa:0, pitchingIp:0 }, defaultT
     [scopedTeamPlayers]
   );
   useEffect(() => {
-    if (overviewView !== 'briefing' || !mergedPerformanceDataReady) return undefined;
+    if (overviewView !== "performance") return undefined;
     let alive = true;
     const cached = readTeamSavantCache(teamBase?.abbr, CURRENT_SEASON);
     const applySnapshot = (snapshot, source) => {
@@ -3582,17 +3675,24 @@ function OverviewPage({ rosterDefaults = { battingPa:0, pitchingIp:0 }, defaultT
       pitchers,
       getTeamBattedBallsFn: getTeamBattedBalls,
       saveCacheFn: saveTeamSavantCache,
-    }).then(({ snapshot, source }) => {
-      if (!alive) return;
-      applySnapshot(snapshot, source);
-    }).catch(() => {
-      if (!alive) return;
-      applySnapshot({ exitVelocityRows: [], battedBallRows: [], pitchRows: [] }, '');
-    });
-    return () => { alive = false; };
-  }, [overviewView, mergedPerformanceDataReady, teamBase?.abbr, savantRetryToken, rosterSavantKey]);
+    })
+      .then(({ snapshot, source }) => {
+        if (!alive) return;
+        applySnapshot(snapshot, source);
+      })
+      .catch(() => {
+        if (!alive) return;
+        applySnapshot(
+          { exitVelocityRows: [], battedBallRows: [], pitchRows: [] },
+          ""
+        );
+      });
+    return () => {
+      alive = false;
+    };
+  }, [overviewView, teamBase?.abbr, savantRetryToken, rosterSavantKey]);
   useEffect(() => {
-    if (overviewView !== 'briefing' || !mergedPerformanceDataReady) return undefined;
+    if (overviewView !== "performance") return undefined;
     let alive = true;
     const cached = readTeamSavantAgainstCache(teamBase?.abbr, CURRENT_SEASON);
     const cachedRows = Array.isArray(cached?.data) ? cached.data : [];
@@ -3602,15 +3702,20 @@ function OverviewPage({ rosterDefaults = { battingPa:0, pitchingIp:0 }, defaultT
         alive = false;
       };
     }
-    getTeamBattedBallsAgainst(teamBase?.abbr, CURRENT_SEASON).then(rows => {
-      const normalized = Array.isArray(rows) ? rows : [];
-      saveTeamSavantAgainstCache(teamBase?.abbr, CURRENT_SEASON, normalized);
-      if (alive) setTeamBattedBallAgainstRows(normalized);
-    }).catch(() => { if (alive && !cached) setTeamBattedBallAgainstRows([]); });
-    return () => { alive = false; };
-  }, [overviewView, mergedPerformanceDataReady, teamBase?.abbr, savantRetryToken]);
+    getTeamBattedBallsAgainst(teamBase?.abbr, CURRENT_SEASON)
+      .then(rows => {
+        const normalized = Array.isArray(rows) ? rows : [];
+        saveTeamSavantAgainstCache(teamBase?.abbr, CURRENT_SEASON, normalized);
+        if (alive) setTeamBattedBallAgainstRows(normalized);
+      })
+      .catch(() => {
+        if (alive && !cached) setTeamBattedBallAgainstRows([]);
+      });
+    return () => {
+      alive = false;
+    };
+  }, [overviewView, teamBase?.abbr, savantRetryToken]);
   useEffect(() => {
-    if (overviewView !== 'briefing' || !mergedPerformanceDataReady) return undefined;
     let alive = true;
     setTeamModelState("loading");
     getTeamModelSources(teamBase?.abbr, CURRENT_SEASON)
@@ -3665,40 +3770,26 @@ function OverviewPage({ rosterDefaults = { battingPa:0, pitchingIp:0 }, defaultT
         ) {
           data = { ...data, divisionAverageWAR: aggregate.divisionAverageWAR };
         }
-      }
-      if (!data?.divisionAverageWAR && aggregate?.divisionAverageWAR != null) {
-        data = { ...data, divisionAverageWAR: aggregate.divisionAverageWAR };
-      }
-      if (aggregate?.divisionTeams?.length) {
-        data = { ...data, divisionTeams: aggregate.divisionTeams };
-      }
-      if (!alive) return;
-      setTeamModelData(data);
-      setTeamModelState(data?.found ? 'ready' : 'source-gap');
-    }).catch(() => { if (alive) setTeamModelState('error'); });
-    return () => { alive = false; };
-  }, [overviewView, mergedPerformanceDataReady, teamBase?.abbr, teamBase?.name, teamBase?.div, fangraphsRetryToken]);
-  useEffect(() => {
-    if (overviewView !== 'briefing' || !teamBase?.abbr) return undefined;
-    let alive = true;
-    setTeamEfficiencyState('loading');
-    const timer = setTimeout(() => {
-      fetchTeamEfficiency(teamBase.abbr, CURRENT_SEASON, 'payroll', {
-        priority: 'background',
-        stage: 'background',
-        screen: 'overview',
-      }).then(data => {
+        if (aggregate?.divisionTeams?.length) {
+          data = { ...data, divisionTeams: aggregate.divisionTeams };
+        }
         if (!alive) return;
-        setTeamEfficiencyData(data);
-        setTeamEfficiencyState(data?.found ? 'ready' : 'source-gap');
-      }).catch(() => {
-        if (!alive) return;
-        setTeamEfficiencyData(null);
-        setTeamEfficiencyState('unavailable');
+        setTeamModelData(data);
+        setTeamModelState(data?.found ? "ready" : "source-gap");
+      })
+      .catch(() => {
+        if (alive) setTeamModelState("error");
       });
-    }, 250);
-    return () => { alive = false; clearTimeout(timer); };
-  }, [overviewView, teamBase?.abbr, mlbRetryToken, fangraphsRetryToken]);
+    return () => {
+      alive = false;
+    };
+  }, [
+    overviewView,
+    teamBase?.abbr,
+    teamBase?.name,
+    teamBase?.div,
+    fangraphsRetryToken,
+  ]);
   useEffect(() => {
     let alive = true;
     setCalculatedIntelligence(null);
@@ -3739,33 +3830,64 @@ function OverviewPage({ rosterDefaults = { battingPa:0, pitchingIp:0 }, defaultT
   }, [teamBase?.abbr]);
 
   useEffect(() => {
-    if (overviewView !== 'briefing') return undefined;
+    if (overviewView !== "performance") return undefined;
     let alive = true;
     const cached = readTeamSavantSummaryCache(teamBase?.abbr, CURRENT_SEASON);
     setTeamSavantData(cached?.data || null);
-    if (!mergedPerformanceDataReady || (cached && !shouldRefreshDailyCache(cached))) {
-      return () => { alive = false; };
+    if (cached && !shouldRefreshDailyCache(cached)) {
+      return () => {
+        alive = false;
+      };
     }
-    getTeamSavantMetrics(teamBase?.abbr, CURRENT_SEASON).then(data => {
-      saveTeamSavantSummaryCache(teamBase?.abbr, CURRENT_SEASON, data);
-      if (alive) setTeamSavantData(data);
-    }).catch(() => {
-      if (alive && !cached?.data) setTeamSavantData({ status:'upstream-unavailable', source:'Baseball Savant', retrievedAt:new Date().toISOString() });
-    });
-    return () => { alive = false; };
-  }, [overviewView, mergedPerformanceDataReady, teamBase?.abbr]);
+    getTeamSavantMetrics(teamBase?.abbr, CURRENT_SEASON)
+      .then(data => {
+        saveTeamSavantSummaryCache(teamBase?.abbr, CURRENT_SEASON, data);
+        if (alive) setTeamSavantData(data);
+      })
+      .catch(() => {
+        if (alive && !cached?.data)
+          setTeamSavantData({
+            status: "upstream-unavailable",
+            source: "Baseball Savant",
+            retrievedAt: new Date().toISOString(),
+          });
+      });
+    return () => {
+      alive = false;
+    };
+  }, [overviewView, teamBase?.abbr]);
 
   useEffect(() => {
-    if ((overviewView !== 'briefing' || !mergedPerformanceDataReady) && evaluationActiveLabel !== 'Defense') return undefined;
+    if (overviewView !== "performance" && evaluationActiveLabel !== "Defense")
+      return undefined;
     let alive = true;
     setTeamOaaData(null);
-    getTeamSavantOaa(teamBase?.abbr, teamBase?.name, CURRENT_SEASON).then(data => {
-      if (alive) setTeamOaaData({ ...data, teamAbbr:teamBase?.abbr || '' });
-    }).catch(() => {
-      if (alive) setTeamOaaData({ status:'upstream-unavailable', source:'Baseball Savant Statcast OAA leaderboard', retrievedAt:new Date().toISOString(), oaa:null, playerCount:0, playerRows:[], teamAbbr:teamBase?.abbr || '' });
-    });
-    return () => { alive = false; };
-  }, [overviewView, mergedPerformanceDataReady, evaluationActiveLabel, teamBase?.abbr, teamBase?.name, savantRetryToken]);
+    getTeamSavantOaa(teamBase?.abbr, teamBase?.name, CURRENT_SEASON)
+      .then(data => {
+        if (alive) setTeamOaaData({ ...data, teamAbbr: teamBase?.abbr || "" });
+      })
+      .catch(() => {
+        if (alive)
+          setTeamOaaData({
+            status: "upstream-unavailable",
+            source: "Baseball Savant Statcast OAA leaderboard",
+            retrievedAt: new Date().toISOString(),
+            oaa: null,
+            playerCount: 0,
+            playerRows: [],
+            teamAbbr: teamBase?.abbr || "",
+          });
+      });
+    return () => {
+      alive = false;
+    };
+  }, [
+    overviewView,
+    evaluationActiveLabel,
+    teamBase?.abbr,
+    teamBase?.name,
+    savantRetryToken,
+  ]);
 
   useEffect(() => {
     if (evaluationActiveLabel !== "Baserunning") return undefined;
@@ -4665,10 +4787,19 @@ function OverviewPage({ rosterDefaults = { battingPa:0, pitchingIp:0 }, defaultT
         remaining -= pageHeight;
         offset += pageHeight;
       }
-      const safeTeamName = String(team.name || selTeam || 'team').replace(/[^a-z0-9]+/gi, '-').replace(/^-|-$/g, '').toLowerCase();
-      pdf.save(`skip-${safeTeamName}-overview-${CURRENT_SEASON}.pdf`);
-      setPdfExportState('ready');
-      window.setTimeout(() => setPdfExportState(current => current === 'ready' ? 'idle' : current), 2200);
+      const safeTeamName = String(team.name || selTeam || "team")
+        .replace(/[^a-z0-9]+/gi, "-")
+        .replace(/^-|-$/g, "")
+        .toLowerCase();
+      pdf.save(`skip-${safeTeamName}-overview-${SEASON}.pdf`);
+      setPdfExportState("ready");
+      window.setTimeout(
+        () =>
+          setPdfExportState(current =>
+            current === "ready" ? "idle" : current
+          ),
+        2200
+      );
     } catch (error) {
       console.error("[overview-pdf] export failed", error);
       setPdfExportState("error");
@@ -5206,13 +5337,50 @@ function OverviewPage({ rosterDefaults = { battingPa:0, pitchingIp:0 }, defaultT
   // bins are built above from the verified team-scoped Savant feed.
   const oaaPositions = [];
   const aggregateAge = formatDataAge(liveTeamDataUpdatedAt);
-  const aggregateStatus = liveTeamDataMode === 'live' ? 'LIVE MLB DATA' : liveTeamDataMode === 'cached' ? `CACHED MLB DATA${aggregateAge ? ` · ${aggregateAge}` : ''}` : liveTeamDataMode === 'error' ? 'LIVE FEED ERROR' : 'CONNECTING TO MLB DATA';
-  const aggregateTone = liveTeamDataMode === 'live' ? C.teal : liveTeamDataMode === 'cached' ? C.amberDark : liveTeamDataMode === 'error' ? C.rust : C.amberDark;
-  const aggregateSurface = liveTeamDataMode === 'live' ? C.tealSoft : liveTeamDataMode === 'cached' ? C.amberSoft : liveTeamDataMode === 'error' ? C.rustSoft : C.amberSoft;
-  const aggregateBorder = liveTeamDataMode === 'live' ? C.tealMid : liveTeamDataMode === 'cached' ? C.amberMid : liveTeamDataMode === 'error' ? C.rustMid : C.amberMid;
-  const teamPlayersBadge = teamPlayersDataMode === 'live' ? 'LIVE SEASON STATS' : teamPlayersDataMode === 'cached' ? `CACHED${teamPlayersUpdatedAt && formatDataAge(teamPlayersUpdatedAt) ? ` · ${formatDataAge(teamPlayersUpdatedAt)}` : ''}` : teamPlayersDataMode === 'error' ? 'UNAVAILABLE' : 'LOADING';
-  const showInitialSkeleton = liveTeamDataMode === 'loading' && !liveTeamData && !liveTeamError;
-  const mlbParentReadyForAffiliate = liveTeamDataMode !== 'loading' || Boolean(liveTeamData);
+  const aggregateStatus =
+    liveTeamDataMode === "live"
+      ? "LIVE MLB DATA"
+      : liveTeamDataMode === "cached"
+        ? `CACHED MLB DATA${aggregateAge ? ` · ${aggregateAge}` : ""}`
+        : liveTeamDataMode === "error"
+          ? "LIVE FEED ERROR"
+          : "CONNECTING TO MLB DATA";
+  const aggregateTone =
+    liveTeamDataMode === "live"
+      ? C.teal
+      : liveTeamDataMode === "cached"
+        ? C.amberDark
+        : liveTeamDataMode === "error"
+          ? C.rust
+          : C.amberDark;
+  const aggregateSurface =
+    liveTeamDataMode === "live"
+      ? C.tealSoft
+      : liveTeamDataMode === "cached"
+        ? C.amberSoft
+        : liveTeamDataMode === "error"
+          ? C.rustSoft
+          : C.amberSoft;
+  const aggregateBorder =
+    liveTeamDataMode === "live"
+      ? C.tealMid
+      : liveTeamDataMode === "cached"
+        ? C.amberMid
+        : liveTeamDataMode === "error"
+          ? C.rustMid
+          : C.amberMid;
+  const teamPlayersBadge =
+    teamPlayersDataMode === "live"
+      ? "VERIFIED ROSTER ROWS"
+      : teamPlayersDataMode === "cached"
+        ? `CACHED${teamPlayersUpdatedAt && formatDataAge(teamPlayersUpdatedAt) ? ` · ${formatDataAge(teamPlayersUpdatedAt)}` : ""}`
+        : teamPlayersDataMode === "error"
+          ? "UNAVAILABLE"
+          : "LOADING";
+  const showInitialSkeleton =
+    liveTeamDataMode === "loading" && !liveTeamData && !liveTeamError;
+  const mlbParentReadyForAffiliate =
+    liveTeamDataMode !== "loading" || Boolean(liveTeamData);
   const openExecutiveDestination = (view, targetId) => {
     setOverviewView(view);
     if (!targetId || typeof document === "undefined") return;
@@ -5245,13 +5413,34 @@ function OverviewPage({ rosterDefaults = { battingPa:0, pitchingIp:0 }, defaultT
       }}
     >
       {showInitialSkeleton && <TeamOverviewSkeleton />}
-      <Breadcrumbs items={[{ label:'Team Overview', onClick:() => openTab('overview') }, { label:team.name || 'Team overview' }]} accent={teamAccent} />
+      <Breadcrumbs
+        items={[
+          { label: "Overview", onClick: () => openTab("overview") },
+          { label: team.name || "Team overview" },
+        ]}
+        accent={teamAccent}
+      />
 
       {/* ── Selector + headline ── */}
-      <div className="overview-command-header" style={{display:'flex',alignItems:'flex-end',justifyContent:'space-between',gap:20,flexWrap:'wrap',paddingBottom:2}}>
-          <div>
-          <div className="skip-overview-team-brand" style={{'--team-accent':teamAccent}}>
-            <span className="skip-overview-team-logo-mark"><TeamLogo abbr={team.abbr || selTeam.toUpperCase()} size={52} /></span>
+      <div
+        className="overview-command-header"
+        style={{
+          display: "flex",
+          alignItems: "flex-end",
+          justifyContent: "space-between",
+          gap: 20,
+          flexWrap: "wrap",
+          paddingBottom: 2,
+        }}
+      >
+        <div>
+          <div
+            className="skip-overview-team-brand"
+            style={{ "--team-accent": teamAccent }}
+          >
+            <span className="skip-overview-team-logo-mark">
+              <TeamLogo abbr={team.abbr || selTeam.toUpperCase()} size={38} />
+            </span>
             <div>
               <div
                 style={px({
@@ -5286,16 +5475,23 @@ function OverviewPage({ rosterDefaults = { battingPa:0, pitchingIp:0 }, defaultT
             leverage, and roster context.
           </div>
         </div>
-        <div style={{display:'flex',alignItems:'center',gap:8}}>
-          <WorkshopViewControl />
-          <button type="button" data-export-ignore onClick={() => exportTeamDataQuality('csv')} aria-label="Download current team data as CSV"
-            style={{height:30,padding:'0 9px',border:`1px solid ${C.tealMid}`,borderRadius:7,background:C.tealSoft,color:C.teal,...px({fontSize:9.5,fontWeight:800,letterSpacing:'.05em'})}}>CSV</button>
-          <button type="button" data-export-ignore onClick={() => exportTeamDataQuality('json')} aria-label="Download current team data as JSON"
-            style={{height:30,padding:'0 9px',border:`1px solid ${C.tealMid}`,borderRadius:7,background:C.tealSoft,color:C.teal,...px({fontSize:9.5,fontWeight:800,letterSpacing:'.05em'})}}>JSON</button>
-          <button type="button" data-export-ignore onClick={exportTeamOverviewPdf} disabled={pdfExportState === 'loading'}
-            aria-label="Download the current team overview as a PDF"
-            style={{height:30,padding:'0 10px',border:`1px solid ${C.amberMid}`,borderRadius:7,background:pdfExportState==='ready'?C.tealSoft:pdfExportState==='error'?C.rustSoft:C.amberSoft,color:pdfExportState==='ready'?C.teal:pdfExportState==='error'?C.rust:C.amberDark,cursor:pdfExportState==='loading'?'wait':'pointer',opacity:pdfExportState==='loading'?.7:1,...px({fontSize:9.5,fontWeight:800,letterSpacing:'.05em'})}}>
-            {pdfExportState === 'loading' ? 'BUILDING PDF…' : pdfExportState === 'ready' ? 'PDF DOWNLOADED' : pdfExportState === 'error' ? 'PDF FAILED — RETRY' : 'DOWNLOAD PDF'}
+        <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+          <button
+            type="button"
+            data-export-ignore
+            onClick={() => exportTeamDataQuality("csv")}
+            aria-label="Download current team data as CSV"
+            style={{
+              height: 30,
+              padding: "0 9px",
+              border: `1px solid ${C.tealMid}`,
+              borderRadius: 7,
+              background: C.tealSoft,
+              color: C.teal,
+              ...px({ fontSize: 9.5, fontWeight: 800, letterSpacing: ".05em" }),
+            }}
+          >
+            CSV
           </button>
           <button
             type="button"
@@ -5411,55 +5607,17 @@ function OverviewPage({ rosterDefaults = { battingPa:0, pitchingIp:0 }, defaultT
             )}
           </div>
         </div>
-
-      {/* Team WAR hero (HANDOFF S9-10): its own dedicated block between team
-          identity and the flat performance strip below, not one more entry
-          in that strip. Division-average comparison is shown as real context
-          in place of a league-wide rank/percentile — SKIP doesn't fetch a
-          full 30-team WAR set for this page, so a "#2 MLB" style rank isn't
-          backed by real data yet; per HANDOFF's own instruction ("do not
-          create a fake evaluation... never imply confidence the data
-          doesn't support"), that line is left off rather than invented. */}
-      <div className="skip-team-war-hero" role="group" aria-label="Team WAR"
-        style={{display:'flex',alignItems:'center',gap:18,flexWrap:'wrap',padding:'14px 18px',border:`1px solid ${teamWarValue === 'Unavailable' ? C.border : C.tealMid}`,borderRadius:10,background:teamWarValue === 'Unavailable' ? C.surface2 : `color-mix(in srgb, ${C.teal} 7%, ${C.surface})`}}>
-        <div style={{minWidth:0}}>
-          <div style={px({fontSize:10,fontWeight:800,color:C.text3,letterSpacing:'.12em',textTransform:'uppercase'})}>{teamWarHeadlineLabel}</div>
-          <div className="skip-team-war-hero-value" style={px({fontSize:44,fontWeight:900,lineHeight:1,color:teamWarValue === 'Unavailable' ? C.text4 : C.teal,marginTop:4})}>
-            {liveTeamDataMode === 'loading' && !headlineUsesCalculatedStandings ? (
-              <SkeletonBlock width={70} height={18} radius={4} style={{margin:'0 auto'}} />
-            ) : teamWarValue === 'Unavailable' ? (
-              // HANDOFF's own mockup shows the unavailable state as a literal
-              // em dash for the headline value, with "Unavailable" as smaller
-              // supporting text below (see the block just under this one) —
-              // deliberately not reusing MetricValue's generic behavior here,
-              // which renders the word "Unavailable" as the value itself and
-              // would duplicate that status word twice in the same block.
-              '—'
-            ) : teamWarValue}
-          </div>
-        </div>
-        <div style={{display:'flex',flexDirection:'column',gap:3,minWidth:0}}>
-          {teamWarValue === 'Unavailable' ? (
-            <>
-              <span style={sans({fontSize:11.5,fontWeight:700,color:C.text3})}>Unavailable</span>
-              <span style={sans({fontSize:9.5,color:C.text4})}>Source data unavailable</span>
-            </>
-          ) : (
-            <>
-              <OverviewSourceBadge provider="FanGraphs" status={fanGraphsHealthStatus} title={teamWarHeadlineTitle} />
-              {teamModelData?.divisionAverageWAR != null && teamModelData?.teamWar != null && (
-                <span style={sans({fontSize:10.5,color:C.text2})}>
-                  {Number(teamModelData.teamWar) - Number(teamModelData.divisionAverageWAR) >= 0 ? '+' : ''}
-                  {(Number(teamModelData.teamWar) - Number(teamModelData.divisionAverageWAR)).toFixed(1)} vs {team.div || 'division'} avg
-                </span>
-              )}
-            </>
-          )}
-        </div>
       </div>
-
-      <div className="overview-team-context" style={{display:'flex',alignItems:'center',gap:20,flexWrap:'wrap'}}>
-        <label style={{display:'flex',alignItems:'center',gap:8}}>
+      <div
+        className="overview-team-context"
+        style={{
+          display: "flex",
+          alignItems: "center",
+          gap: 20,
+          flexWrap: "wrap",
+        }}
+      >
+        <label style={{ display: "flex", alignItems: "center", gap: 8 }}>
           <TeamLogo abbr={team.abbr || selTeam.toUpperCase()} size={24} />
           <span className="sr-only">Select team</span>
           <select
@@ -5501,38 +5659,342 @@ function OverviewPage({ rosterDefaults = { battingPa:0, pitchingIp:0 }, defaultT
               </option>
             ))}
           </select>
-          {workshopPrefs.showMinorLeagueControls && <button type="button" aria-expanded={affiliateControlsOpen} aria-controls="minor-league-affiliate-selector" onClick={()=>{ if (!affiliateControlsOpen) { setAffiliateLevelFilter('all'); setAffiliateControlsOpen(true); } else { setPendingAffiliate(null); setAffiliateId(''); setAffiliateLevel('11'); setAffiliateTab('overview'); setAffiliateLevelFilter('all'); setAffiliateControlsOpen(false); } }} disabled={!mlbParentReadyForAffiliate}
-            style={{height:34,padding:'0 12px',border:`1px solid ${affiliateControlsOpen?C.tealMid:C.border}`,borderRadius:7,fontSize:11,fontFamily:"'DM Mono',monospace",fontWeight:800,letterSpacing:'.04em',background:affiliateControlsOpen?C.tealSoft:C.surface,color:affiliateControlsOpen?C.teal:C.text2,cursor:mlbParentReadyForAffiliate?'pointer':'wait',opacity:mlbParentReadyForAffiliate?1:.65}}>MINOR LEAGUE{affiliateControlsOpen?' · CLOSE':''}</button>}
-          {workshopPrefs.showMinorLeagueControls && affiliateControlsOpen && <select aria-label="Filter minor league affiliates by level" value={affiliateLevelFilter} onChange={e=>{ const nextFilter=e.target.value; setAffiliateLevelFilter(nextFilter); const selected=affiliates.find(row=>String(row.id)===String(affiliateId)); if (selected && nextFilter !== 'all' && String(selected.levelId) !== nextFilter) { setAffiliateId(''); setAffiliateLevel('11'); setAffiliateTab('overview'); } }} disabled={!affiliateLevelOptions.length || affiliatesState==='loading'}
-           style={{height:34,padding:'0 10px',border:`1px solid ${C.border}`,borderRadius:7,fontSize:11,fontFamily:"'Plus Jakarta Sans',sans-serif",background:C.surface,color:C.text,cursor:affiliateLevelOptions.length?'pointer':'not-allowed',opacity:affiliateLevelOptions.length?1:.65}}>
-             <option value="all">All levels</option>
-             {affiliateLevelOptions.map(level=><option key={level.id} value={level.id}>{level.label}</option>)}
-           </select>}
-          {workshopPrefs.showMinorLeagueControls && affiliateControlsOpen && <select id="minor-league-affiliate-selector" aria-label="Select minor league affiliate" value={affiliateId} onChange={e=>{const next=visibleAffiliates.find(row=>String(row.id)===e.target.value); setAffiliateId(e.target.value); if(next) { setAffiliateLevel(String(next.levelId)); setOverviewView('roster'); recordRecentView({ type:'affiliate', affiliateId:next.id, parentAbbr:team.abbr, levelId:next.levelId, label:next.name, secondary:`${next.level} · ${team.name}` }); }}} disabled={!visibleAffiliates.length || affiliatesState==='loading'}
-           style={{height:34,padding:'0 12px',border:`1px solid ${C.border}`,borderRadius:7,fontSize:12,fontFamily:"'Plus Jakarta Sans',sans-serif",background:C.surface,color:C.text,cursor:affiliates.length?'pointer':'not-allowed',opacity:affiliates.length?1:.65}}>
-             <option value="">{affiliatesState==='loading'?'Loading affiliates…':affiliatesState==='error'?'Affiliates unavailable':visibleAffiliates.length?'Select MiLB affiliate':'No affiliates at this level'}</option>
-             {visibleAffiliates.map(row=><option key={row.id} value={row.id}>{row.level} · {row.name}</option>)}
-           </select>}
+          {workshopPrefs.showMinorLeagueControls && (
+            <button
+              type="button"
+              aria-expanded={affiliateControlsOpen}
+              aria-controls="minor-league-affiliate-selector"
+              onClick={() => {
+                if (!affiliateControlsOpen) {
+                  setAffiliateLevelFilter("all");
+                  setAffiliateControlsOpen(true);
+                } else {
+                  setPendingAffiliate(null);
+                  setAffiliateId("");
+                  setAffiliateLevel("11");
+                  setAffiliateTab("overview");
+                  setAffiliateLevelFilter("all");
+                  setAffiliateControlsOpen(false);
+                }
+              }}
+              disabled={!mlbParentReadyForAffiliate}
+              style={{
+                height: 34,
+                padding: "0 12px",
+                border: `1px solid ${affiliateControlsOpen ? C.tealMid : C.border}`,
+                borderRadius: 7,
+                fontSize: 11,
+                fontFamily: "'DM Mono',monospace",
+                fontWeight: 800,
+                letterSpacing: ".04em",
+                background: affiliateControlsOpen ? C.tealSoft : C.surface,
+                color: affiliateControlsOpen ? C.teal : C.text2,
+                cursor: mlbParentReadyForAffiliate ? "pointer" : "wait",
+                opacity: mlbParentReadyForAffiliate ? 1 : 0.65,
+              }}
+            >
+              MINOR LEAGUE{affiliateControlsOpen ? " · CLOSE" : ""}
+            </button>
+          )}
+          {workshopPrefs.showMinorLeagueControls && affiliateControlsOpen && (
+            <select
+              aria-label="Filter minor league affiliates by level"
+              value={affiliateLevelFilter}
+              onChange={e => {
+                const nextFilter = e.target.value;
+                setAffiliateLevelFilter(nextFilter);
+                const selected = affiliates.find(
+                  row => String(row.id) === String(affiliateId)
+                );
+                if (
+                  selected &&
+                  nextFilter !== "all" &&
+                  String(selected.levelId) !== nextFilter
+                ) {
+                  setAffiliateId("");
+                  setAffiliateLevel("11");
+                  setAffiliateTab("overview");
+                }
+              }}
+              disabled={
+                !affiliateLevelOptions.length || affiliatesState === "loading"
+              }
+              style={{
+                height: 34,
+                padding: "0 10px",
+                border: `1px solid ${C.border}`,
+                borderRadius: 7,
+                fontSize: 11,
+                fontFamily: "'Plus Jakarta Sans',sans-serif",
+                background: C.surface,
+                color: C.text,
+                cursor: affiliateLevelOptions.length
+                  ? "pointer"
+                  : "not-allowed",
+                opacity: affiliateLevelOptions.length ? 1 : 0.65,
+              }}
+            >
+              <option value="all">All levels</option>
+              {affiliateLevelOptions.map(level => (
+                <option key={level.id} value={level.id}>
+                  {level.label}
+                </option>
+              ))}
+            </select>
+          )}
+          {workshopPrefs.showMinorLeagueControls && affiliateControlsOpen && (
+            <select
+              id="minor-league-affiliate-selector"
+              aria-label="Select minor league affiliate"
+              value={affiliateId}
+              onChange={e => {
+                const next = visibleAffiliates.find(
+                  row => String(row.id) === e.target.value
+                );
+                setAffiliateId(e.target.value);
+                if (next) {
+                  setAffiliateLevel(String(next.levelId));
+                  setOverviewView("roster");
+                  recordRecentView({
+                    type: "affiliate",
+                    affiliateId: next.id,
+                    parentAbbr: team.abbr,
+                    levelId: next.levelId,
+                    label: next.name,
+                    secondary: `${next.level} · ${team.name}`,
+                  });
+                }
+              }}
+              disabled={
+                !visibleAffiliates.length || affiliatesState === "loading"
+              }
+              style={{
+                height: 34,
+                padding: "0 12px",
+                border: `1px solid ${C.border}`,
+                borderRadius: 7,
+                fontSize: 12,
+                fontFamily: "'Plus Jakarta Sans',sans-serif",
+                background: C.surface,
+                color: C.text,
+                cursor: affiliates.length ? "pointer" : "not-allowed",
+                opacity: affiliates.length ? 1 : 0.65,
+              }}
+            >
+              <option value="">
+                {affiliatesState === "loading"
+                  ? "Loading affiliates…"
+                  : affiliatesState === "error"
+                    ? "Affiliates unavailable"
+                    : visibleAffiliates.length
+                      ? "Select MiLB affiliate"
+                      : "No affiliates at this level"}
+              </option>
+              {visibleAffiliates.map(row => (
+                <option key={row.id} value={row.id}>
+                  {row.level} · {row.name}
+                </option>
+              ))}
+            </select>
+          )}
         </label>
-        {workshopPrefs.showCacheDiagnostics && overviewView === 'operations' && cacheHealth?.providers && <div role="status" aria-label="Provider cache health" style={{width:'100%',display:'flex',alignItems:'center',gap:10,flexWrap:'wrap',marginTop:4,padding:'6px 9px',border:`1px solid ${C.borderLight}`,borderRadius:6,background:C.surface2,...sans({fontSize:9,color:C.text3})}}><strong style={px({fontSize:9,color:C.text2,letterSpacing:'.06em',textTransform:'uppercase'})}>Cache health · {cacheHealth.day}</strong>{Object.entries(cacheHealth.providers).filter(([,counts]) => counts && (counts['durable-hit'] || counts['stale-hit'] || counts['upstream-miss'])).map(([provider,counts]) => <span key={provider} style={{display:'inline-flex',gap:5,alignItems:'center'}}><span style={{color:C.text2}}>{provider}</span><span style={{color:C.teal}}>D {counts['durable-hit'] || 0}</span><span style={{color:C.amber}}>S {counts['stale-hit'] || 0}</span><span style={{color:C.text3}}>M {counts['upstream-miss'] || 0}</span></span>)}</div>}
-        {workshopPrefs.showCacheDiagnostics && overviewView === 'operations' && import.meta.env.DEV && <RequestDiagnosticsPanel />}
-        <div className="overview-team-metrics" aria-label="Season team metrics" style={{display:'flex',gap:22,flexWrap:'wrap'}}>
+        {workshopPrefs.showCacheDiagnostics &&
+          overviewView === "operations" &&
+          cacheHealth?.providers && (
+            <div
+              role="status"
+              aria-label="Provider cache health"
+              style={{
+                width: "100%",
+                display: "flex",
+                alignItems: "center",
+                gap: 10,
+                flexWrap: "wrap",
+                marginTop: 4,
+                padding: "6px 9px",
+                border: `1px solid ${C.borderLight}`,
+                borderRadius: 6,
+                background: C.surface2,
+                ...sans({ fontSize: 9, color: C.text3 }),
+              }}
+            >
+              <strong
+                style={px({
+                  fontSize: 9,
+                  color: C.text2,
+                  letterSpacing: ".06em",
+                  textTransform: "uppercase",
+                })}
+              >
+                Cache health · {cacheHealth.day}
+              </strong>
+              {Object.entries(cacheHealth.providers)
+                .filter(
+                  ([, counts]) =>
+                    counts &&
+                    (counts["durable-hit"] ||
+                      counts["stale-hit"] ||
+                      counts["upstream-miss"])
+                )
+                .map(([provider, counts]) => (
+                  <span
+                    key={provider}
+                    style={{
+                      display: "inline-flex",
+                      gap: 5,
+                      alignItems: "center",
+                    }}
+                  >
+                    <span style={{ color: C.text2 }}>{provider}</span>
+                    <span style={{ color: C.teal }}>
+                      D {counts["durable-hit"] || 0}
+                    </span>
+                    <span style={{ color: C.amber }}>
+                      S {counts["stale-hit"] || 0}
+                    </span>
+                    <span style={{ color: C.text3 }}>
+                      M {counts["upstream-miss"] || 0}
+                    </span>
+                  </span>
+                ))}
+            </div>
+          )}
+        {overviewView === "operations" && import.meta.env.DEV && (
+          <RequestDiagnosticsPanel />
+        )}
+        <div
+          className="overview-team-metrics"
+          aria-label="Season team metrics"
+          style={{ display: "flex", gap: 22, flexWrap: "wrap" }}
+        >
           {[
-            ['W–L',team.w == null || team.l == null ? '—' : `${team.w}–${team.l}`, undefined, null],
-            ['Win%',fmtWinPct(team.pct), undefined, null],
-            ['RS',formatTeamMetric(team.rs), undefined, null],
-            ['RA',formatTeamMetric(team.ra), undefined, null],
-            ['Run Diff', rd == null ? '—' : `${rd>0?'+':''}${rd}`, undefined, rd==null?C.text3:rd>0?C.teal:C.rust],
-            ...(workshopPrefs.showPlayoffOdds ? [['Playoff Odds', playoffOddsValue, undefined, playoffOddsValue === 'Unavailable' ? C.text4 : C.teal]] : []),
-          ].map(([l,v,title,color],i)=>(
-            <div key={i} title={title || (v === 'Unavailable' ? `${l} unavailable: no verified provider response is currently available` : undefined)} style={{textAlign:'center',minWidth:0}}>
-              <div className="overview-team-metric-value" style={px({fontSize:20,fontWeight:800,lineHeight:1,color:color ?? C.text})}><MetricValue value={v} loading={liveTeamDataMode === 'loading' && !headlineUsesCalculatedStandings} width={i === 0 ? 54 : 38} /></div>
-              <div style={sans({fontSize:10,color:C.text3,textTransform:'uppercase',letterSpacing:'.06em',marginTop:3})}>{l}</div>
+            [
+              "W–L",
+              team.w == null || team.l == null ? "—" : `${team.w}–${team.l}`,
+            ],
+            ["Win%", fmtWinPct(team.pct)],
+            ["RS", formatTeamMetric(team.rs)],
+            ["RA", formatTeamMetric(team.ra)],
+            ["Run Diff", rd == null ? "—" : `${rd > 0 ? "+" : ""}${rd}`],
+            ...(workshopPrefs.showPlayoffOdds
+              ? [["Playoff Odds", playoffOddsValue]]
+              : []),
+            [teamWarHeadlineLabel, teamWarValue, teamWarHeadlineTitle],
+          ].map(([l, v, title], i) => (
+            <div
+              key={i}
+              title={
+                title ||
+                (!hasTeamWarDisplay && l === teamWarHeadlineLabel
+                  ? `${l} unavailable: no verified provider response is currently available`
+                  : undefined)
+              }
+              style={{ textAlign: "center", minWidth: 0 }}
+            >
+              <div
+                className="overview-team-metric-value"
+                style={px({
+                  fontSize: 20,
+                  fontWeight: 800,
+                  lineHeight: 1,
+                  color:
+                    i === 4
+                      ? rd == null
+                        ? C.text3
+                        : rd > 0
+                          ? C.teal
+                          : C.rust
+                      : l === "Playoff Odds" || l === teamWarHeadlineLabel
+                        ? !hasTeamWarDisplay && l === teamWarHeadlineLabel
+                          ? C.text4
+                          : C.teal
+                        : C.text,
+                })}
+              >
+                <MetricValue
+                  value={v}
+                  loading={
+                    liveTeamDataMode === "loading" &&
+                    !headlineUsesCalculatedStandings
+                  }
+                  width={i === 0 ? 54 : 38}
+                />
+              </div>
+              {l === teamWarHeadlineLabel ? (
+                <button
+                  type="button"
+                  data-testid="open-team-swar-detail"
+                  onClick={() => setSWarDrawerOpen(true)}
+                  aria-haspopup="dialog"
+                  aria-label="Open sWAR source detail"
+                  style={{
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: 4,
+                    marginTop: 3,
+                    padding: 0,
+                    border: 0,
+                    background: "transparent",
+                    color: C.purple,
+                    cursor: "pointer",
+                    ...sans({
+                      fontSize: 10,
+                      fontWeight: 800,
+                      textTransform: "uppercase",
+                      letterSpacing: ".06em",
+                    }),
+                  }}
+                >
+                  {l} <span aria-hidden="true">ⓘ</span>
+                </button>
+              ) : (
+                <div
+                  style={sans({
+                    fontSize: 10,
+                    color: C.text3,
+                    textTransform: "uppercase",
+                    letterSpacing: ".06em",
+                    marginTop: 3,
+                  })}
+                >
+                  {l}
+                </div>
+              )}
             </div>
           ))}
         </div>
-        {workshopPrefs.showPlayoffOdds && <div role="status" data-testid="playoff-odds-verification" style={{width:'100%',marginTop:-8,...sans({fontSize:9,color:hasProviderPlayoffOdds?C.teal:hasSecondaryPlayoffOdds?C.purple:C.text3,lineHeight:1.4})}}>{playoffOddsVerificationLabel}</div>}
-        {headlineUsesCalculatedStandings && <div role="status" data-testid="calculated-standings-headline-note" style={{width:'100%',marginTop:-8,...sans({fontSize:9,color:C.teal,lineHeight:1.4})}}>MLB standings fallback · verified, not projected</div>}
+        <div
+          role="status"
+          data-testid="playoff-odds-verification"
+          style={{
+            width: "100%",
+            marginTop: -8,
+            ...sans({
+              fontSize: 9,
+              color: hasProviderPlayoffOdds
+                ? C.teal
+                : hasSecondaryPlayoffOdds
+                  ? C.purple
+                  : C.text3,
+              lineHeight: 1.4,
+            }),
+          }}
+        >
+          {playoffOddsVerificationLabel}
+        </div>
+        {headlineUsesCalculatedStandings && (
+          <div
+            role="status"
+            data-testid="calculated-standings-headline-note"
+            style={{
+              width: "100%",
+              marginTop: -8,
+              ...sans({ fontSize: 9, color: C.teal, lineHeight: 1.4 }),
+            }}
+          >
+            MLB standings fallback · verified, not projected
+          </div>
+        )}
       </div>
 
       <div
@@ -5595,219 +6057,71 @@ function OverviewPage({ rosterDefaults = { battingPa:0, pitchingIp:0 }, defaultT
         era={team.era}
         executivePercentiles={executivePercentiles}
         activeView={overviewView}
-        onOpenPerformance={() => openExecutiveDestination('briefing', 'team-overview-performance')}
-        onOpenProspects={() => window.dispatchEvent(new CustomEvent('skip-navigate', { detail:{ tab:'prospects' } }))}
+        onOpenPerformance={() =>
+          openExecutiveDestination("performance", "team-overview-performance")
+        }
+        onOpenProspects={() =>
+          window.dispatchEvent(
+            new CustomEvent("skip-navigate", { detail: { tab: "prospects" } })
+          )
+        }
       />
       {overviewView === "news" && (
         <TeamNewsPanel team={team} accent={teamAccent} />
       )}
 
-      {overviewView === 'roster' && mlbParentReadyForAffiliate && affiliateId && affiliateId !== String(team.id) && <Panel title="Minor-League Affiliate Overview" accent={C.teal} badge={affiliateOverviewState==='loading'?'Loading…':affiliateOverviewState==='identity-ready'?'Live MLB identity · stats loading':affiliateOverviewState==='ready'?'Live MLB Stats API':'Source unavailable'}>
-        <div style={{display:'flex',gap:6,padding:'8px 12px',borderBottom:`1px solid ${C.borderLight}`,flexWrap:'wrap'}}>
-          {[['overview','Overview'],['standings','Standings'],['schedule','Schedule']].map(([key,label])=><button key={key} type="button" onClick={()=>setAffiliateTab(key)} style={{border:0,borderBottom:`2px solid ${affiliateTab===key?C.teal:'transparent'}`,background:'transparent',color:affiliateTab===key?C.teal:C.text3,padding:'6px 8px',cursor:'pointer',...px({fontSize:9,fontWeight:800,letterSpacing:'.06em',textTransform:'uppercase'})}}>{label}</button>)}
-        </div>
-        {affiliateTab==='overview' && <>
-          <div className="skip-affiliate-overview-grid skip-balanced-grid" style={{padding:'12px 14px',display:'grid',gridTemplateColumns:'minmax(0,1.3fr) repeat(4,minmax(90px,1fr))',gap:12,alignItems:'center'}}>
-            <div><div style={sans({fontSize:15,fontWeight:800,color:C.text})}>{affiliateOverview?.name || affiliates.find(row=>String(row.id)===String(affiliateId))?.name || 'Minor-league affiliate'}</div><div style={sans({fontSize:10,color:C.text3,marginTop:3})}>{affiliateOverview?.level || affiliates.find(row=>String(row.id)===String(affiliateId))?.level || 'MiLB'} · {affiliateOverview?.league || affiliates.find(row=>String(row.id)===String(affiliateId))?.league || 'Affiliate feed'}{affiliateOverview?.venue ? ` · ${affiliateOverview.venue}` : ''}</div><div style={sans({fontSize:9,color:C.text3,marginTop:5})}>Affiliated with {team.name} · {affiliateOverview?.retrievedAt ? `retrieved ${new Date(affiliateOverview.retrievedAt).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'})}` : humanizeAffiliateOverviewState(affiliateOverviewState)}</div></div>
-            {[[affiliateOverview?.hitting?.ops,'OPS',3],[affiliateOverview?.hitting?.homeRuns,'HR',0],[affiliateOverview?.pitching?.era,'ERA',2],[affiliateOverview?.pitching?.strikeOuts,'K',0]].map(([value,label,digits])=><div key={label} style={{textAlign:'center'}}><div style={px({fontSize:18,fontWeight:800,color:value==null?C.text3:C.text})}>{value==null?'—':Number(value).toFixed(digits)}</div><div style={sans({fontSize:9,textTransform:'uppercase',letterSpacing:'.06em',color:C.text3})}>{label}</div></div>)}
-          </div>
-          <div className="skip-affiliate-savant-grid skip-balanced-grid" style={{padding:'0 14px 12px',display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(140px,1fr))',gap:8}}>
-            {[['xBA',affiliateSavant?.expectedBA,3],['xSLG',affiliateSavant?.expectedSLG,3],['Hard-hit %',affiliateSavant?.hardHitPercent,1],['Barrel %',affiliateSavant?.barrelPercent,1]].map(([label,value,digits])=><div key={label} style={{padding:'8px',border:`1px solid ${C.borderLight}`,borderRadius:6,background:C.surface2}}><div style={px({fontSize:14,fontWeight:800,color:value==null?C.text3:C.text})}>{value==null?'—':Number(value).toFixed(digits)}{value!=null && label.includes('%')?'%':''}</div><div style={{display:'flex',justifyContent:'space-between',alignItems:'center',marginTop:4}}><span style={sans({fontSize:8.5,color:C.text3,textTransform:'uppercase',letterSpacing:'.05em'})}><MetricInfo label={label} /></span><OverviewSourceBadge provider="Savant" status={affiliateSavantHealthStatus} title={`Baseball Savant affiliate source: ${humanizeFeedStatus(affiliateSavant?.status, 'Not retrieved')}`} /></div></div>)}
-          </div>
-          <div style={{padding:'0 14px 10px',...sans({fontSize:9,color:C.text3})}}>Baseball Savant · <SavantFreshnessText data={affiliateSavant} /></div>
-          {affiliateOverviewState==='error' && <div style={{padding:'0 14px 12px',...sans({fontSize:10,color:C.rust})}}>The selected affiliate’s live overview is unavailable right now. The MLB parent overview remains available above.</div>}
-        </>}
-      {affiliateTab==='standings' && <div style={{padding:'10px 14px'}}><div style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:8,flexWrap:'wrap',marginBottom:8}}><div style={sans({fontSize:9,color:C.text3})}>{affiliateOverview?.level || affiliates.find(row=>String(row.id)===String(affiliateId))?.level || 'Minor-league'} standings · {affiliateStandings?.retrievedAt ? `retrieved ${new Date(affiliateStandings.retrievedAt).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'})}` : humanizeFeedStatus(affiliateStandings?.status, 'Loading')}</div>{affiliateStandings?.rows?.length ? <div style={{display:'flex',alignItems:'center',gap:5}}><label style={sans({fontSize:8.5,color:C.text3})}>Sort</label><select aria-label="Sort affiliate standings" value={affiliateStandingsSort.key} onChange={e=>{ const key=e.target.value; setAffiliateStandingsSort(current=>({ key, direction:key==='gb'?'asc':key==='name'?'asc':current.direction })); }} style={{height:26,padding:'0 6px',border:`1px solid ${C.border}`,borderRadius:5,background:C.surface,color:C.text,...sans({fontSize:9})}}><option value="pct">Win %</option><option value="record">W–L</option><option value="gb">Games back</option><option value="name">Team</option></select><button type="button" aria-label="Toggle affiliate standings sort direction" onClick={()=>setAffiliateStandingsSort(current=>({ ...current, direction:current.direction==='asc'?'desc':'asc' }))} style={{height:26,minWidth:26,border:`1px solid ${C.border}`,borderRadius:5,background:C.surface2,color:C.text2,cursor:'pointer',...px({fontSize:12,fontWeight:800})}}>{affiliateStandingsSort.direction==='asc'?'↑':'↓'}</button></div> : null}</div>{sortedAffiliateStandings.length ? <><div aria-label="Affiliate standings column labels" style={{display:'grid',gridTemplateColumns:'28px minmax(0,1fr) 48px 48px 52px',gap:8,padding:'0 0 4px',borderBottom:`1px solid ${C.border}`,...px({fontSize:8,color:C.text4,letterSpacing:'.05em'})}}><span>RK</span><span>TEAM</span><span>W–L</span><span>WIN%</span><span>GB</span></div>{sortedAffiliateStandings.slice(0,12).map((row,index)=><div key={row.id || row.name} data-testid="affiliate-standings-row" style={{display:'grid',gridTemplateColumns:'28px minmax(0,1fr) 48px 48px 52px',gap:8,padding:'6px 0',borderBottom:`1px solid ${C.borderLight}`,...sans({fontSize:10,color:row.id===Number(affiliateId)?C.teal:C.text})}}><span>{row.rank || index+1}</span><span>{row.name}</span><span>{row.w}–{row.l}</span><span>{fmtWinPct(row.pct)}</span><span>{row.gb || '—'}</span></div>)}</> : <div style={sans({padding:'14px 0',fontSize:10,color:C.text3})}>Standings are unavailable from the current minor-league feed.</div>}</div>}
-        {affiliateTab==='schedule' && <div style={{padding:'10px 14px'}}><div style={sans({fontSize:9,color:C.text3,marginBottom:8})}>Next 14 days · {affiliateSchedule?.freshness === 'stale-cached' ? 'verified cached schedule · provider temporarily unavailable' : affiliateSchedule?.retrievedAt ? `retrieved ${new Date(affiliateSchedule.retrievedAt).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'})}` : humanizeFeedStatus(affiliateSchedule?.status, 'Loading')}</div>{affiliateSchedule?.games?.length ? affiliateSchedule.games.map(game=><div key={game.gamePk} style={{display:'grid',gridTemplateColumns:'76px minmax(0,1fr) 74px',gap:8,alignItems:'center',padding:'7px 0',borderBottom:`1px solid ${C.borderLight}`,...sans({fontSize:10,color:C.text})}}><span>{game.time ? new Date(game.time).toLocaleDateString([], {month:'short',day:'numeric'}) : 'TBD'}</span><span>{game.away.name} @ {game.home.name}</span><span style={{color:C.text3}}>{game.status || 'Scheduled'}</span></div>) : <div style={sans({padding:'14px 0',fontSize:10,color:C.text3})}>The affiliate schedule is unavailable or has no games in the next 14 days.</div>}</div>}
-      </Panel>}
-
-      {overviewView === 'briefing' && <StatStrip items={[
-        {val:<MetricValue value={fmtScorebookRate(team.ops)} loading={liveTeamDataMode === 'loading'} />,lbl:'Team OPS',   sub:'Offense', trend:verifiedTrends.ops},
-        {val:<MetricValue value={formatTeamMetric(team.hr)} loading={liveTeamDataMode === 'loading'} />,    lbl:'Home Runs',  sub:'Power'},
-        {val:<MetricValue value={formatTeamMetric(team.era,2)} loading={liveTeamDataMode === 'loading'} />,lbl:'Team ERA',   sub:'Pitching', trend:verifiedTrends.era},
-        {val:<MetricValue value={formatTeamMetric(team.whip,3)} loading={liveTeamDataMode === 'loading'} />,lbl:'WHIP',      sub:'Command', trend:verifiedTrends.whip},
-        {val:<MetricValue value={fmtScorebookRate(team.avg)} loading={liveTeamDataMode === 'loading'} />,lbl:'Batting Avg',sub:'Contact'},
-        {val:<MetricValue value={formatTeamMetric(team.k)} loading={liveTeamDataMode === 'loading'} />,     lbl:'Strikeouts', sub:'K'},
-        {val:<MetricValue value={formatTeamMetric(team.sb)} loading={liveTeamDataMode === 'loading'} />,    lbl:'Stolen Bases',sub:'Speed'},
-        {val:<MetricValue value={teamWarValue} loading={liveTeamDataMode === 'loading'} />,lbl:'Team WAR', sub:<div><OverviewSourceBadge provider={teamModelData?.source?.includes('Baseball-Reference') ? 'Baseball-Reference' : 'FanGraphs'} status={teamModelData?.status === 'fallback-live' ? 'live' : fanGraphsHealthStatus} title={`${teamModelData?.source || 'FanGraphs'} Team WAR source: ${humanizeFeedStatus(teamModelData?.statuses?.teamWar || teamModelState)}`} />{teamModelData?.divisionAverageWAR != null && teamModelData?.teamWar != null && <div style={{fontSize:8,color:C.text3,marginTop:2}}>{team.div}: {Number(Number(teamModelData.teamWar) - Number(teamModelData.divisionAverageWAR)) >= 0 ? `+${(Number(teamModelData.teamWar) - Number(teamModelData.divisionAverageWAR)).toFixed(1)}` : (Number(teamModelData.teamWar) - Number(teamModelData.divisionAverageWAR)).toFixed(1)} div avg</div>}</div>, color:teamWarValue === 'Unavailable' ? C.text4 : C.purple, emphasis:teamWarValue !== 'Unavailable'},
-      ]}/>}
-
-      {overviewView === 'briefing' && <>
-      {/* Moved Unavailable / FanGraphs model panels toward the bottom as requested */}
-      <div style={{display:'flex',justifyContent:'space-between',gap:12,flexWrap:'wrap',padding:'7px 10px',border:`1px solid ${C.borderLight}`,borderRadius:7,background:C.surface2,...sans({fontSize:9.5,color:C.text3})}}>
-        <span>Model source: <strong style={{color:C.text2}}>{teamModelData?.source || 'FanGraphs'}</strong> · {modelFreshness}</span>
-        <span>Playoff odds: {playoffOddsSource} · Team WAR: {humanizeFeedStatus(teamModelData?.statuses?.teamWar || teamModelState)}</span>
-      </div>
-      <Panel title="Postseason Standing Context" accent={C.teal} badge="MLB Stats API">
-        {standingsContext ? <>
-          <div data-testid="postseason-standings-context" className="skip-balanced-grid" style={{padding:'10px 14px',display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(106px,1fr))',gap:8}}>
-            {[
-              ['Record', standingsContext.record],
-              ['Division place', standingsContext.divisionRank],
-              ['Games back', standingsContext.gamesBack],
-              ['Wild-card place', standingsContext.wildCardRank],
-              ['Last 10', standingsContext.lastTen],
-              ['Streak', standingsContext.streak],
-            ].map(([label,value]) => <div key={label} style={{padding:'8px',border:`1px solid ${C.borderLight}`,borderRadius:6,background:C.surface2}}><div style={px({fontSize:14,fontWeight:800,color:value==='—'?C.text3:C.text})}>{value}</div><div style={sans({fontSize:8.5,color:C.text3,textTransform:'uppercase',letterSpacing:'.05em',marginTop:4})}>{label}</div></div>)}
-          </div>
-          <div style={sans({padding:'0 14px 10px',fontSize:9,color:C.text3,lineHeight:1.4})}>{standingsContext.divisionName} leader: <strong style={{color:C.text2}}>{standingsContext.divisionLeader} ({standingsContext.divisionLeaderRecord})</strong> · verified MLB standings context, not a projected probability.</div>
-        </> : <OverviewEmptyState status={liveTeamDataMode === 'loading' ? 'Loading' : 'Unavailable'} message="Postseason standings context" detail="Verified division and Wild Card position will appear when the current MLB standings snapshot is available." />}
-      </Panel>
-      <Panel title="Divisional WAR Comparison" accent={C.purple} badge={<span className="skip-overview-source-badges" style={{gap:10}}><OverviewSourceBadge provider={teamModelData?.source?.includes('Baseball-Reference') ? 'Baseball-Reference' : 'FanGraphs'} status={teamModelData?.status === 'fallback-live' ? 'live' : fanGraphsHealthStatus} /></span>}>
-        <div style={{ padding:'8px 14px 0', display:'flex', justifyContent:'space-between', gap:10, flexWrap:'wrap', alignItems:'baseline' }}>
-          <span style={sans({ fontSize:9.5, color:C.text3 })}>{teamModelData?.providerBlocked ? (divisionWarData.length ? 'Cached verified rows · provider blocked' : 'Provider blocked · no verified rows') : 'Verified WAR by division'}</span>
-          <span style={px({ fontSize:9, color:C.text4 })}>{divisionWarData.length ? `${divisionWarData.length} teams` : 'No verified rows'}</span>
-        </div>
-        {divisionWarData.length ? <Suspense fallback={<div role="status" style={{ height:178, display:'flex', alignItems:'center', justifyContent:'center', color:C.text3, ...px({ fontSize:10 }) }}>Loading WAR chart…</div>}>
-          <DivisionalWarChart data={divisionWarData} selectedTeam={team.abbr} selectedTeamAccent={teamAccent} />
-        </Suspense> : <OverviewEmptyState status={teamModelData?.providerBlocked ? 'Provider blocked' : 'Unavailable'} message="Divisional WAR rows" detail="No verified FanGraphs divisional WAR rows are available for this view, so SKIP does not reserve chart-sized space for an empty comparison." />}
-        {divisionWarData.length > 0 && <div className="skip-divisional-war-table-wrap">
-          <table className="skip-divisional-war-table" aria-label="Exact divisional WAR values">
-            <thead><tr><th scope="col">Team</th><th scope="col">Total</th><th scope="col">Off</th><th scope="col">Pitch</th><th scope="col">Def</th></tr></thead>
-            <tbody>{divisionWarData.map(row => <tr key={row.team} data-selected={row.team === team.abbr ? 'true' : 'false'}>
-              <th scope="row">{row.team}</th>
-              <td>{formatDivisionWar(row.totalWAR)}</td>
-              <td>{formatDivisionWar(row.offensiveWAR)}</td>
-              <td>{formatDivisionWar(row.pitchingWAR)}</td>
-              <td>{formatDivisionWar(row.defensiveWAR)}</td>
-            </tr>)}</tbody>
-          </table>
-        </div>}
-        <div style={sans({ padding:'0 14px 10px', fontSize:9, color:C.text4, lineHeight:1.4 })}>{teamModelData?.providerBlocked ? (divisionWarData.length ? 'Historical cache; not live.' : 'No cached divisional WAR available.') : divisionWarData.length ? <><span style={{ color:teamAccent, fontWeight:800 }}>{team.abbr} highlighted in club color</span><span> · division peers remain neutral purple · missing components shown as —.</span></> : 'No verified divisional WAR available.'}</div>
-      </Panel>
-      <Panel title="Advanced Models & Savant" accent={C.purple}>
-        <div className="skip-overview-panel-status" role="status" aria-label="Advanced models data sources">
-          <span>Sources</span>
-          <OverviewSourceBadge provider="FanGraphs" status={fanGraphsHealthStatus} />
-          <OverviewSourceBadge provider="MLB Stats API" status={calculationProviderStatus} />
-          <OverviewSourceBadge provider="Savant" status={savantHealthStatus} />
-        </div>
-        <div className="skip-balanced-grid" style={{padding:'10px 14px',display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(90px,1fr))',gap:8}}>
-          {[['Win pace W',projectedWinsValue,1,calculatedModelSource,calculatedModelStatus],['Win pace L',projectedLossesValue,1,calculatedModelSource,calculatedModelStatus],['Pythag W',pythagoreanWinsValue,1,'MLB Stats API',pythagoreanModelStatus],['Pythag L',pythagoreanLossesValue,1,'MLB Stats API',pythagoreanModelStatus],['Off WAR',teamModelData?.advancedMetrics?.offenseWar,1,'FanGraphs',fanGraphsHealthStatus],['Def WAR',teamModelData?.advancedMetrics?.defenseWar,1,'FanGraphs',fanGraphsHealthStatus],['xwOBA',teamSavantDisplayData?.expectedWOBA,3,'Savant',savantHealthStatus],['Exit velo',teamSavantDisplayData?.exitVelocity,1,'Savant',savantHealthStatus]].map(([label,value,digits,provider,status])=>{
-            const metricStatus = provider === 'FanGraphs' ? fanGraphsMetricStatus(value) : status;
-            const metricTitle = provider === 'FanGraphs' ? fanGraphsMetricTitle(label, value) : `${provider} metric source health`;
-            return <div key={label} title={metricTitle} style={{padding:'8px',border:`1px solid ${C.borderLight}`,borderRadius:6,background:C.surface2}}><div style={px({fontSize:14,fontWeight:800,color:value==null?C.text3:C.text})}>{value==null?'—':Number(value).toFixed(digits)}</div><div style={{display:'flex',justifyContent:'space-between',alignItems:'center',marginTop:4}}><span style={sans({fontSize:8.5,color:C.text3,textTransform:'uppercase',letterSpacing:'.05em'})}>{label}</span>{value == null && <span style={px({fontSize:8,color:C.text4,letterSpacing:'.04em'})}>—</span>}</div></div>;
-          })}
-        </div>
-        <div title="Playoff odds and Team WAR are shown only when FanGraphs returns a source-backed team-specific value. Current win pace and Pythagorean pace are calculated from verified MLB standings and shown separately." style={{padding:'0 14px 10px',display:'flex',alignItems:'center',gap:8,flexWrap:'wrap',...sans({fontSize:9,color:C.text3})}}>{(calculatedModelSource === 'MLB Stats API · calculated' || pythagoreanWinsValue != null) ? 'MLB calculated · pace: record · pythag: RS/RA · Team WAR: FanGraphs only · playoff odds: FanGraphs only' : `FanGraphs projections · ${modelFreshness}`} · {teamSavantDisplayData?.source || 'Baseball Savant'} · <SavantFreshnessText data={teamSavantDisplayData} /></div>
-      </Panel>
-      <Panel title="Statcast Snapshot" accent={C.teal} badge={<OverviewSourceBadge provider="Baseball Savant" status={teamSavantDisplayData?.status === 'live' || teamSavantDisplayData?.status === 'cached' ? 'live' : teamSavantState === 'loading' ? 'loading' : 'coverage-gap'} />}>
-        {teamSavantDisplayData?.status === 'live' || teamSavantDisplayData?.status === 'cached' ? <>
-          <div className="skip-balanced-grid" style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(100px,1fr))',borderTop:`0.5px solid ${C.borderLight}`}}>
-            {buildTeamSavantSnapshotRows(teamSavantDisplayData).map(row => <div key={row.label} style={{padding:'10px 9px',borderRight:`0.5px solid ${C.borderLight}`}}><div style={px({fontSize:14,fontWeight:800,color:row.value == null ? C.text3 : C.text})}>{row.display}</div><div style={sans({fontSize:8.5,color:C.text3,textTransform:'uppercase',letterSpacing:'.04em',marginTop:3})}>{row.label}</div></div>)}
-          </div>
-          <div style={sans({padding:'7px 14px 9px',fontSize:9,color:C.text4,lineHeight:1.4})}>Source: {teamSavantDisplayData.source || 'Baseball Savant'} · {teamSavantDisplayData.sampleSize?.toLocaleString?.() || '—'} verified rows · {teamSavantDisplayData.freshness === 'stale-cached' ? 'cached snapshot' : 'current provider response'}.</div>
-        </> : <OverviewEmptyState status={teamSavantState === 'loading' ? 'Loading' : 'Unavailable'} message="Statcast snapshot" detail="Baseball Savant did not return a verified team batted-ball summary for this season. No WAR or traditional MLB totals are substituted." />}
-      </Panel>
-      <TeamEfficiencyOverviewPanel record={teamEfficiencyData} loading={teamEfficiencyState === 'loading'} teamName={team.name} onRefresh={() => setFangraphsRetryToken(token => token + 1)} />
-      </>}
-      {overviewView === 'operations' && <BallparkWeatherPanel teamKey={selTeam} />}
-      {overviewView === 'operations' && <Panel title="Ballpark Environment" accent={OVERVIEW_ACCENTS.context} badge={teamVenueState === 'loading' ? 'Loading…' : teamVenueState === 'ready' ? (teamVenueMetadata?.freshness === 'stale-cached' ? 'Cached MLB Stats API' : 'MLB Stats API') : 'Unavailable'}>
-        {teamVenueMetadata?.venue ? <>
-          <div style={{padding:'10px 14px 8px',display:'flex',justifyContent:'space-between',gap:12,flexWrap:'wrap',alignItems:'baseline'}}>
-            <div style={px({fontSize:15,fontWeight:800,color:C.text})}>{teamVenueMetadata.venue.name || team.name}</div>
-            <div style={sans({fontSize:9,color:C.text3})}>{teamVenueMetadata.freshness === 'stale-cached' ? 'Verified cached snapshot' : 'Verified venue metadata'}</div>
-          </div>
-          {team.abbr === 'SD' && <div style={{margin:'0 14px 9px',padding:'8px 10px',borderLeft:`3px solid ${teamAccent}`,borderRadius:4,background:`color-mix(in srgb, ${teamAccent} 7%, ${C.surface2})`,...sans({fontSize:10.5,color:C.text2,lineHeight:1.45})}}><strong style={{color:teamAccent}}>Petco Park context.</strong> Padres home venue{teamVenueMetadata.venue.city ? ` · ${teamVenueMetadata.venue.city}${teamVenueMetadata.venue.state ? `, ${teamVenueMetadata.venue.state}` : ''}` : ''}. Capacity, playing surface, roof, and outfield dimensions below come directly from the verified MLB venue record.</div>}
-          <div className="skip-balanced-grid" style={{display:'grid',gridTemplateColumns:'repeat(4,minmax(0,1fr))',borderTop:`0.5px solid ${C.borderLight}`}}>
-            {[
-              ['Capacity', teamVenueMetadata.venue.capacity == null ? '—' : teamVenueMetadata.venue.capacity.toLocaleString()],
-              ['Surface', teamVenueMetadata.venue.surface || '—'],
-              ['Roof', teamVenueMetadata.venue.roof || '—'],
-              ['Coordinates', teamVenueMetadata.venue.latitude == null || teamVenueMetadata.venue.longitude == null ? '—' : `${teamVenueMetadata.venue.latitude.toFixed(2)}, ${teamVenueMetadata.venue.longitude.toFixed(2)}`],
-            ].map(([label,value], index) => <div key={label} style={{padding:'9px 10px',borderRight:index < 3 ? `0.5px solid ${C.borderLight}` : 'none'}}><div style={px({fontSize:13,fontWeight:800,color:value === '—' ? C.text3 : C.text})}>{value}</div><div style={sans({fontSize:8.5,color:C.text3,textTransform:'uppercase',letterSpacing:'.05em',marginTop:3})}>{label}</div></div>)}
-          </div>
-          <div style={sans({padding:'8px 14px 10px',fontSize:9,color:C.text4,lineHeight:1.4})}>Wall distances: LF {teamVenueMetadata.venue.dimensions?.leftLine ?? '—'} · LCF {teamVenueMetadata.venue.dimensions?.leftCenter ?? '—'} · CF {teamVenueMetadata.venue.dimensions?.center ?? '—'} · RCF {teamVenueMetadata.venue.dimensions?.rightCenter ?? '—'} · RF {teamVenueMetadata.venue.dimensions?.rightLine ?? '—'} ft. Altitude, wall height, orientation, and park factors are not shown without a verified source.</div>
-        </> : <OverviewEmptyState status={teamVenueState === 'loading' ? 'Loading' : teamVenueState === 'source-gap' ? 'Source gap' : 'Unavailable'} message="Ballpark metadata" detail="Official MLB venue metadata is not available for this team right now. No static park values are substituted." />}
-      </Panel>}
-
-      {overviewView === 'operations' && team.abbr === 'SD' && <Panel title="Petco Park Game Context" accent={teamAccent} badge={petcoGameContext.status === 'no-game' ? (todayGamesState === 'loading' ? 'Loading MLB' : 'No home game') : petcoGameContext.status === 'live' ? 'Live MLB schedule' : petcoGameContext.status === 'final' ? 'Final' : petcoGameMetadataState === 'ready' ? 'MLB schedule' : petcoGameMetadataState === 'loading' ? 'Loading weather' : 'Scheduled'}>
-        {todayGamesState === 'loading' && !petcoScheduleGame ? <OverviewEmptyState status="Loading" message="Petco Park game context" detail="Checking today’s official MLB schedule for a Padres home game." /> : petcoGameContext.status === 'no-game' ? <OverviewEmptyState status={todayGamesState === 'unavailable' ? 'Unavailable' : 'No Petco game'} message="Petco Park game context" detail={todayGamesState === 'unavailable' ? 'The official MLB schedule is temporarily unavailable, so game time and weather are not shown.' : 'No Padres home game appears on today’s official MLB schedule. Weather is shown only for a scheduled or live Petco Park game.'} /> : <>
-          <div className="skip-balanced-grid" style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(132px,1fr))',borderTop:`0.5px solid ${C.borderLight}`}}>
-            {[
-              ['Opponent', petcoGameContext.opponent?.abbr || petcoGameContext.opponent?.name || '—'],
-              ['Game time', formatLocalGameTime(petcoGameContext.game?.time)],
-              ['Status', petcoGameContext.status === 'live' ? (petcoGameContext.game?.status || 'Live') : petcoGameContext.status === 'final' ? 'Final' : 'Scheduled'],
-              ['Conditions', petcoGameMetadataState === 'loading' ? 'Loading…' : petcoGameMetadata?.weather?.condition || 'Unavailable'],
-              ['Temperature', petcoGameMetadataState === 'loading' ? 'Loading…' : petcoGameMetadata?.weather?.temp == null || petcoGameMetadata?.weather?.temp === '' ? '—' : `${petcoGameMetadata.weather.temp}°`],
-              ['Wind', petcoGameMetadataState === 'loading' ? 'Loading…' : petcoGameMetadata?.weather?.wind || '—'],
-            ].map(([label,value], index) => <div key={label} style={{padding:'9px 10px',borderRight:index % 3 < 2 ? `0.5px solid ${C.borderLight}` : 'none'}}><div style={px({fontSize:13,fontWeight:800,color:value === '—' || value === 'Unavailable' ? C.text3 : C.text})}>{value}</div><div style={sans({fontSize:8.5,color:C.text3,textTransform:'uppercase',letterSpacing:'.05em',marginTop:3})}>{label}</div></div>)}
-          </div>
-          <div style={sans({padding:'8px 14px 10px',fontSize:9,color:C.text3,lineHeight:1.45})}>{petcoGameMetadata?.weather ? `${petcoGameMetadata.source || 'MLB schedule'} · last checked ${petcoGameMetadata.retrievedAt ? new Date(petcoGameMetadata.retrievedAt).toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'}) : 'now'}.` : petcoGameMetadataState === 'unavailable' ? (petcoGameMetadata?.reason || 'Official MLB weather is not available for this game right now; no alternate weather source is substituted.') : 'The visible Operations view checks the official MLB schedule at most once per minute and pauses while this browser tab is hidden.'}</div>
-        </>}
-      </Panel>}
-
-      {overviewView === 'operations' && <Panel title={`${team.name} Recent Results`} accent={teamAccent} badge={teamSplitsState === 'loading' ? 'Loading MLB' : teamSplitsState === 'unavailable' ? 'Unavailable' : 'Official MLB schedule'}>
-        {teamSplitsState === 'loading' ? <OverviewEmptyState status="Loading" message="Recent completed games" detail="Loading official MLB regular-season results." /> : teamRecentGames.length ? <>
-          <div style={{padding:'9px 14px',display:'flex',justifyContent:'space-between',alignItems:'center',gap:10,flexWrap:'wrap',borderTop:`0.5px solid ${C.borderLight}`,background:teamRecentStreak?.type === 'winning' ? C.tealSoft : teamRecentStreak?.type === 'losing' ? C.rustSoft : C.surface}}>
-            <div style={sans({fontSize:10,color:C.text3})}>Current completed-game streak</div>
-            <div style={px({fontSize:12,fontWeight:800,color:teamRecentStreak?.type === 'winning' ? C.teal : teamRecentStreak?.type === 'losing' ? C.rust : C.text3})}>{teamRecentStreak ? `${teamRecentStreak.games}-game ${teamRecentStreak.type} streak` : 'Streak unavailable'}</div>
-          </div>
-          <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(140px,1fr))',borderTop:`0.5px solid ${C.borderLight}`}}>
-            {teamRecentGames.map((game, index) => <a key={`${game.gamePk || index}-${game.gameDate}`} href={game.gamePk ? `https://www.mlb.com/gameday/${game.gamePk}` : undefined} target="_blank" rel="noreferrer" aria-label={`${game.result} ${game.score} ${game.location} ${game.opponentName}; open official MLB Gameday`} style={{padding:'10px 12px',borderRight:index < teamRecentGames.length - 1 ? `0.5px solid ${C.borderLight}` : 'none',textDecoration:'none',color:C.text,background:game.isWin === true ? C.tealSoft : game.isWin === false ? C.rustSoft : C.surface}}>
-              <div style={{display:'flex',justifyContent:'space-between',alignItems:'baseline',gap:6}}><span style={px({fontSize:10,fontWeight:800,color:game.isWin === true ? C.teal : game.isWin === false ? C.rust : C.text3})}>{game.result}</span><span style={px({fontSize:9,color:C.text4})}>{game.gameDate ? new Date(game.gameDate).toLocaleDateString(undefined,{month:'short',day:'numeric'}) : '—'}</span></div>
-              <div style={sans({marginTop:5,fontSize:11.5,fontWeight:800,color:C.text,whiteSpace:'nowrap',overflow:'hidden',textOverflow:'ellipsis'})}>{game.location} {game.opponentAbbr}</div>
-              <div style={px({marginTop:3,fontSize:12,fontWeight:800,color:C.text2})}>{game.score}</div>
-            </a>)}
-          </div>
-          <div style={sans({padding:'8px 14px 10px',fontSize:9.5,color:C.text3,lineHeight:1.45})}>Five most recent completed regular-season games. The streak stops at the first opposite result or a final game without a verified score. Results and scores come from the official MLB schedule; this card loads only when Operations is opened and shares its single cached schedule request with Splits Dashboard.</div>
-        </> : <OverviewEmptyState status={teamSplitsState === 'unavailable' ? 'Unavailable' : 'No completed games'} message="Recent completed games" detail="The official MLB schedule did not return completed regular-season results for the selected team. No inferred results are shown." />}
-      </Panel>}
-
-      {overviewView === 'briefing' && <section className="skip-overview-deferred-analysis-section" aria-labelledby="team-overview-detailed-analysis-title">
-        <div className="skip-overview-deferred-analysis-intro">
-          <div>
-            <span>Supporting analysis</span>
-            <h2 id="team-overview-detailed-analysis-title">Detailed team cards</h2>
-          </div>
-          <p>Leaders, team evaluation, and strength context.</p>
-        </div>
-        <div id="team-overview-detailed-analysis" className="overview-responsive-grid overview-decision-row skip-overview-deferred-analysis" style={{display:'grid',gridTemplateColumns:'minmax(240px,1fr) minmax(280px,1.15fr)',minHeight:'100%',gap:10,alignItems:'start'}}>
-        <Panel title={`Team Leaders · ${teamLeaderEligibility.hitterRatePa} PA min`} accent={OVERVIEW_ACCENTS.offense} badge={teamPlayersBadge}>
-          <div style={{padding:'7px 10px 5px',borderBottom:`0.5px solid ${C.borderLight}`}}>
-            <div style={sans({fontSize:9.5,fontWeight:700,letterSpacing:'.07em',textTransform:'uppercase',color:C.amber,marginBottom:5})}>Batting</div>
-            {leaders.batting.map((row,i)=>(
-              <div key={row.cat} style={{display:'flex',alignItems:'center',justifyContent:'space-between',padding:'4px 0',borderBottom:i<leaders.batting.length-1?`0.5px solid ${C.borderLight}`:'none'}}>
-                <div style={{display:'flex',gap:7,alignItems:'center'}}>
-                  <span title={row.eligibility ? `Minimum eligibility: ${row.eligibility}` : undefined} style={{...px({fontSize:10,fontWeight:700,color:C.amber}),background:C.amberSoft,padding:'1px 6px',borderRadius:4,minWidth:row.eligibility ? 54 : 30,textAlign:'center'}}>{row.cat}{row.eligibility ? ` · ${row.eligibility}` : ''}</span>
-                  <TeamLeaderProfileLink row={row} color={C.amber} group="season batting" />
-                </div>
-                <span style={px({fontSize:12,fontWeight:800,color:C.text})}>{row.val}</span>
-              </div>
-            ))}
-          </div>
-          <div style={{padding:'7px 10px 5px'}}>
-            <div style={sans({fontSize:9.5,fontWeight:700,letterSpacing:'.07em',textTransform:'uppercase',color:C.rust,marginBottom:5})}>Pitching</div>
-            {leaders.pitching.map((row,i)=>(
-              <div key={row.cat} style={{display:'flex',alignItems:'center',justifyContent:'space-between',padding:'4px 0',borderBottom:i<leaders.pitching.length-1?`0.5px solid ${C.borderLight}`:'none'}}>
-                <div style={{display:'flex',gap:7,alignItems:'center'}}>
-                  <span title={row.eligibility ? `Minimum eligibility: ${row.eligibility}` : undefined} style={{...px({fontSize:10,fontWeight:700,color:C.rust}),background:C.rustSoft,padding:'1px 6px',borderRadius:4,minWidth:row.eligibility ? 54 : 30,textAlign:'center'}}>{row.cat}{row.eligibility ? ` · ${row.eligibility}` : ''}</span>
-                  <TeamLeaderProfileLink row={row} color={C.rust} group="season pitching" />
-                </div>
-                <span style={px({fontSize:12,fontWeight:800,color:C.text})}>{row.val}</span>
-              </div>
-            ))}
-          </div>
-          <section className="skip-team-hot-streak" aria-labelledby="team-hot-streak-title">
-            <div className="skip-team-hot-streak-heading">
-              <div><span>Recent performance</span><strong id="team-hot-streak-title">{hotStreakDays}-day hot streak</strong></div>
-              <div className="skip-team-hot-streak-controls">
-                <label>
-                  <span>Range</span>
-                  <select aria-label="Select hot-streak date range" value={hotStreakDays} onChange={event => setHotStreakDays(Number(event.target.value))}>
-                    {HOT_STREAK_RANGE_OPTIONS.map(option => <option key={option.days} value={option.days}>{option.label}</option>)}
-                  </select>
-                </label>
-                <span>{hotStreakState === 'loading' ? 'Checking MLB' : hotStreakState === 'cached' ? 'Cached MLB rows' : hotStreakState === 'verified' ? 'Official MLB Stats API' : 'MLB rows unavailable'}</span>
-              </div>
-            </div>
-            {hotStreakState === 'loading' ? <div className="skip-team-hot-streak-unavailable" role="status">Loading verified {hotStreakDays}-day MLB player splits.</div> : hotStreakLeaders.available ? <div className="skip-team-hot-streak-grid">
-              {[...hotStreakLeaders.batting.map(row => ({ row, color:C.amber, surface:C.amberSoft, group:`${hotStreakDays}-day batting` })), ...hotStreakLeaders.pitching.map(row => ({ row, color:C.rust, surface:C.rustSoft, group:`${hotStreakDays}-day pitching` }))].map(({row,color,surface,group}) => (
-                <div className="skip-team-hot-streak-row" key={`${group}-${row.cat}`}>
-                  <span title={row.eligibility ? `Minimum eligibility: ${row.eligibility}` : undefined} style={{...px({fontSize:9,fontWeight:700,color}),background:surface,padding:'1px 5px',borderRadius:4,whiteSpace:'nowrap'}}>{row.cat}{row.eligibility ? ` · ${row.eligibility}` : ''}</span>
-                  <TeamLeaderProfileLink row={row} color={color} group={group} />
-                  <strong>{row.val}</strong>
-                </div>
+      {overviewView === "roster" &&
+        mlbParentReadyForAffiliate &&
+        affiliateId &&
+        affiliateId !== String(team.id) && (
+          <Panel
+            title="Minor-League Affiliate Overview"
+            accent={C.teal}
+            badge={
+              affiliateOverviewState === "loading"
+                ? "Loading…"
+                : affiliateOverviewState === "identity-ready"
+                  ? "Live MLB identity · stats loading"
+                  : affiliateOverviewState === "ready"
+                    ? "Live MLB Stats API"
+                    : "Source unavailable"
+            }
+          >
+            <div
+              style={{
+                display: "flex",
+                gap: 6,
+                padding: "8px 12px",
+                borderBottom: `1px solid ${C.borderLight}`,
+                flexWrap: "wrap",
+              }}
+            >
+              {[
+                ["overview", "Overview"],
+                ["standings", "Standings"],
+                ["schedule", "Schedule"],
+              ].map(([key, label]) => (
+                <button
+                  key={key}
+                  type="button"
+                  onClick={() => setAffiliateTab(key)}
+                  style={{
+                    border: 0,
+                    borderBottom: `2px solid ${affiliateTab === key ? C.teal : "transparent"}`,
+                    background: "transparent",
+                    color: affiliateTab === key ? C.teal : C.text3,
+                    padding: "6px 8px",
+                    cursor: "pointer",
+                    ...px({
+                      fontSize: 9,
+                      fontWeight: 800,
+                      letterSpacing: ".06em",
+                      textTransform: "uppercase",
+                    }),
+                  }}
+                >
+                  {label}
+                </button>
               ))}
             </div>
             {affiliateTab === "overview" && (
@@ -7904,14 +8218,28 @@ function OverviewPage({ rosterDefaults = { battingPa:0, pitchingIp:0 }, defaultT
         </Panel>
       )}
 
-      {workshopPrefs.showContractData && overviewView === 'operations' && <Panel id="team-overview-operations" role="tabpanel" title="Franchise CBT Trend" accent={teamAccent} badge={`${taxHistorySeasons[0]}–${taxHistorySeasons.at(-1)}`}>
-        <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:10,padding:'10px 14px 4px',flexWrap:'wrap'}}>
-          <div style={{display:'flex',alignItems:'center',gap:8}}>
-            <TeamLogo abbr={team.abbr || selTeam.toUpperCase()} size={24} />
-            <div>
-              <div style={sans({fontSize:11,fontWeight:800,color:C.text})}>{team.name || 'Selected franchise'}</div>
-              <div style={sans({fontSize:9.5,color:C.text3,marginTop:2})}>Historical tax payroll and estimated CBT bill</div>
-            </div>
+      {overviewView === "roster" && (
+        <Panel
+          id="team-overview-roster"
+          role="tabpanel"
+          title="AI Scout Insights"
+          accent={C.teal}
+          badge={
+            aiInsightsState === "loading"
+              ? "Analyzing roster…"
+              : aiInsightsState === "ready"
+                ? "AI-assisted"
+                : "Local fallback"
+          }
+        >
+          <div
+            style={{
+              padding: "8px 14px 0",
+              ...sans({ fontSize: 10, color: C.text3, lineHeight: 1.45 }),
+            }}
+          >
+            Automated read of the selected team using current aggregate stats
+            and roster leaders. It updates when the team or live feed changes.
           </div>
           <div
             className="roster-insight-quick-filters"
@@ -8154,146 +8482,111 @@ function OverviewPage({ rosterDefaults = { battingPa:0, pitchingIp:0 }, defaultT
                 ))}
               </select>
             </label>
-            <div style={px({fontSize:9,color:taxTrendState==='ready'?C.teal:taxTrendState==='loading'?C.amber:C.text3,fontWeight:800,letterSpacing:'.06em'})}>
-              {taxTrendState === 'loading' ? 'LOADING SOURCE HISTORY' : taxTrendState === 'ready' ? 'SPOTRAC HISTORY' : 'HISTORY UNAVAILABLE'}
-            </div>
-          </div>
-        </div>
-        <div style={{padding:'2px 8px 0'}}>
-          <Suspense fallback={<ChartFallback height={178}/> }>
-            <LuxuryTaxTrendChart data={taxTrendRows} accent={teamAccent}/>
-          </Suspense>
-        </div>
-        <div style={{display:'flex',gap:16,flexWrap:'wrap',padding:'0 14px 8px',...sans({fontSize:9.5,color:C.text3})}}>
-          <span><i style={{display:'inline-block',width:16,height:2,background:teamAccent,verticalAlign:'middle',marginRight:5}} />CBT payroll</span>
-          <span><i style={{display:'inline-block',width:16,height:2,background:C.rust,verticalAlign:'middle',marginRight:5}} />Estimated tax bill</span>
-        </div>
-        <div style={{padding:'0 14px 10px',...sans({fontSize:9.5,color:C.text4,lineHeight:1.4})}}>
-                        {taxHistoryRange}-season rows are requested from season-specific Spotrac MLB Tax Trackers. Missing rows remain unavailable; SKIP does not interpolate historical tax values. Threshold rules follow the <a href="https://www.mlb.com/glossary/transactions/competitive-balance-tax" target="_blank" rel="noreferrer" style={{color:C.amber}}>MLB CBT glossary</a>.
-
-        </div>
-      </Panel>}
-
-      {overviewView === 'roster' && <Panel id="team-overview-roster" role="tabpanel" title="AI Scout Insights" accent={C.teal} badge={aiInsightsState === 'loading' ? 'Analyzing roster…' : aiInsightsState === 'ready' ? 'AI-assisted' : 'Local fallback'}>
-        <div style={{padding:'8px 14px 0',...sans({fontSize:10,color:C.text3,lineHeight:1.45})}}>
-          Automated read of the selected team using current aggregate stats and roster leaders. It updates when the team or live feed changes.
-        </div>
-        <div className="roster-insight-quick-filters" style={{display:'flex',alignItems:'center',gap:6,flexWrap:'wrap',padding:'10px 14px 0'}}>
-          <span style={sans({fontSize:9.5,color:C.text3,fontWeight:800,textTransform:'uppercase',letterSpacing:'.07em'})}>Quick filter</span>
-          {ROSTER_QUICK_FILTERS.map(filter => <button key={filter.id} type="button" aria-pressed={rosterQuickFilter === filter.id} onClick={()=>applyRosterQuickFilter(filter)} style={{height:28,padding:'0 9px',border:`1px solid ${rosterQuickFilter === filter.id ? C.teal : C.border}`,borderRadius:6,background:rosterQuickFilter === filter.id ? C.tealSoft : C.surface,color:rosterQuickFilter === filter.id ? C.teal : C.text2,fontSize:10,fontWeight:700,cursor:'pointer'}}>{filter.label}</button>)}
-        </div>
-        <div className="roster-insight-presets" style={{display:'flex',alignItems:'center',gap:6,flexWrap:'wrap',padding:'10px 14px 0'}}>
-          <span style={sans({fontSize:9.5,color:C.text3,fontWeight:800,textTransform:'uppercase',letterSpacing:'.07em'})}>Presets</span>
-          {ROSTER_PRESETS.map(preset => <button key={preset.id} type="button" aria-pressed={activeRosterPreset === preset.id} onClick={()=>applyRosterPreset(preset)} style={{height:28,padding:'0 9px',border:`1px solid ${activeRosterPreset === preset.id ? C.teal : C.border}`,borderRadius:6,background:activeRosterPreset === preset.id ? C.tealSoft : C.surface,color:activeRosterPreset === preset.id ? C.teal : C.text2,fontSize:10,fontWeight:700,cursor:'pointer'}}>{preset.label}</button>)}
-        </div>
-        <div className="roster-insight-controls" style={{display:'flex',alignItems:'flex-start',gap:8,flexWrap:'wrap',padding:'8px 14px 2px'}}>
-          <fieldset style={{border:0,padding:0,margin:0,minWidth:190}}>
-            <legend style={sans({fontSize:10,color:C.text2,fontWeight:700,marginBottom:5})}>Positions</legend>
-            <div style={{display:'flex',alignItems:'center',gap:5,flexWrap:'wrap'}}>
-              <button type="button" aria-label="Show all roster positions" onClick={()=>{setSelectedRosterPositions([]);setActiveRosterPreset(null);setRosterQuickFilter('all')}} style={{height:28,padding:'0 8px',border:`1px solid ${selectedRosterPositions.length===0?C.amber:C.border}`,borderRadius:6,background:selectedRosterPositions.length===0?C.amberSoft:C.surface,color:selectedRosterPositions.length===0?C.amberDark:C.text2,fontSize:10,cursor:'pointer'}}>All</button>
-              {rosterPositions.map(position => {
-                const checked = selectedRosterPositions.includes(position);
-                return <label key={position} style={{display:'inline-flex',alignItems:'center',gap:4,height:28,padding:'0 7px',border:`1px solid ${checked?C.amber:C.border}`,borderRadius:6,background:checked?C.amberSoft:C.surface,cursor:'pointer',...sans({fontSize:10,color:checked?C.amberDark:C.text2,fontWeight:700})}}>
-                  <input type="checkbox" aria-label={`Filter roster insights by ${position}`} checked={checked} onChange={e=>{setActiveRosterPreset(null);setRosterQuickFilter(null);setSelectedRosterPositions(prev=>e.target.checked?[...prev,position]:prev.filter(item=>item!==position))}} style={{accentColor:C.amber}} />
-                  {position}
-                </label>;
-              })}
-              {!rosterPositions.length && <span style={sans({fontSize:10,color:C.text4,fontStyle:'italic'})}>Loading positions…</span>}
-            </div>
-          </fieldset>
-          <label style={{display:'flex',alignItems:'center',gap:6,...sans({fontSize:10,color:C.text2,fontWeight:700})}}>
-            <span>Sort by</span>
-            <select aria-label="Sort roster insights by player statistic" value={rosterSort} onChange={e=>{const nextSort=e.target.value;setActiveRosterPreset(null);setRosterQuickFilter(null);setRosterSort(nextSort);setRosterSortDirection(ROSTER_SORT_OPTIONS.find(option=>option.key===nextSort)?.direction || 'desc')}} style={{height:30,padding:'0 8px',border:`1px solid ${C.border}`,borderRadius:6,background:C.surface,color:C.text,fontSize:10,cursor:'pointer'}}>
-              {ROSTER_SORT_OPTIONS.map(option => <option key={option.key} value={option.key}>{option.label}{option.direction === 'asc' ? ' ↑' : ' ↓'}</option>)}
-            </select>
-          </label>
-          <label style={{display:'flex',alignItems:'center',gap:6,...sans({fontSize:10,color:C.text2,fontWeight:700})}}>
-            <span>Player</span>
-            <input aria-label="Filter roster insights by player name" value={rosterPlayerQuery} onChange={event=>{setActiveRosterPreset(null);setRosterQuickFilter(null);setRosterPlayerQuery(event.target.value)}} placeholder="Search name or position" style={{height:30,width:152,padding:'0 8px',border:`1px solid ${C.border}`,borderRadius:6,background:C.surface,color:C.text,fontSize:10}} />
-          </label>
-          <button type="button" aria-label={`Reverse roster insights sort direction; currently ${rosterSortDirection === 'asc' ? 'ascending' : 'descending'}`} aria-pressed={rosterSortDirection === 'asc'} onClick={()=>{setActiveRosterPreset(null);setRosterQuickFilter(null);setRosterSortDirection(direction=>direction === 'asc' ? 'desc' : 'asc')}} style={{height:30,padding:'0 9px',border:`1px solid ${C.border}`,borderRadius:6,background:C.surface,color:C.text2,fontSize:10,fontWeight:800,cursor:'pointer'}}>{rosterSortDirection === 'asc' ? 'ASC ↑' : 'DESC ↓'}</button>
-          {rosterSortOption.group !== 'all' && <label style={{display:'flex',alignItems:'center',gap:6,...sans({fontSize:10,color:C.text2,fontWeight:700})}}>
-            <span>Min {rosterSortOption.group === 'hitting' ? 'PA' : 'IP'}</span>
-            <select aria-label={`Minimum ${rosterSortOption.group === 'hitting' ? 'plate appearances' : 'innings pitched'}`} value={activeMinimum} onChange={e=>{setActiveRosterPreset(null);setRosterQuickFilter(null);rosterSortOption.group === 'hitting' ? setMinBattingPa(Number(e.target.value)) : setMinPitchingIp(Number(e.target.value))}} style={{height:30,padding:'0 8px',border:`1px solid ${C.border}`,borderRadius:6,background:C.surface,color:C.text,fontSize:10,cursor:'pointer'}}>
-              {(rosterSortOption.group === 'hitting' ? [[0,'Any PA'],[50,'50+ PA'],[150,'150+ PA'],[300,'300+ PA']] : [[0,'Any IP'],[10,'10+ IP'],[30,'30+ IP'],[60,'60+ IP']]).map(([value,label])=><option key={value} value={value}>{label}</option>)}
-            </select>
-          </label>}
-          <span style={{marginLeft:'auto',...px({fontSize:9.5,color:C.text4})}}>{filteredRosterRows.length} {filteredRosterRows.length === 1 ? 'player' : 'players'} · {rosterSortOption.label}</span>
-          {rosterHasFilters && <button type="button" onClick={()=>{setSelectedRosterPositions([]);setRosterSort('name');setRosterSortDirection('asc');setRosterPlayerQuery('');setMinBattingPa(Number(rosterDefaults.battingPa) || 0);setMinPitchingIp(Number(rosterDefaults.pitchingIp) || 0);setActiveRosterPreset(null);setRosterQuickFilter('all')}} style={{height:28,padding:'0 8px',border:`1px solid ${C.border}`,borderRadius:6,background:C.surface,color:C.text3,fontSize:9.5,fontWeight:700,cursor:'pointer'}}>Clear filters</button>}
-        </div>
-        <div className="roster-insight-leaders" style={{padding:'8px 14px 4px'}}>
-          {teamPlayersLoading && <RosterInsightsTableSkeleton />}
-          {!teamPlayersLoading && !teamPlayersError && filteredRosterRows.length > 0 && <div className="skip-roster-insights-table-wrap"><table className="skip-roster-insights-table" aria-label={`Roster insights sorted by ${rosterSortOption.label}`}><thead><tr><th scope="col">Player</th><th scope="col">Pos.</th><th scope="col">Sample</th><th scope="col"><button type="button" onClick={()=>{setActiveRosterPreset(null);setRosterQuickFilter(null);setRosterSortDirection(direction=>direction === 'asc' ? 'desc' : 'asc')}} aria-label={`Toggle ${rosterSortOption.label} sort direction`}>{rosterSortOption.label} {rosterSortDirection === 'asc' ? '↑' : '↓'}</button></th></tr></thead><tbody>{filteredRosterRows.map(row => <tr key={`${row.group}-${row.id}`}><th scope="row">{row.name}</th><td>{row.position || '—'}</td><td>{formatRosterSampleLabel(row.group, activeMinimum)}</td><td>{formatRosterStat(row, rosterSortOption)}</td></tr>)}</tbody></table></div>}
-          {!teamPlayersLoading && teamPlayersError && <OverviewEmptyState status="Unavailable" message="Roster leader data" detail="The current MLB roster leader feed did not return verified rows." />}
-          {!teamPlayersLoading && !teamPlayersError && !filteredRosterRows.length && <OverviewEmptyState status="No matching rows" message="Roster leaders" detail="No roster players match the selected positions, name search, stat, and sample threshold." />}
-        </div>
-        <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:0,marginTop:8}}>
-          {[
-            {label:'Strengths', items:displayedInsights.strengths, color:C.teal, soft:C.tealSoft, empty:'No qualifying strength signal yet.'},
-            {label:'Weaknesses', items:displayedInsights.weaknesses, color:C.rust, soft:C.rustSoft, empty:'No qualifying weakness signal yet.'},
-          ].map((group, groupIndex) => (
-            <div key={group.label} style={{padding:'8px 14px 12px',borderRight:groupIndex===0?`0.5px solid ${C.borderLight}`:'none'}}>
-              <div style={sans({fontSize:9.5,fontWeight:800,color:group.color,textTransform:'uppercase',letterSpacing:'.08em',marginBottom:7})}>{group.label}</div>
-              {group.items.length ? group.items.map(item => (
-                <div key={item.title} style={{padding:'8px 9px',marginBottom:6,borderRadius:6,background:group.soft,border:`0.5px solid ${group.color}33`}}>
-                  <div style={sans({fontSize:11.5,fontWeight:800,color:C.text})}>{item.title}</div>
-                  <div style={sans({fontSize:10,color:C.text2,lineHeight:1.4,marginTop:3})}>{item.detail}</div>
-                  <div style={px({fontSize:9.5,color:group.color,fontWeight:700,marginTop:5})}>{item.evidence}</div>
-                </div>
-              )) : <div style={sans({fontSize:10,color:C.text3,fontStyle:'italic'})}>{group.empty}</div>}
-            </div>
-          ))}
-        </div>
-        <div style={{padding:'8px 14px',borderTop:`0.5px solid ${C.borderLight}`,...sans({fontSize:9.5,color:C.text4})}}>
-          Source: {displayedInsights.source}. {aiInsightsState === 'error' ? 'AI service unavailable; showing local roster analysis. ' : ''}This is decision support, not a replacement for staff scouting review.
-        </div>
-      </Panel>}
-
-      {overviewView === 'briefing' && <div id="team-overview-performance" role="tabpanel">
-      {/* ── ROW 1: Tables | Radars + Run Diff | Standings + Grade ── */}
-      <div className="overview-responsive-grid" style={{display:'grid',gridTemplateColumns:'minmax(160px,190px) 1fr minmax(168px,210px)',gap:14,alignItems:'start'}}>
-
-        <div style={{display:'flex',flexDirection:'column',gap:12}}>
-          <Panel title="Offense" accent={teamAccent} badge="2026">
-            {offRows.map(([l,v],i)=><KVRow key={l} label={l} value={v} last={i===offRows.length-1}/>)}
-          </Panel>
-          <Panel title="Pitching" accent={teamAccent}>
-            {pitRows.map(([l,v],i)=><KVRow key={l} label={l} value={v} last={i===pitRows.length-1}/>)}
-          </Panel>
-        </div>
-
-        <div style={{display:'flex',flexDirection:'column',gap:14,minWidth:0}}>
-          <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:12}}>
-            <Panel title="Offensive Profile" accent={teamAccent} badge={D.offenseData.length ? 'MLB Stats API' : 'Unavailable'}>
-              {D.offenseData.length ? <Suspense fallback={<ChartFallback height={196}/> }>
-                <OffenseRadar data={D.offenseData} accent={teamAccent}/>
-              </Suspense> : <OverviewEmptyState message="Offensive profile unavailable" detail="No verified current-season hitting aggregates were returned by the MLB Stats API." />}
-              <div style={sans({padding:'0 12px 9px',fontSize:9,color:C.text4})}>Source: {D.radarSource}.</div>
-            </Panel>
-            <Panel title="Team Strengths" accent={teamAccent} badge={D.strengthData.length ? 'MLB Stats API' : 'Unavailable'}>
-              {D.strengthData.length ? <Suspense fallback={<ChartFallback height={196}/> }>
-                <StrengthRadar data={D.strengthData} accent={teamAccent} showLeagueBenchmark={D.hasLeagueBenchmark}/>
-              </Suspense> : <OverviewEmptyState message="Team strengths unavailable" detail="No verified current-season team aggregates were returned by the MLB Stats API." />}
-              <div style={sans({padding:'0 12px 9px',fontSize:9,color:C.text4,lineHeight:1.4})}>{getStrengthRadarBenchmarkCaption({hasLeagueBenchmark:D.hasLeagueBenchmark,leagueTeamCount:D.leagueTeamCount,radarSource:D.radarSource})}</div>
-            </Panel>
-          </div>
-          <Panel title={`Run Differential — ${CURRENT_SEASON}`} accent={teamAccent} badge={liveRunDiffData.length ? 'MLB Stats API' : 'Unavailable'}>
-            <div style={{padding:'8px 2px 4px'}}>
-              {liveRunDiffData.length ? <Suspense fallback={<ChartFallback height={144}/> }>
-                <RunDiffChart data={liveRunDiffData} accent={teamAccent}/>
-              </Suspense> : <OverviewEmptyState message="Run differential unavailable" detail="No verified current-season MLB Stats API rollup was returned." />}
-            </div>
-            <div style={sans({padding:'0 12px 9px',fontSize:9,color:C.text4})}>Source: MLB Stats API standings · current-season cumulative snapshot.</div>
-          </Panel>
-        </div>
-
-        <div style={{display:'flex',flexDirection:'column',gap:12}}>
-          <Panel title={`${D.divName} Standings`} accent={teamAccent}>
-            <table style={{width:'100%',borderCollapse:'collapse'}}>
-              <thead>
-                <tr style={{background:C.surface2}}>
-                  {['Team','W','L','PCT'].map(h=>(
-                    <th key={h} style={{padding:'6px 10px',fontSize:10,fontWeight:700,letterSpacing:'.05em',textTransform:'uppercase',color:C.text2,textAlign:h==='Team'?'left':'right',borderBottom:`0.5px solid ${C.border}`,whiteSpace:'nowrap'}}>{h}</th>
+            <label
+              style={{
+                display: "flex",
+                alignItems: "center",
+                gap: 6,
+                ...sans({ fontSize: 10, color: C.text2, fontWeight: 700 }),
+              }}
+            >
+              <span>Player</span>
+              <input
+                aria-label="Filter roster insights by player name"
+                value={rosterPlayerQuery}
+                onChange={event => {
+                  setActiveRosterPreset(null);
+                  setRosterQuickFilter(null);
+                  setRosterPlayerQuery(event.target.value);
+                }}
+                placeholder="Search name or position"
+                style={{
+                  height: 30,
+                  width: 152,
+                  padding: "0 8px",
+                  border: `1px solid ${C.border}`,
+                  borderRadius: 6,
+                  background: C.surface,
+                  color: C.text,
+                  fontSize: 10,
+                }}
+              />
+            </label>
+            <button
+              type="button"
+              aria-label={`Reverse roster insights sort direction; currently ${rosterSortDirection === "asc" ? "ascending" : "descending"}`}
+              aria-pressed={rosterSortDirection === "asc"}
+              onClick={() => {
+                setActiveRosterPreset(null);
+                setRosterQuickFilter(null);
+                setRosterSortDirection(direction =>
+                  direction === "asc" ? "desc" : "asc"
+                );
+              }}
+              style={{
+                height: 30,
+                padding: "0 9px",
+                border: `1px solid ${C.border}`,
+                borderRadius: 6,
+                background: C.surface,
+                color: C.text2,
+                fontSize: 10,
+                fontWeight: 800,
+                cursor: "pointer",
+              }}
+            >
+              {rosterSortDirection === "asc" ? "ASC ↑" : "DESC ↓"}
+            </button>
+            {rosterSortOption.group !== "all" && (
+              <label
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  gap: 6,
+                  ...sans({ fontSize: 10, color: C.text2, fontWeight: 700 }),
+                }}
+              >
+                <span>
+                  Min {rosterSortOption.group === "hitting" ? "PA" : "IP"}
+                </span>
+                <select
+                  aria-label={`Minimum ${rosterSortOption.group === "hitting" ? "plate appearances" : "innings pitched"}`}
+                  value={activeMinimum}
+                  onChange={e => {
+                    setActiveRosterPreset(null);
+                    setRosterQuickFilter(null);
+                    rosterSortOption.group === "hitting"
+                      ? setMinBattingPa(Number(e.target.value))
+                      : setMinPitchingIp(Number(e.target.value));
+                  }}
+                  style={{
+                    height: 30,
+                    padding: "0 8px",
+                    border: `1px solid ${C.border}`,
+                    borderRadius: 6,
+                    background: C.surface,
+                    color: C.text,
+                    fontSize: 10,
+                    cursor: "pointer",
+                  }}
+                >
+                  {(rosterSortOption.group === "hitting"
+                    ? [
+                        [0, "Any PA"],
+                        [50, "50+ PA"],
+                        [150, "150+ PA"],
+                        [300, "300+ PA"],
+                      ]
+                    : [
+                        [0, "Any IP"],
+                        [10, "10+ IP"],
+                        [30, "30+ IP"],
+                        [60, "60+ IP"],
+                      ]
+                  ).map(([value, label]) => (
+                    <option key={value} value={value}>
+                      {label}
+                    </option>
                   ))}
                 </select>
               </label>
@@ -10281,209 +10574,6 @@ function OverviewPage({ rosterDefaults = { battingPa:0, pitchingIp:0 }, defaultT
               })}
             </div>
           )}
-          <div style={sans({fontSize:9,color:C.text4,padding:'0 14px 8px',lineHeight:1.4})}>
-            Verified pitch rows · Stuff+ unavailable.
-          </div>
-        </Panel>
-
-        {/* Contact Quality Allowed + Position OAA */}
-        <div style={{display:'flex',flexDirection:'column',gap:12}}>
-          <Panel title="Contact Quality Allowed" accent={OVERVIEW_ACCENTS.pitching}>
-            <div className="skip-overview-panel-status" role="status" aria-label="Contact Quality Allowed data source"><span>Source</span><OverviewSourceBadge provider="Savant" status={contactAllowed.sampleSize ? 'verified' : teamSavantState === 'loading' ? 'loading' : 'coverage-gap'} /></div>
-            {contactAllowed.sampleSize ? (
-              <div style={{display:'grid',gridTemplateColumns:'repeat(3,1fr)',gap:0}}>
-                {[['xwOBA', contactAllowed.xwoba == null ? '—' : contactAllowed.xwoba.toFixed(3)], ['Avg EV', contactAllowed.exitVelocity == null ? '—' : `${contactAllowed.exitVelocity.toFixed(1)} mph`], ['Hard-hit', contactAllowed.hardHitPct == null ? '—' : `${contactAllowed.hardHitPct.toFixed(1)}%`]].map(([label,value]) => <div key={label} style={{padding:'18px 10px',textAlign:'center',borderRight:`0.5px solid ${C.borderLight}`}}><div style={px({fontSize:17,fontWeight:800,color:C.text})}>{value}</div><div style={sans({fontSize:8.5,color:C.text3,textTransform:'uppercase',letterSpacing:'.05em',marginTop:4})}>{label}</div></div>)}
-                <div style={sans({gridColumn:'1 / -1',padding:'7px 14px 10px',fontSize:9,color:C.text4})}>Sample: {contactAllowed.sampleSize.toLocaleString()} opponent batted-ball rows.</div>
-              </div>
-            ) : <OverviewEmptyState message="Opponent contact quality" detail="Baseball Savant did not return verified opponent batted-ball rows for this season." />}
-          </Panel>
-
-          {/* Player count is derived from verified roster rows; OAA comes from the separately sourced Statcast leaderboard. */}
-          <Panel title="Position Breakdown" accent={OVERVIEW_ACCENTS.defense} badge={<OverviewSourceBadge provider="Savant" status={oaaHealthStatus} />}>
-            {teamRollups.positions.length ? teamRollups.positions.slice(0, 8).map((row, index) => (
-              <div key={row.position} style={{display:'flex',justifyContent:'space-between',padding:'7px 14px',borderBottom:index<Math.min(teamRollups.positions.length,8)-1?`0.5px solid ${C.borderLight}`:'none'}}>
-                <span style={sans({fontSize:11,color:C.text2})}>{row.position}</span>
-                <span style={px({fontSize:11,fontWeight:700,color:teamAccent})}>{row.players} player{row.players === 1 ? '' : 's'}</span>
-              </div>
-            )) : <div style={sans({padding:'20px 14px',fontSize:10,color:C.text3})}>Roster rows are still loading.</div>}
-            <div style={sans({padding:'8px 14px',fontSize:9,color:C.text4,lineHeight:1.4})}>Verified player-count coverage from the current MLB season feed. The map below uses separately returned Baseball Savant OAA and does not claim starter or backup depth.</div>
-            <DefensiveOaaFieldMap playerRows={selectedTeamOaaData?.playerRows} status={oaaHealthStatus === 'loading' ? 'loading' : oaaHealthStatus} source={selectedTeamOaaData?.source} />
-          </Panel>
-        </div>
-      </div>
-
-      {/* ── ROW 2b: Baserunning | EV Distribution | Spray Chart ── */}
-      <div className="overview-responsive-grid" style={{display:'grid',gridTemplateColumns:'1fr 1fr 1fr',gap:14,alignItems:'start'}}>
-
-        {/* Baserunning */}
-        <Panel title="Baserunning" accent={OVERVIEW_ACCENTS.defense} badge={<OverviewSourceBadge status="verified" />}>
-          <div style={{display:'grid',gridTemplateColumns:'repeat(3,1fr)',gap:0,borderBottom:`0.5px solid ${C.border}`}}>
-            {[
-              ['SB', teamRollups.stolenBases ?? team.sb, C.teal],
-              ['Attempts', teamRollups.stolenBaseAttempts ?? 'Unavailable', teamRollups.stolenBaseAttempts == null ? C.text4 : C.teal],
-              ['XB Hits', teamRollups.extraBaseHits ?? 'Unavailable', teamRollups.extraBaseHits == null ? C.text4 : C.teal],
-            ].map(([l,v,c],i)=>(
-              <div key={l} style={{padding:'12px 10px',textAlign:'center',borderRight:i<2?`0.5px solid ${C.borderLight}`:'none'}}>
-                <div style={px({fontSize:22,fontWeight:800,color:c,lineHeight:1})}>{v}</div>
-                <div style={sans({fontSize:9.5,color:C.text3,marginTop:4,textTransform:'uppercase',letterSpacing:'.05em'})}>{l}</div>
-              </div>
-            ))}
-          </div>
-          <div style={{padding:'10px 14px',display:'flex',flexDirection:'column',gap:6}}>
-            {[
-              ['Sprint Speed','Unavailable', C.text4],
-              ['Stolen Base Attempts',teamRollups.stolenBaseAttempts ?? 'Unavailable', teamRollups.stolenBaseAttempts == null ? C.text4 : C.teal],
-              ['Caught Stealing', teamRollups.caughtStealing ?? 'Unavailable', teamRollups.caughtStealing == null ? C.text4 : C.teal],
-              ['Hit By Pitch', teamRollups.hitByPitch ?? 'Unavailable', teamRollups.hitByPitch == null ? C.text4 : C.teal],
-              ['Sacrifice Flies', teamRollups.sacFlies ?? 'Unavailable', teamRollups.sacFlies == null ? C.text4 : C.teal],
-              ['MLB Rank (BsR)',  'Unavailable', C.text4],
-              ['Extra Base Rate', teamRollups.extraBaseRate == null ? 'Unavailable' : `${(teamRollups.extraBaseRate * 100).toFixed(1)}%`, teamRollups.extraBaseRate == null ? C.text4 : C.teal],
-            ].map(([l,v,c],i,arr)=>(
-              <div key={l} style={{display:'flex',justifyContent:'space-between',padding:'5px 0', borderBottom:i<arr.length-1?`0.5px solid ${C.borderLight}`:'none'}}>
-                <span style={sans({fontSize:11,color:C.text2})}>{l}</span>
-                <span style={px({fontSize:11,fontWeight:700,color:c})}>{v}</span>
-              </div>
-            ))}
-            <div style={sans({fontSize:9,color:C.text4,paddingTop:2,lineHeight:1.4})}>
-              Stolen bases, attempts, caught stealing, and extra-base hits are rolled up from verified player rows. Sprint speed, BsR, and league rank still require dedicated Statcast or play-by-play feeds.
-            </div>
-          </div>
-        </Panel>
-
-        <Panel title="Exit Velocity Distribution" accent={OVERVIEW_ACCENTS.offense} badge={teamExitVelocityState === 'ready' ? 'Savant' : 'Coverage gap'}>
-          {teamExitVelocityState === 'ready' ? (
-            <div>
-              <Suspense fallback={<ChartFallback height={130} />}>
-                <EvDistributionChart data={evBins} accent={teamAccent} />
-              </Suspense>
-              <div style={sans({fontSize:9,color:C.text4,padding:'0 14px 8px',lineHeight:1.4})}>
-                Source: {teamExitVelocitySource} · {teamExitVelocityRows.length.toLocaleString()} batted balls · 5 mph bins.
-              </div>
-            </div>
-          ) : (
-              <OverviewEmptyState message="Team exit velocity" detail="Baseball Savant did not return verified team batted-ball rows for this season. Individual player panels remain available." />
-          )}
-        </Panel>
-
-        <Panel title="Spray Chart" accent={OVERVIEW_ACCENTS.offense} badge={sprayRows.length ? 'Savant' : 'Unavailable'}>
-          {sprayRows.length ? <div style={{padding:'10px 14px 8px'}}><svg viewBox="0 0 260 150" role="img" aria-label="Verified Baseball Savant batted-ball spray coordinates" style={{width:'100%',height:150,background:'linear-gradient(180deg, rgba(21,112,112,.06), transparent)',borderRadius:6}}><path d="M130 142 L28 22 M130 142 L232 22" stroke={C.border} strokeWidth="1" fill="none"/><path d="M130 142 L130 18" stroke={C.border} strokeWidth="1" fill="none"/>{sprayRows.map((row,index) => { const x = Math.max(20, Math.min(240, 130 + ((Number(row.hc_x) - 125) * 0.85))); const y = Math.max(18, Math.min(138, 142 - ((Number(row.hc_y) - 30) * 0.55))); const color = row.bb_type === 'ground_ball' ? C.teal : row.bb_type === 'fly_ball' ? C.amber : row.bb_type === 'line_drive' ? C.rust : C.slate; return <circle key={`${row.hc_x}-${row.hc_y}-${index}`} cx={x} cy={y} r="2.2" fill={color} opacity=".72"/>; })}</svg><div style={sans({fontSize:9,color:C.text4,lineHeight:1.4,marginTop:5})}>Source: Baseball Savant · {sprayRows.length.toLocaleString()} verified batted-ball coordinates. Raw Savant coordinate view; points are not estimated.</div></div> : <OverviewEmptyState message="Team spray coordinates" detail="Baseball Savant did not return verified team batted-ball coordinates for this season." />}
-        </Panel>
-      </div>
-      </div>}
-
-      {/* ── ROW 3: League Rankings + Pct Bars | Splits Dashboard ── */}
-      {overviewView === 'operations' && <div className="overview-responsive-grid" style={{display:'grid',gridTemplateColumns:'minmax(190px,220px) 1fr',gap:14,alignItems:'start'}}>
-
-        <div style={{display:'flex',flexDirection:'column',gap:12}}>
-          <Panel title="League Rankings" accent={teamAccent} badge="MLB">
-            {D.leagueRanks.map(({label,rank,val},i)=>{
-              const color=rank<=3?C.teal:rank<=7?C.amber:rank<=12?C.slate:C.rust;
-              return (
-                <div key={label} style={{display:'flex',justifyContent:'space-between',alignItems:'center',padding:'7px 14px',borderBottom:i<D.leagueRanks.length-1?`0.5px solid ${C.borderLight}`:'none'}}>
-                  <span style={sans({fontSize:11,color:C.text2})}>{label}</span>
-                  <div style={{display:'flex',alignItems:'center',gap:7}}>
-                    <span style={px({fontSize:10,color:C.text4})}>{val}</span>
-                    <span style={{...px({fontSize:11,fontWeight:700,color}),background:`color-mix(in srgb, ${color} 9%, transparent)`,padding:'1px 7px',borderRadius:10,minWidth:42,textAlign:'center'}}>{percentileLabel(rank)}</span>
-                  </div>
-                </div>
-              );
-            })}
-          </Panel>
-          <Panel title="Team Percentile Rankings" accent={teamAccent} badge="vs MLB">
-            <div style={{padding:'10px 14px',display:'flex',flexDirection:'column',gap:6}}>
-              {D.pctBars.map(({lbl,pct,color})=>(
-                <div key={lbl}>
-                  <div style={{display:'flex',justifyContent:'space-between',marginBottom:2}}>
-                    <span style={sans({fontSize:10.5,fontWeight:600,color:C.text2})}>{lbl}</span>
-                    <span style={px({fontSize:10.5,fontWeight:700,color})}>{percentileLabel(pct)}</span>
-                  </div>
-                  <div role="img" aria-label={pct == null ? `${lbl} percentile unavailable` : `${lbl} percentile ${percentileLabel(pct)}`} style={{height:6,background:`linear-gradient(to right, ${C.rust} 0%, ${C.amber} 50%, ${C.teal} 100%)`,borderRadius:3,position:'relative',opacity:pct == null ? .45 : 1}}>
-                    <div style={{position:'absolute',top:'50%',left:'50%',height:10,width:1,background:`color-mix(in srgb, ${C.border} 70%, transparent)`,transform:'translateY(-50%)'}}/>
-                    {pct != null && <div aria-hidden="true" style={{position:'absolute',top:'50%',left:`${Math.max(0,Math.min(100,pct))}%`,width:10,height:10,borderRadius:'50%',background:C.surface,border:`2px solid ${color}`,boxShadow:`0 0 0 1px ${C.surface}`,transform:'translate(-50%,-50%)'}}/>}
-                  </div>
-                </div>
-              ))}
-              <div style={px({fontSize:9,color:C.text4,textAlign:'center',marginTop:2})}>50th = MLB Average</div>
-            </div>
-          </Panel>
-        </div>
-
-        <Panel title="Splits Dashboard" accent={teamAccent}>
-          <div style={{display:'flex',borderBottom:`0.5px solid ${C.border}`}}>
-            {[['home','Home / Away'],['hand','vs LHP / RHP'],['time','Day / Night']].map(([k,l])=>(
-              <button key={k} onClick={()=>setSplitTab(k)} aria-pressed={splitTab===k}
-                style={{padding:'8px 16px',fontSize:11,fontFamily:"'Plus Jakarta Sans',sans-serif",fontWeight:600,color:splitTab===k?teamAccent:C.text3,borderBottom:splitTab===k?`2px solid ${teamAccent}`:'2px solid transparent',borderTop:'none',borderLeft:'none',borderRight:'none',background:'transparent',cursor:'pointer',transition:'all .12s',whiteSpace:'nowrap'}}>
-                {l}
-              </button>
-            ))}
-          </div>
-          <table style={{width:'100%',borderCollapse:'collapse'}}>
-            <thead>
-              <tr style={{background:C.surface2}}>
-                {['Split','W–L','OPS','ERA'].map(h=>(
-                  <th key={h} style={{padding:'7px 14px',fontSize:10,fontWeight:700,textTransform:'uppercase',letterSpacing:'.05em',color:C.text2,textAlign:h==='Split'?'left':'right',borderBottom:`0.5px solid ${C.border}`}}>{h}</th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {teamSplitsState === 'loading' ? (
-                <tr><td colSpan={4} style={sans({padding:'28px 14px',fontSize:10.5,color:C.text3,textAlign:'center',lineHeight:1.5})}>Loading verified completed-game splits…</td></tr>
-              ) : splitRows.length ? splitRows.map((row,i)=>(
-                <tr key={i} style={{borderBottom:i<splitRows.length-1?`0.5px solid ${C.borderLight}`:'none'}}
-                  onMouseEnter={e=>e.currentTarget.style.background=C.amberSoft}
-                  onMouseLeave={e=>e.currentTarget.style.background='transparent'}>
-                  <td style={sans({padding:'9px 14px',fontSize:12,fontWeight:700,color:C.text})}>{row.split}</td>
-                  <td style={px({padding:'9px 14px',fontSize:12,textAlign:'right',color:C.navy})}>{row.w}–{row.l}</td>
-                  <td style={px({padding:'9px 14px',fontSize:12,textAlign:'right',color:C.amber,fontWeight:700})}>{row.ops}</td>
-                  <td style={px({padding:'9px 14px',fontSize:12,textAlign:'right',color:C.rust})}>{row.era}</td>
-                </tr>
-              )) : (
-                <tr><td colSpan={4} style={sans({padding:'28px 14px',fontSize:10.5,color:C.text3,textAlign:'center',lineHeight:1.5})}>Split statistics unavailable in the current MLB team aggregate feed. No estimated rows are shown.</td></tr>
-              )}
-            </tbody>
-          </table>
-          <div style={{padding:'16px 14px',borderTop:`0.5px solid ${C.border}`}}>
-            <div style={sans({fontSize:10.5,color:C.text3,lineHeight:1.5})}>{teamSplitsState === 'loading' ? 'Completed-game split results load only when this Operations workspace is opened.' : splitRows.length ? 'W–L is derived from completed MLB schedule games. OPS and ERA require per-game boxscore aggregation and remain unavailable in this view.' : 'No verified completed schedule rows were returned for the selected team. No estimated split rows are shown.'}</div>
-          </div>
-        </Panel>
-
-      </div>}
-
-      {/* ── Live Schedule ── */}
-      {overviewView === 'operations' && (
-        <Panel title="Today's Schedule" accent={C.rust} badge={
-          todayGamesState === 'loading' ? 'Loading MLB' : todayGamesState === 'unavailable' ? 'Unavailable' : todayGamesState === 'empty' ? 'No games today' : <div style={{display:'flex',alignItems:'center',gap:5}}><div style={{width:6,height:6,borderRadius:'50%',background:C.teal,animation:'pulse 1.6s ease-in-out infinite'}}/><span style={{fontFamily:"'DM Mono',monospace",fontSize:10,color:C.teal}}>LIVE</span></div>
-        }>
-          {todayGamesState === 'loading' ? <OverviewEmptyState status="Loading" message="Today’s MLB schedule" detail="Loading the official MLB schedule." /> : todayGamesState === 'unavailable' ? <OverviewEmptyState message="Today’s MLB schedule" detail="The official MLB schedule is temporarily unavailable. Use the provider retry control to request a fresh feed." /> : todayGamesState === 'empty' ? <OverviewEmptyState status="No games today" message="Today’s MLB schedule" detail="The official MLB schedule returned no games for today." /> : <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fill,minmax(200px,1fr))',gap:0}}>
-            {todayGames.map((g,i)=>{
-              const live=g.inning&&g.status!=='Final'&&g.statusCode!=='F';
-              const status=g.status==='Final'?'Final':g.inning?`${g.inningHalf==='top'?'▲':'▼'}${g.inning}`:g.status||'Pre';
-              const awayW=g.away.runs!=null&&g.home.runs!=null&&g.away.runs>g.home.runs;
-              const homeW=g.away.runs!=null&&g.home.runs!=null&&g.home.runs>g.away.runs;
-              return (
-                <div key={g.gamePk} style={{padding:'10px 14px',borderBottom:`0.5px solid ${C.borderLight}`,
-                  borderRight:(i+1)%4!==0?`0.5px solid ${C.borderLight}`:'none',
-                  background:live?`color-mix(in srgb, ${C.teal} 2%, transparent)`:'transparent'}}>
-                  <div style={{display:'flex',justifyContent:'space-between',marginBottom:5}}>
-                    <span style={{...px({fontSize:9.5,fontWeight:700}),color:live?C.teal:C.text3,
-                      background:live?C.tealSoft:C.surface2,padding:'1px 6px',borderRadius:3}}>
-                      {live&&'● '}{status}
-                    </span>
-                  </div>
-                  {[{t:g.away,w:awayW},{t:g.home,w:homeW}].map(({t:tm,w},j)=>(
-                    <div key={j} style={{display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:2}}>
-                      <span style={sans({fontSize:11,fontWeight:w?800:500,color:w?C.text:C.text2})}>{tm.abbr||tm.name}</span>
-                      <span style={{...px({fontSize:15,fontWeight:800,lineHeight:1}),color:w?C.amber:C.text}}>{tm.runs??'–'}</span>
-                    </div>
-                  ))}
-                  <div style={sans({fontSize:9,color:C.text3,marginTop:6,display:'flex',justifyContent:'space-between',gap:8,alignItems:'center'})}>
-                    <span>{g.venue || 'Venue unavailable'}{todayGameMetadata[g.gamePk]?.weather?.temp ? ` · ${todayGameMetadata[g.gamePk].weather.temp}` : todayGameMetadata[g.gamePk]?.status === 'unavailable' ? ' · Weather unavailable' : ''}</span>
-                    <a href={todayGameMetadata[g.gamePk]?.mediaUrl || `https://www.mlb.com/gameday/${g.gamePk}`} target="_blank" rel="noreferrer" style={{color:C.navy,fontWeight:700,textDecoration:'none'}}>MLB Gameday ↗</a>
-                  </div>
-                </div>
-              );
-            })}
-          </div>}
         </Panel>
       )}
     </div>

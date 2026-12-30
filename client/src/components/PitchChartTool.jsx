@@ -308,15 +308,6 @@ export default function PitchChartTool() {
   const velocityValid = velocityInput.trim() === '' || (Number.isFinite(parsedVelocity) && parsedVelocity > 0 && parsedVelocity < 130);
   const pitchSummaryRows = useMemo(() => summarizePitches(session), [session]);
 
-  const parsedVelocity =
-    velocityInput.trim() === "" ? null : Number(velocityInput);
-  const velocityValid =
-    velocityInput.trim() === "" ||
-    (Number.isFinite(parsedVelocity) &&
-      parsedVelocity > 0 &&
-      parsedVelocity < 130);
-  const pitchSummaryRows = useMemo(() => summarizePitches(session), [session]);
-
   const handleLog = resultKey => {
     if (selectedZone == null) return;
     logPitch(selectedZone, selectedType, resultKey, {

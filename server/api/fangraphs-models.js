@@ -252,6 +252,13 @@ function findTeamRowDetails(html, teamAbbr) {
   return null;
 }
 
+export function diagnoseFanGraphsTeamWarMiss(html, teamAbbr) {
+  const tables = tablesFromHtml(html);
+  if (!tables.length) return "no-tables";
+  if (!findTeamRow(html, teamAbbr)) return "no-team-row";
+  return "no-war-value";
+}
+
 export function parseFanGraphsProviderUpdatedText(html) {
   const text = stripTags(html);
   const match = text.match(/\bUpdated:\s*([^\n]+?\b(?:ET|EST|EDT))\b/i);
@@ -291,9 +298,11 @@ export function parseFanGraphsModelHtml(
   return {
     playoffOdds,
     teamWar,
+    teamWarMissReason:
+      teamWar == null ? diagnoseFanGraphsTeamWarMiss(warHtml, teamAbbr) : null,
     season,
     teamAbbr,
-    source: "FanGraphs",
+    source: "FanGraphs fixture parser only",
     sourceUrls: { playoffOdds: ODDS_URL, teamWar: WAR_URL },
     providerUpdatedText: parseFanGraphsProviderUpdatedText(oddsHtml),
     advancedMetrics: {
@@ -893,6 +902,46 @@ export async function loadAggregateWar(season) {
   }
 }
 
+function retiredFanGraphsResponse({ season, teamAbbr, aggregate = false }) {
+  if (aggregate) {
+    return {
+      found: false,
+      retired: true,
+      season,
+      teams: [],
+      source: "FanGraphs retrieval disabled pending authorization",
+      access: "authorization-required",
+      freshness: "unavailable",
+      statuses: {
+        batting: "authorization-required",
+        pitching: "authorization-required",
+      },
+      reason:
+        "SKIP does not retrieve or serve FanGraphs data without an authorized production access path.",
+    };
+  }
+  return {
+    found: false,
+    retired: true,
+    season,
+    teamAbbr,
+    source: "Authorized Team WAR source not connected",
+    access: "authorization-required",
+    freshness: "unavailable",
+    playoffOdds: null,
+    teamWar: null,
+    teamWarMissReason: "authorization-required",
+    advancedMetrics: {},
+    statuses: {
+      playoffOdds: "authorization-required",
+      teamWar: "authorization-required",
+    },
+    swar: { value: null, mode: "unavailable", sources: [] },
+    reason:
+      "SKIP does not retrieve or serve FanGraphs data without an authorized production access path.",
+  };
+}
+
 export default async function handler(req, res) {
   applyCors(req, res);
   if (req.method === "OPTIONS") return res.status(204).end();
@@ -914,6 +963,20 @@ export default async function handler(req, res) {
       error: `season must be an integer from 1901 to ${currentMlbSeason() + 1}`,
     });
   }
+  if (url.searchParams.get("mode") === "aggregate") {
+    return res.status(410).json({
+      ...retiredFanGraphsResponse({ season, aggregate: true }),
+      servedAt: new Date().toISOString(),
+    });
+  }
+  if (!TEAM_CODE.test(teamAbbr))
+    return res
+      .status(400)
+      .json({ error: "Missing or invalid team abbreviation" });
+  return res.status(410).json({
+    ...retiredFanGraphsResponse({ season, teamAbbr }),
+    servedAt: new Date().toISOString(),
+  });
   if (url.searchParams.get("mode") === "aggregate") {
     if (isRateLimited(req, "fangraphs")) return rateLimitResponse(res);
     try {
