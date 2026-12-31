@@ -155,6 +155,7 @@ describe("Vercel API routing", () => {
       "server/db.ts",
       "server/mlb-warehouse/**",
       "server/data/lahman/**",
+      "server/data-foundation/**",
       "drizzle/**",
     ]) {
       expect(includeFiles).toContain(pattern);
