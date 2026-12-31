@@ -24,21 +24,6 @@
     "api/scheduled/daily-uptime-monitor.ts": {
       "maxDuration": 60
     },
-    "api/war-snapshots.ts": {
-      "maxDuration": 60
-    },
-    "api/scheduled/refresh-savant.ts": {
-      "maxDuration": 60
-    },
-    "api/scheduled/cleanup-cache-telemetry.ts": {
-      "maxDuration": 60
-    },
-    "api/scheduled/ingest-mlb.ts": {
-      "maxDuration": 60
-    },
-    "api/scheduled/snapshot-stats.ts": {
-      "maxDuration": 60
-    },
     "api/[...path].ts": {
       "maxDuration": 60,
       "includeFiles": "server/data/lahman/**"
