@@ -50,17 +50,25 @@ describe('client SEASON follows the calendar', () => {
 describe('defaults derive from SEASON instead of a literal year', () => {
   it('buildCbtHistorySeasons ends on the current season by default', async () => {
     vi.useFakeTimers();
-    vi.setSystemTime(new Date('2027-06-01T00:00:00Z'));           // June 2027, so the current season is 2027
+    vi.setSystemTime(new Date('2026-12-30T00:00:00Z'));
     vi.resetModules();
+    const { SEASON } = await import('../client/src/constants/data.js');
     const { buildCbtHistorySeasons } = await import('../client/src/lib/cbtHistory.js');
-    expect(buildCbtHistorySeasons(5)).toEqual([2023, 2024, 2025, 2026, 2027]);    // Five seasons, ending on this one
+    expect(buildCbtHistorySeasons(5)).toEqual(
+      Array.from({ length: 5 }, (_, index) => SEASON - 4 + index),
+    );
   });
 
   it('buildHistoricalTaxTrendRows defaults to the three most recent seasons', async () => {
     vi.useFakeTimers();
-    vi.setSystemTime(new Date('2027-06-01T00:00:00Z'));
+    vi.setSystemTime(new Date('2026-12-30T00:00:00Z'));
     vi.resetModules();
+    const { SEASON } = await import('../client/src/constants/data.js');
     const { buildHistoricalTaxTrendRows } = await import('../client/src/pages/OverviewPage.jsx');
-    expect(buildHistoricalTaxTrendRows([]).map(row => row.season)).toEqual([2025, 2026, 2027]);   // Three seasons, ending on this one
+    expect(buildHistoricalTaxTrendRows([]).map(row => row.season)).toEqual([
+      SEASON - 2,
+      SEASON - 1,
+      SEASON,
+    ]);
   });
 });

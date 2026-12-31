@@ -1,10 +1,7 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
-import {
-  estimateTeamWarFromRecord,
-  resolveOverviewTeamWar,
-} from "../client/src/pages/OverviewPage.jsx";
+import { resolveOverviewTeamWar } from "../client/src/pages/OverviewPage.jsx";
 
 const overview = readFileSync(
   resolve(process.cwd(), "client/src/pages/OverviewPage.jsx"),
@@ -28,11 +25,9 @@ const intelligence = readFileSync(
 );
 
 describe("WAR source-integrity contracts", () => {
-  it("uses verified Team WAR when available and labels the provisional fallback", () => {
-    expect(overview).toContain("estimateTeamWarFromRecord(team)");
-    expect(overview).toContain("teamWarHeadlineLabel = hasProviderTeamWar");
-    expect(overview).toContain("provisional record-based estimate");
-    expect(overview).toContain("not a verified provider WAR value");
+  it("uses approved Team WAR snapshots and labels missing values unavailable", () => {
+    expect(overview).toContain('"Approved Team WAR snapshot"');
+    expect(overview).toContain('"Team WAR unavailable"');
     expect(overview).toMatch(
       /export function resolveOverviewTeamWar\(teamModelData, season = CURRENT_SEASON\)/
     );
@@ -45,13 +40,8 @@ describe("WAR source-integrity contracts", () => {
     expect(overview).toMatch(
       /return readServerSwar\(teamModelData\?\.swar, season\);/
     );
-    expect(overview).toMatch(
-      /teamWarResolution\.mode === ["']blended["']\s*\?\s*["']Blended sWAR["']\s*:\s*["']sWAR["']/
-    );
-    expect(overview).toContain(
-      "Average of verified, season-matched team WAR values"
-    );
     expect(overview).toContain('data-testid="open-team-swar-detail"');
+    expect(overview).not.toContain("estimateTeamWarFromRecord(team)");
     expect(overview).not.toContain("resolveBlendedWar");
     expect(overview).not.toContain("WAR Proxy");
     expect(overview).not.toContain("team-war-proxy-verification");
@@ -76,10 +66,12 @@ describe("WAR source-integrity contracts", () => {
     ).toMatchObject({ value: null, mode: "unavailable", sources: [] });
   });
 
-  it("derives only a clearly provisional record-based estimate when provider WAR is absent", () => {
-    expect(estimateTeamWarFromRecord({ w: 81, l: 81 })).toBe(33);
-    expect(estimateTeamWarFromRecord({ w: null, l: 81 })).toBeNull();
-    expect(estimateTeamWarFromRecord({ w: 0, l: 0 })).toBeNull();
+  it("leaves Team WAR unavailable when there is no approved stored export", () => {
+    expect(resolveOverviewTeamWar({ swar: null }, 2026)).toMatchObject({
+      value: null,
+      mode: "unavailable",
+      sources: [],
+    });
   });
 
   it("labels prospect WAR as a SKIP five-year estimate rather than a live player value", () => {

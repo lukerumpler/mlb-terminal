@@ -6,9 +6,9 @@ import { SettingsPage } from '../client/src/pages/OtherPages.jsx';
 describe('Settings default Team Overview preference', () => {
   it('shows a loading skeleton before exposing the team selector and sends the selected key to the persisted preference callback', async () => {
     const updateDefaultTeamKey = vi.fn();
-    render(<SettingsPage theme="light" toggleTheme={() => {}} defaultTeamKey="mil" updateDefaultTeamKey={updateDefaultTeamKey} />);
+    render(<SettingsPage theme="light" toggleTheme={() => {}} defaultTeamKey="mil" updateDefaultTeamKey={updateDefaultTeamKey} saveToastDuration={100} />);
 
-    const selector = screen.getByRole('combobox', { name: 'Default Team Overview' });
+    const selector = await screen.findByRole('combobox', { name: 'Default Team Overview' });
     expect(selector).toHaveValue('mil');
     expect(screen.getByText(/This preference is saved only in this browser/)).toBeInTheDocument();
     fireEvent.change(selector, { target: { value: 'nyy' } });

@@ -308,6 +308,7 @@ describe("Team Overview model source and retry interaction", () => {
   it("shows explicit loading states for Batted Ball Profile and Pitch Arsenal while Savant is pending", async () => {
     const user = userEvent.setup();
     render(<OverviewPage defaultTeamKey="sd" />);
+    await user.click(screen.getByRole("button", { name: "Performance" }));
     expect(
       await screen.findByText("Team batted-ball rows")
     ).toBeInTheDocument();
@@ -320,6 +321,7 @@ describe("Team Overview model source and retry interaction", () => {
     savantMode = "ready";
     const user = userEvent.setup();
     render(<OverviewPage defaultTeamKey="sd" />);
+    await user.click(screen.getByRole("button", { name: "Performance" }));
     expect(
       await screen.findByRole("img", {
         name: "Verified Baseball Savant batted-ball spray coordinates",
@@ -335,6 +337,7 @@ describe("Team Overview model source and retry interaction", () => {
     savantMode = "empty";
     const user = userEvent.setup();
     render(<OverviewPage defaultTeamKey="sd" />);
+    await user.click(screen.getByRole("button", { name: "Performance" }));
     expect(
       await screen.findByText("Team batted-ball rows")
     ).toBeInTheDocument();
@@ -343,77 +346,46 @@ describe("Team Overview model source and retry interaction", () => {
     ).toBeInTheDocument();
   });
 
-  it("leaves model panels in an explicit authorization-required state without a Team WAR provider", async () => {
-    const user = userEvent.setup();
+  it("shows Team WAR unavailable without an approved snapshot instead of estimating it", async () => {
     const { container } = render(<OverviewPage defaultTeamKey="sd" />);
-    await waitFor(() =>
-      expect(document.body.textContent).toMatch(
-        /Team model source:\s*Authorized Team WAR source not connected/
-      )
+    const warScope = screen.getByTestId("team-war-source-scope");
+    expect(warScope).toHaveTextContent(/^Team WAR unavailable$/);
+    expect(warScope).not.toHaveTextContent(/estimate|provisional/i);
+    expect(document.body.textContent).toContain("Team WAR unavailable");
+    expect(document.body.textContent).not.toMatch(
+      /provisional record-based estimate/i
     );
-    const sourceLine = container.querySelector(
-      '[aria-label="Advanced models data sources"]'
-    );
-    expect(sourceLine).toBeInTheDocument();
-    const providers = [
-      ...sourceLine.querySelectorAll(".skip-overview-source-name"),
-    ].map(node => node.textContent);
-    expect(providers).toEqual(["Team WAR source", "MLB Stats API", "Savant"]);
-    expect(
-      container.querySelector(".skip-status-unavailable")
-    ).toBeInTheDocument();
-    expect(document.body.textContent).toContain(
-      "Authorized model source · authorized provider not connected"
-    );
-    expect(document.body.textContent).toContain("Unavailable");
-    expect(document.body.textContent).not.toMatch(/Playoff odds:\s*Loading/);
-    expect(document.body.textContent).not.toMatch(/Team WAR:\s*Loading/);
+    expect(container.querySelectorAll(".skip-status-estimated")).toHaveLength(0);
   });
 
-  it("displays divisional average WAR comparison context under Team WAR when available from aggregate FanGraphs data", async () => {
-    vi.spyOn(mlbApi, "getTeamModelSources").mockResolvedValueOnce({
-      found: true,
-      retrievedAt: "2026-08-14T02:02:00.000Z",
-      source: "FanGraphs",
-      playoffOdds: 72.4,
-      teamWar: 31.4,
-      statuses: { playoffOdds: "live", teamWar: "live" },
-    });
-    vi.spyOn(mlbApi, "getTeamAggregateWar").mockResolvedValueOnce({
-      teamWar: 31.4,
-      divisionAverageWAR: 23.9,
-      source: "FanGraphs aggregate Team WAR",
-      freshness: "live",
-      retrievedAt: "2026-08-14T02:02:00.000Z",
-      status: "live",
-    });
+  it("does not show a divisional WAR average without approved snapshots", async () => {
+    const snapshotRequest = vi
+      .spyOn(mlbApi, "getApprovedTeamWarSnapshots")
+      .mockResolvedValueOnce({ ready: false, snapshots: [] });
     const user = userEvent.setup();
     render(<OverviewPage defaultTeamKey="sd" />);
-    expect(await screen.findByText(/div avg/)).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Performance" }));
+    await waitFor(() => expect(snapshotRequest).toHaveBeenCalled());
+    expect(screen.getByTestId("team-war-source-scope")).toHaveTextContent(
+      /^Team WAR unavailable$/
+    );
+    expect(screen.queryByText(/div avg/i)).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("table", { name: "Exact divisional WAR values" })
+    ).not.toBeInTheDocument();
   });
 
-  it("propagates verified division rows into a labeled Divisional WAR comparison", async () => {
-    vi.spyOn(mlbApi, "getTeamModelSources").mockResolvedValueOnce({
-      found: true,
-      retrievedAt: "2026-08-14T02:02:00.000Z",
-      source: "FanGraphs",
-      playoffOdds: 72.4,
-      teamWar: 31.4,
-      statuses: { playoffOdds: "live", teamWar: "live" },
-    });
-    vi.spyOn(mlbApi, "getTeamAggregateWar").mockResolvedValueOnce({
-      teamWar: 31.4,
-      divisionAverageWAR: 26.2,
-      source: "FanGraphs aggregate Team WAR",
-      freshness: "live",
-      status: "live",
-      divisionTeams: [
-        { team: "Los Angeles Dodgers", totalWAR: 31.4, offensiveWAR: 21.2, pitchingWAR: 10.2, defensiveWAR: null },
-        { team: "San Diego Padres", totalWAR: 21.0, offensiveWAR: 12.5, pitchingWAR: 8.5, defensiveWAR: null },
+  it("propagates approved stored division rows into the Divisional WAR comparison", async () => {
+    vi.spyOn(mlbApi, "getApprovedTeamWarSnapshots").mockResolvedValueOnce({
+      ready: true,
+      snapshots: [
+        { teamAbbreviation: "LAD", displayName: "Los Angeles Dodgers", totalWar: 31.4, provider: "approved-export" },
+        { teamAbbreviation: "SD", displayName: "San Diego Padres", totalWar: 21.0, provider: "approved-export" },
       ],
     });
     const user = userEvent.setup();
     render(<OverviewPage defaultTeamKey="sd" />);
+    await user.click(screen.getByRole("button", { name: "Performance" }));
 
     expect(await screen.findByText("2 teams")).toBeInTheDocument();
     expect(screen.getByText(/SD highlighted/i)).toBeInTheDocument();
@@ -423,28 +395,11 @@ describe("Team Overview model source and retry interaction", () => {
     expect(exactValuesTable).toHaveTextContent("SD");
   });
 
-  it("shows a labeled provisional Team WAR estimate while the provider is unavailable", async () => {
+  it("keeps Team WAR unavailable after standings load and retry without an approved export", async () => {
     const user = userEvent.setup();
-    const { container } = render(<OverviewPage defaultTeamKey="sd" />);
-
-    await waitFor(() =>
-      expect(document.body.textContent).toMatch(
-        /Team model source:\s*Authorized Team WAR source not connected/
-      )
-    );
-    await waitFor(() => {
-      expect(document.body.textContent).toMatch(
-        /Playoff odds:\s*Provider unavailable/
-      );
-      expect(document.body.textContent).toMatch(/Playoff Odds/);
-      expect(document.body.textContent).toMatch(/Team WAR/);
-      expect(document.body.textContent).toContain("Unavailable");
-      expect(document.body.textContent).toMatch(
-        /Team WAR:\s*Provider unavailable/
-      );
-    });
-    expect(document.body.textContent).toMatch(
-      /Team model source:\s*Authorized Team WAR source not connected\s*·\s*authorized provider not connected/
+    render(<OverviewPage defaultTeamKey="sd" />);
+    expect(screen.getByTestId("team-war-source-scope")).toHaveTextContent(
+      /^Team WAR unavailable$/
     );
 
     await waitFor(
@@ -461,17 +416,11 @@ describe("Team Overview model source and retry interaction", () => {
     expect(
       (await screen.findAllByText(/MLB Stats API/)).length
     ).toBeGreaterThan(0);
-    expect(document.body.textContent).toMatch(
-      /Playoff odds:\s*Provider unavailable/
-    );
     expect(screen.getByTestId("team-war-source-scope")).toHaveTextContent(
-      /(?:provisional record-based estimate|authorized current-season Team WAR provider is not connected)/i
+      /^Team WAR unavailable$/
     );
-    expect(document.body.textContent).toMatch(
-      /Team model source:\s*Authorized Team WAR source not connected\s*·\s*authorized provider not connected/
+    expect(document.body.textContent).not.toMatch(
+      /provisional record-based estimate/i
     );
-    expect(
-      container.querySelectorAll(".skip-status-estimated").length
-    ).toBeGreaterThanOrEqual(1);
   });
 });

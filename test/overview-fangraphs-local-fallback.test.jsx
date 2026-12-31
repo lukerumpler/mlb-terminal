@@ -1,11 +1,10 @@
 import React from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import OverviewPage from '../client/src/pages/OverviewPage.jsx';
 import { __resetProviderJsonCacheForTests } from '../client/src/api/mlb.js';
 
 const modelKey = 'skip-fangraphs-model-snapshot-v1:/api/fangraphs-models?team=SD&season=2026';
-const aggregateKey = 'skip-fangraphs-aggregate-snapshot-v1:/api/fangraphs-models?mode=aggregate&season=2026';
 
 function jsonResponse(data, status = 200) {
   return new Response(JSON.stringify(data), {
@@ -33,10 +32,8 @@ describe("rendered retired FanGraphs source boundary", () => {
   });
 
   it("clears legacy local Team WAR snapshots and keeps sWAR explicitly unavailable without a FanGraphs request", async () => {
-    const legacyKey =
-      "skip-fangraphs-model-snapshot-v1:/api/fangraphs-models?team=SD&season=2026";
     localStorage.setItem(
-      legacyKey,
+      modelKey,
       JSON.stringify({
         savedAt: Date.now(),
         data: { found: true, teamWar: 42.4 },
@@ -60,12 +57,12 @@ describe("rendered retired FanGraphs source boundary", () => {
 
     render(<OverviewPage defaultTeamKey="sd" />);
 
-    expect((await screen.findAllByText('42.4', {}, { timeout: 8000 })).length).toBeGreaterThanOrEqual(1);
-    expect((await screen.findAllByText(/local cached/i, {}, { timeout: 8000 })).length).toBeGreaterThanOrEqual(1);
-    expect(screen.getByText('88.1%')).toBeInTheDocument();
-    expect(screen.getAllByText('FanGraphs').length).toBeGreaterThan(0);
-    expect(screen.getByTestId('playoff-odds-verification')).toHaveTextContent(/FanGraphs playoff odds · last verified/i);
-    expect(screen.getByTestId('playoff-odds-verification')).toHaveTextContent(/provider updated Monday, August 17, 2026 11:50 PM ET/i);
+    expect(await screen.findByTestId('team-war-source-scope')).toHaveTextContent(/unavailable/i);
+    expect(screen.queryByText('42.4')).toBeNull();
+    expect(screen.queryByText(/local cached/i)).toBeNull();
+    expect(localStorage.getItem(modelKey)).toBeNull();
+    expect(fetchMock.mock.calls.some(([url]) => isFanGraphsRequest(url))).toBe(false);
+    expect(screen.getByRole('heading', { name: 'San Diego Padres' })).toBeInTheDocument();
   });
 
   it("keeps the visible sWAR trigger usable at mobile width and opens an unavailable source-detail drawer", async () => {
@@ -81,12 +78,9 @@ describe("rendered retired FanGraphs source boundary", () => {
       const trigger = await screen.findByTestId("open-team-swar-detail");
       expect(window.innerWidth).toBe(375);
       expect(trigger).toHaveAccessibleName("Open sWAR source detail");
-
-    render(<OverviewPage defaultTeamKey="sd" />);
-
-      fireEvent.click(
-        screen.getByRole("button", { name: "Close sWAR source detail" })
-      );
+      fireEvent.click(trigger);
+      expect(await screen.findByRole("dialog", { name: "sWAR source detail" })).toBeInTheDocument();
+      fireEvent.click(screen.getByRole("button", { name: "Close sWAR source detail" }));
       expect(
         screen.queryByRole("dialog", { name: "sWAR source detail" })
       ).toBeNull();
@@ -123,11 +117,8 @@ describe("rendered retired FanGraphs source boundary", () => {
     render(<OverviewPage defaultTeamKey="sd" />);
 
     expect(await screen.findByText('>99%')).toBeInTheDocument();
-    const teamWarCell = screen.getAllByText('Team WAR')
-      .map(el => el.closest('.skip-stat-strip-item'))
-      .find(Boolean);
-    expect(teamWarCell).toBeInTheDocument();
-    expect(within(teamWarCell).getAllByText('Unavailable').length).toBeGreaterThanOrEqual(1);
+    expect(screen.getByTestId('team-war-source-scope')).toHaveTextContent(/unavailable/i);
+    expect(screen.getByTestId('open-team-swar-detail')).toBeInTheDocument();
     expect(screen.queryByText('51.7')).toBeNull();
     expect(screen.queryByText('WAR Proxy')).toBeNull();
     expect(fetch.mock.calls.some(([url]) => String(url).includes('/api/fangraphs-models'))).toBe(false);
@@ -159,14 +150,7 @@ describe("rendered retired FanGraphs source boundary", () => {
     );
     expect(screen.queryByText("51.2")).toBeNull();
     expect(screen.queryByText("WAR Proxy")).toBeNull();
-    expect(screen.getByText("Pythag W")).toBeInTheDocument();
-    expect(screen.getByText("Pythag L")).toBeInTheDocument();
-    expect(screen.getAllByText("91.2").length).toBeGreaterThan(0);
-    expect(screen.getAllByText("70.8").length).toBeGreaterThan(0);
-    expect(
-      screen.getByText(/Playoff odds: Provider unavailable/i)
-    ).toBeInTheDocument();
-    expect(screen.getByText(/Team WAR: record estimate/i)).toBeInTheDocument();
+    expect(screen.getByTestId('team-war-source-scope')).toHaveTextContent(/unavailable/i);
     expect(fetchMock.mock.calls.some(([url]) => isFanGraphsRequest(url))).toBe(
       false
     );

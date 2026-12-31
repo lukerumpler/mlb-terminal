@@ -85,6 +85,7 @@ export function VoiceNoteRecorder({ onTranscribed, onCancel }) {
   const mediaRecorderRef = useRef(null);
   const chunksRef = useRef([]);
   const cancelledRef = useRef(false);
+  const aliveRef = useRef(true);
   const uploadMutation = trpc.storage.upload.useMutation();
   const transcribeMutation = trpc.voice.transcribe.useMutation();
 
@@ -92,8 +93,10 @@ export function VoiceNoteRecorder({ onTranscribed, onCancel }) {
   // recording indicator stays on otherwise) and must not upload what was captured.
   useEffect(() => {
     cancelledRef.current = false;
+    aliveRef.current = true;
     return () => {
       cancelledRef.current = true;
+      aliveRef.current = false;
       const recorder = mediaRecorderRef.current;
       if (recorder && recorder.state !== 'inactive') {
         try { recorder.stop(); } catch { /* already stopped */ }

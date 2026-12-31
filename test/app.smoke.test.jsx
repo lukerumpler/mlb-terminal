@@ -58,8 +58,8 @@ describe("SKIP app — mobile navigation", () => {
     const talentButton = document.querySelector(
       '.skip-sidebar button[title="Player"]'
     );
-    expect(playerButton).toBeTruthy();
-    await user.click(playerButton);
+    expect(talentButton).toBeTruthy();
+    await user.click(talentButton);
     await waitFor(() =>
       expect(
         document.querySelector(".skip-sidebar.skip-mobile-nav-open")

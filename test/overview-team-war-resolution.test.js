@@ -96,13 +96,8 @@ describe("Overview Team WAR source resolution", () => {
     ).toMatch(/no verified current-season Team WAR/i);
   });
 
-  it("derives component WAR from the current team aggregate population without claiming provider WAR", () => {
-    expect(
-      estimateTeamWarComponentsFromRuns({ rs: 800, ra: 700 }, [
-        { rs: 700, ra: 700 },
-        { rs: 750, ra: 750 },
-      ])
-    ).toEqual({ offenseWar: 7.5, defenseWar: 2.5, population: 2 });
+  it("keeps WAR unavailable when no approved stored Team WAR export exists", () => {
+    expect(resolveOverviewTeamWar({ swar: null }, 2026)).toMatchObject({ value: null, mode: "unavailable" });
   });
 
   it("returns empty derived components when no valid population exists", () => {

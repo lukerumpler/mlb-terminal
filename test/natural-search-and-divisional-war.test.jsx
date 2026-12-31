@@ -243,7 +243,9 @@ describe("divisional WAR comparison data and tooltip contract", () => {
       divisionTeams: [],
       status: "authorization-required",
     });
-    expect(fetchMock).not.toHaveBeenCalled();
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(fetchMock.mock.calls[0][0]).toContain("/api/war-snapshots?scope=team&season=2026");
+    expect(fetchMock.mock.calls[0][0]).not.toContain("fangraphs-models");
   });
 
   it("does not fabricate divisional Team WAR data from team names or a prior aggregate response", async () => {
@@ -256,7 +258,9 @@ describe("divisional WAR comparison data and tooltip contract", () => {
     );
     expect(result.divisionTeams).toEqual([]);
     expect(result.teamWar).toBeNull();
-    expect(fetchMock).not.toHaveBeenCalled();
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(fetchMock.mock.calls[0][0]).toContain("/api/war-snapshots");
+    expect(fetchMock.mock.calls[0][0]).not.toContain("fangraphs-models");
   });
 
   it("keeps every WAR component unavailable when no authorized Team WAR source is connected", async () => {

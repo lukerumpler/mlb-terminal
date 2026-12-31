@@ -21,6 +21,8 @@ export const MLB_WAREHOUSE_MAPPING = {
     spinRate: "warehouse_pitches.spin_rate -> spinRate",
     verticalBreak: "warehouse_pitches.break_vertical -> breakVertical",
     horizontalBreak: "warehouse_pitches.break_horizontal -> breakHorizontal",
+    hitByPitch: "mlb_season_stat_snapshots.hit_by_pitch -> hitByPitch",
+    sacrificeFlies: "mlb_season_stat_snapshots.sac_flies -> sacFlies",
   },
   unavailableFields: [
     "venueId",
@@ -31,5 +33,40 @@ export const MLB_WAREHOUSE_MAPPING = {
     "avgPfxZ",
   ],
 } as const;
+
+export const MLB_WAREHOUSE_PROVIDER = MLB_WAREHOUSE_MAPPING.provider;
+
+/** Convert only an all-numeric provider game identifier into an MLB gamePk. */
+export function toMlbGamePk(value: unknown): number | null {
+  if (typeof value !== "string" || !/^\d+$/.test(value)) return null;
+  const gamePk = Number(value);
+  return Number.isSafeInteger(gamePk) ? gamePk : null;
+}
+
+const nullableNumber = (value: unknown): number | null => {
+  if (typeof value === "number") {
+    return Number.isFinite(value) ? value : null;
+  }
+  if (typeof value !== "string" || value.trim() === "") return null;
+  const normalized = value.trim();
+  if (!/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/.test(normalized)) {
+    return null;
+  }
+  const number = Number(normalized);
+  return Number.isFinite(number) ? number : null;
+};
+
+/** Normalize measurements while preserving all provider identifiers verbatim. */
+export function mapProviderNeutralPitch<T extends Record<string, unknown>>(
+  pitch: T
+) {
+  return {
+    ...pitch,
+    startSpeed: nullableNumber(pitch.startSpeed),
+    spinRate: nullableNumber(pitch.spinRate),
+    breakVertical: nullableNumber(pitch.breakVertical),
+    breakHorizontal: nullableNumber(pitch.breakHorizontal),
+  };
+}
 
 export type MlbWarehouseMapping = typeof MLB_WAREHOUSE_MAPPING;

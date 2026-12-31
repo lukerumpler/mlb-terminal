@@ -39,6 +39,7 @@ import {
   getStandings,
   getAllLeaders,
   getAllTeamStats,
+  getApprovedTeamWarSnapshots,
   getFirstRoundResults,
   getCareerSplits,
 } from "../api/mlb.js";
@@ -110,6 +111,7 @@ export function buildCrossTeamComparisonRows({
   teams = {},
   standings = {},
   teamStats = { hitting: {}, pitching: {} },
+  warByTeam = new Map(),
   metric = "ops",
   search = "",
   division = "all",
@@ -121,6 +123,11 @@ export function buildCrossTeamComparisonRows({
   );
   const standingsById = new Map(
     standingsRows.map(team => [String(team.id), team])
+  );
+  const warByNormalizedTeamName = new Map(
+    (warByTeam instanceof Map ? Array.from(warByTeam.entries()) : []).map(
+      ([name, value]) => [String(name).trim().toLowerCase(), value]
+    )
   );
   const rows = Object.values(teams || {})
     .map(team => {
@@ -146,7 +153,13 @@ export function buildCrossTeamComparisonRows({
                   ? (pitching.runs ?? standing.runsAllowed)
                   : metric === "winPct"
                     ? (standing.winningPercentage ?? standing.winningPct)
-                    : null;
+                    : metric === "war"
+                      ? warByNormalizedTeamName.get(
+                          String(team.name || "")
+                            .trim()
+                            .toLowerCase()
+                        )
+                      : null;
       const value = raw == null || raw === "" ? null : Number(raw);
       return {
         id: team.id,
@@ -2172,6 +2185,7 @@ function LeaguePage() {
   const [standings, setStandings] = useState({});
   const [leaders, setLeaders] = useState({});
   const [teamStats, setTeamStats] = useState({ hitting: {}, pitching: {} });
+  const [warByTeam, setWarByTeam] = useState(new Map());
   const [gamesLoading, setGamesLoading] = useState(true);
   const [stdLoading, setStdLoading] = useState(true);
   const [standingsRetrievedAt, setStandingsRetrievedAt] = useState(null);
@@ -2284,6 +2298,7 @@ function LeaguePage() {
         teams: TEAMS,
         standings,
         teamStats,
+        warByTeam,
         metric: comparisonMetric,
         search: comparisonSearch,
         division: comparisonDivision,
@@ -2296,6 +2311,7 @@ function LeaguePage() {
       comparisonSortDirection,
       standings,
       teamStats,
+      warByTeam,
     ]
   );
   const comparisonLoading =
@@ -2315,7 +2331,22 @@ function LeaguePage() {
       group: "pitching",
     },
     winPct: { label: "Win %", digits: 3, suffix: "", group: "standings" },
-  }[comparisonMetric];
+    ...(warByTeam.size
+      ? {
+          war: {
+            label: "WAR",
+            digits: 1,
+            suffix: "",
+            group: "approved snapshot",
+          },
+        }
+      : {}),
+  }[comparisonMetric] || {
+    label: "WAR",
+    digits: 1,
+    suffix: "",
+    group: "approved snapshot",
+  };
 
   const HIT_COLS = [
     { key: "avg", label: "AVG", fmt: fmtScorebookRate },
@@ -2424,11 +2455,12 @@ function LeaguePage() {
     let alive = true;
     (async () => {
       try {
-        const [std, ldr, hitting, pitching] = await Promise.allSettled([
+        const [std, ldr, hitting, pitching, war] = await Promise.allSettled([
           getStandings(),
           getAllLeaders(),
           getAllTeamStats("hitting"),
           getAllTeamStats("pitching"),
+          getApprovedTeamWarSnapshots(SEASON),
         ]);
         if (alive) {
           if (std.status === "fulfilled") {
@@ -2440,6 +2472,17 @@ function LeaguePage() {
             hitting: hitting.status === "fulfilled" ? hitting.value : {},
             pitching: pitching.status === "fulfilled" ? pitching.value : {},
           });
+          const rows =
+            war.status === "fulfilled" ? war.value?.snapshots || [] : [];
+          const values = new Map();
+          for (const row of rows) {
+            const abbr = String(row?.teamAbbreviation || "").toUpperCase();
+            const team = Object.values(TEAMS).find(item => item.abbr === abbr);
+            const value = row?.totalWar == null ? null : Number(row.totalWar);
+            if (team && Number.isFinite(value) && !values.has(team.name))
+              values.set(team.name, value);
+          }
+          setWarByTeam(values);
         }
       } catch {
         /* best effort */
@@ -2458,7 +2501,7 @@ function LeaguePage() {
       standings,
       source: "MLB Stats API",
       retrievedAt: standingsRetrievedAt,
-      formatWinPct,
+      formatWinPct: fmtWinPct,
     });
 
   function gameStatusLabel(g) {
@@ -3009,6 +3052,7 @@ function LeaguePage() {
                   runs: "Runs Scored",
                   runsAllowed: "Runs Allowed",
                   winPct: "Win %",
+                  ...(warByTeam.size ? { war: "WAR" } : {}),
                 }).map(([value, label]) => (
                   <option key={value} value={value}>
                     {label}

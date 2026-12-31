@@ -122,9 +122,12 @@ let requestTraceSequence = 0;
 const providerJsonCache = new Map();
 const providerJsonInFlight = new Map();
 const PROVIDER_JSON_TTL_MS = 10 * 60_000;
-const RETIRED_FANGRAPHS_SNAPSHOT_PREFIXES = [
+const FANGRAPHS_AGGREGATE_LOCAL_CACHE_KEY = "skip-fangraphs-aggregate-snapshot-v2";
+const FANGRAPHS_LOCAL_MAX_AGE_MS = 7 * 24 * 60 * 60_000;
+const FANGRAPHS_SNAPSHOT_PREFIXES_FOR_TEST_RESET = [
   "skip-fangraphs-model-snapshot-v1",
   "skip-fangraphs-aggregate-snapshot-v1",
+  FANGRAPHS_AGGREGATE_LOCAL_CACHE_KEY,
 ];
 
 const STALE_LOCAL_RETRY_MS = 15 * 60_000;
@@ -172,7 +175,7 @@ export function __resetFanGraphsLocalSnapshotForTests() {
     for (let index = window.localStorage.length - 1; index >= 0; index -= 1) {
       const key = window.localStorage.key(index);
       if (
-        RETIRED_FANGRAPHS_SNAPSHOT_PREFIXES.some(prefix =>
+        FANGRAPHS_SNAPSHOT_PREFIXES_FOR_TEST_RESET.some(prefix =>
           key?.startsWith(prefix)
         )
       ) {
@@ -205,7 +208,13 @@ async function fetchProviderJson(
     try {
       let response;
       try {
-        response = await fetch(apiUrl(url), { signal: AbortSignal.timeout(timeoutMs) });
+        // AbortSignal.timeout is not implemented by every browser-like
+        // runtime (notably jsdom). Do not let that optional feature prevent
+        // provider requests from running in those environments.
+        const signal = typeof globalThis.AbortSignal?.timeout === "function"
+          ? globalThis.AbortSignal.timeout(timeoutMs)
+          : undefined;
+        response = await fetch(apiUrl(url), signal ? { signal } : {});
       } catch (transportError) {
         // A raw fetch() failure (offline, DNS, CORS) has a browser-authored
         // .message like "Failed to fetch", and staleReason below (plus any
@@ -942,6 +951,20 @@ export function normalizeSeasonAdvancedStat(
   };
 }
 
+// Keep advanced values explicitly unavailable until SKIP has an authorized
+// source. Nulls are intentional: callers must not treat missing values as zero.
+export function createAuthorizedAdvancedMetricsUnavailable(season) {
+  return {
+    season,
+    war: null,
+    wrcPlus: null,
+    source: "Authorized advanced-stat source not connected",
+    sourceStatus: "authorized-source-not-connected",
+    status: "unavailable",
+    swar: null,
+  };
+}
+
 export async function getSeasonAdvancedStatsSafe(
   id,
   season,
@@ -1013,6 +1036,7 @@ export function mergeAdvancedMetricSources(primary = {}, fallback = {}) {
   const fallbackWrcPlus = explicitNumber(fallback.wrcPlus);
   const war = primaryWar ?? fallbackWar;
   const wrcPlus = primaryWrcPlus ?? fallbackWrcPlus;
+  const sourceStatus = primary.sourceStatus ?? fallback.sourceStatus;
   const sources = [];
   if (primaryWar != null || primaryWrcPlus != null)
     sources.push(primary.source || "MLB Stats API seasonAdvanced");
@@ -1030,6 +1054,7 @@ export function mergeAdvancedMetricSources(primary = {}, fallback = {}) {
       primary.source ||
       fallback.source ||
       "Verified providers",
+    ...(sourceStatus ? { sourceStatus } : {}),
     provenance: {
       war:
         primaryWar != null
@@ -1512,11 +1537,10 @@ export async function fetchPlayerProviderIdentity(player, requestOptions = {}) {
 }
 
 function parseBoxscoreInnings(value) {
-  const text = String(value ?? "").trim();
-  if (!text) return 0;
-  const [whole, fraction = "0"] = text.split(".");
-  const outs = Number(fraction);
-  return (Number(whole) || 0) + (outs === 1 || outs === 2 ? outs / 3 : 0);
+  if (value == null || String(value).trim() === "") return null;
+  const match = String(value).trim().match(/^(\d+)(?:\.([012]))?$/);
+  if (!match) return null;
+  return Number(match[1]) + Number(match[2] || 0) / 3;
 }
 function makeBoxscoreBucket(label) {
   return {
@@ -1554,46 +1578,51 @@ function findBoxscorePlayer(boxscore, playerId) {
   }
   return null;
 }
+function addBoxscoreValue(bucket, target, value) {
+  if (bucket[target] == null) return;
+  const number = value == null || String(value).trim() === "" ? NaN : Number(value);
+  bucket[target] = Number.isFinite(number) && number >= 0 ? bucket[target] + number : null;
+}
 function addBoxscoreBatting(bucket, stats) {
-  if (!stats) return;
-  bucket.plateAppearances += Number(stats.plateAppearances) || 0;
-  bucket.atBats += Number(stats.atBats) || 0;
-  bucket.hits += Number(stats.hits) || 0;
-  bucket.doubles += Number(stats.doubles) || 0;
-  bucket.triples += Number(stats.triples) || 0;
-  bucket.homeRuns += Number(stats.homeRuns) || 0;
-  bucket.runs += Number(stats.runs) || 0;
-  bucket.rbi += Number(stats.rbi) || 0;
-  bucket.walks += Number(stats.baseOnBalls) || 0;
-  bucket.hitByPitch += Number(stats.hitByPitch) || 0;
-  bucket.sacrificeFlies += Number(stats.sacrificeFlies) || 0;
-  bucket.totalBases += Number(stats.totalBases) || 0;
+  addBoxscoreValue(bucket, "plateAppearances", stats?.plateAppearances);
+  addBoxscoreValue(bucket, "atBats", stats?.atBats);
+  addBoxscoreValue(bucket, "hits", stats?.hits);
+  addBoxscoreValue(bucket, "doubles", stats?.doubles);
+  addBoxscoreValue(bucket, "triples", stats?.triples);
+  addBoxscoreValue(bucket, "homeRuns", stats?.homeRuns);
+  addBoxscoreValue(bucket, "runs", stats?.runs);
+  addBoxscoreValue(bucket, "rbi", stats?.rbi);
+  addBoxscoreValue(bucket, "walks", stats?.baseOnBalls);
+  addBoxscoreValue(bucket, "hitByPitch", stats?.hitByPitch);
+  addBoxscoreValue(bucket, "sacrificeFlies", stats?.sacFlies ?? stats?.sacrificeFlies);
+  addBoxscoreValue(bucket, "totalBases", stats?.totalBases);
 }
 function addBoxscorePitching(bucket, stats) {
-  if (!stats) return;
-  bucket.inningsPitched += parseBoxscoreInnings(stats.inningsPitched);
-  bucket.earnedRuns += Number(stats.earnedRuns) || 0;
-  bucket.hitsAllowed += Number(stats.hits) || 0;
-  bucket.walksAllowed += Number(stats.baseOnBalls) || 0;
-  bucket.strikeOuts += Number(stats.strikeOuts) || 0;
-  bucket.gamesStarted += Number(stats.gamesStarted) || 0;
+  addBoxscoreValue(bucket, "inningsPitched", parseBoxscoreInnings(stats?.inningsPitched));
+  addBoxscoreValue(bucket, "earnedRuns", stats?.earnedRuns);
+  addBoxscoreValue(bucket, "hitsAllowed", stats?.hits);
+  addBoxscoreValue(bucket, "walksAllowed", stats?.baseOnBalls);
+  addBoxscoreValue(bucket, "strikeOuts", stats?.strikeOuts);
+  addBoxscoreValue(bucket, "gamesStarted", stats?.gamesStarted);
 }
 function finalizeBoxscoreBucket(bucket, kind) {
   const out = { ...bucket };
   if (kind === "batting") {
-    const obpDenominator =
-      out.atBats + out.walks + out.hitByPitch + out.sacrificeFlies;
-    out.avg = out.atBats ? out.hits / out.atBats : null;
-    out.obp = obpDenominator
+    const obpInputs = [out.atBats, out.walks, out.hitByPitch, out.sacrificeFlies];
+    const obpDenominator = obpInputs.every(Number.isFinite)
+      ? out.atBats + out.walks + out.hitByPitch + out.sacrificeFlies
+      : null;
+    out.avg = Number.isFinite(out.atBats) && Number.isFinite(out.hits) && out.atBats > 0 ? out.hits / out.atBats : null;
+    out.obp = obpDenominator != null && Number.isFinite(out.hits) && Number.isFinite(out.walks) && Number.isFinite(out.hitByPitch) && obpDenominator > 0
       ? (out.hits + out.walks + out.hitByPitch) / obpDenominator
       : null;
-    out.slg = out.atBats ? out.totalBases / out.atBats : null;
+    out.slg = Number.isFinite(out.atBats) && Number.isFinite(out.totalBases) && out.atBats > 0 ? out.totalBases / out.atBats : null;
     out.ops = out.obp != null && out.slg != null ? out.obp + out.slg : null;
   } else {
-    out.era = out.inningsPitched
+    out.era = Number.isFinite(out.inningsPitched) && Number.isFinite(out.earnedRuns) && out.inningsPitched > 0
       ? (out.earnedRuns * 9) / out.inningsPitched
       : null;
-    out.whip = out.inningsPitched
+    out.whip = Number.isFinite(out.inningsPitched) && Number.isFinite(out.hitsAllowed) && Number.isFinite(out.walksAllowed) && out.inningsPitched > 0
       ? (out.hitsAllowed + out.walksAllowed) / out.inningsPitched
       : null;
   }
@@ -1952,6 +1981,10 @@ export async function loadFullPlayer(
     teamFinancialsPromise,
     advancedMetricsPromise,
   ]);
+  const advancedMetrics = mergeAdvancedMetricSources(
+    advancedMetricsPrimary,
+    fallbackAdvancedMetrics
+  );
   // Preserve the intended hitter/pitcher request boundary, and only fill a
   // missing season on the player’s actual side of play.
   const careerHitting = isPitcher
@@ -3667,165 +3700,56 @@ export function teamWarConsensus(fanGraphsRow, baseballReferenceRow) {
     defensive: consensus.defensive,
   };
 }
-export async function getTeamAggregateWar(teamName, divisionTeamNames = [], season = SEASON) {
-  if (!teamName) return null;
-  const params = new URLSearchParams({ mode: 'aggregate', season: String(season) });
-  const url = `/api/fangraphs-models?${params.toString()}`;
+export async function getApprovedTeamWarSnapshots(season = SEASON) {
   try {
-    const data = await fetchProviderJson(url, { timeoutMs: 15_000, ttlMs: fanGraphsDailyTtlMs(), persistentCacheKey: `${FANGRAPHS_AGGREGATE_LOCAL_CACHE_KEY}:${url}` });
-    const teams = data?.teams || [];
-    const selected = teams.find(row => canonicalTeamName(row.team) === canonicalTeamName(teamName));
-    const fanGraphsTeams = data?.providerSnapshots?.fanGraphs?.teams || (data?.source === 'FanGraphs' ? teams : []);
-    const baseballReferenceTeams = data?.providerSnapshots?.baseballReference?.teams || (data?.source === 'Baseball-Reference' ? teams : []);
-    const selectedFanGraphs = fanGraphsTeams.find(row => canonicalTeamName(row.team) === canonicalTeamName(teamName));
-    const selectedBaseballReference = baseballReferenceTeams.find(row => canonicalTeamName(row.team) === canonicalTeamName(teamName));
-    const selectedBlend = blendTeamWarRow(selectedFanGraphs, selectedBaseballReference);
-    const primaryWarTeams = fanGraphsTeams.length
-      ? fanGraphsTeams
-      : baseballReferenceTeams.length
-        ? baseballReferenceTeams
-        // Neither providerSnapshots nor an exact data.source match told us
-        // which provider `teams` came from - but `teams` itself is real,
-        // already-fetched data for a season that succeeded. Silently
-        // treating it as empty (the previous behavior) meant a response
-        // shape that doesn't literally set source to "FanGraphs" or
-        // "Baseball-Reference" - which is possible for perfectly valid
-        // responses - lost every division-average figure for no real
-        // reason. Fall back to the flat array rather than nothing.
-        : teams;
-    let divisionAverageWAR = null;
-    let divisionTeams = [];
-    if (divisionTeamNames.length && teams.length) {
-      const divisionKeys = new Set(divisionTeamNames.map(canonicalTeamName));
-      const divRows = primaryWarTeams.filter(row => divisionKeys.has(canonicalTeamName(row.team)));
-      divisionTeams = divRows.map(row => {
-        const referenceRow = baseballReferenceTeams.find(candidate => canonicalTeamName(candidate.team) === canonicalTeamName(row.team));
-        // `row` is Baseball-Reference's own row when FanGraphs is blocked; passing it as
-        // the FanGraphs side labelled a bWAR value "fWAR" and claimed a two-source blend
-        // of one source. Only a genuine FanGraphs row (or an unlabelled flat `teams`
-        // array, the legacy shape) may stand in for the FanGraphs side.
-        const fanGraphsRow = fanGraphsTeams.length
-          ? fanGraphsTeams.find(candidate => canonicalTeamName(candidate.team) === canonicalTeamName(row.team))
-          : baseballReferenceTeams.length ? null : row;
-        const blend = blendTeamWarRow(fanGraphsRow, referenceRow);
-        const rowConsensus = teamWarConsensus(fanGraphsRow, referenceRow);
-        return {
-          team: row.team,
-          agreement: rowConsensus.agreement,
-          // A lone source has no spread; null, not a misleading 0.
-          spread: rowConsensus.total?.n >= 2 ? rowConsensus.total.spread : null,
-          totalWAR: blend.totalWAR,
-          fWAR: blend.fWAR,
-          bWAR: blend.bWAR,
-          offensiveWAR: row.battingWAR ?? row.offensiveWAR ?? row.offenseWAR ?? null,
-          // Same fallback as the single selected team's defensiveWAR below:
-          // blend.defensiveWAR requires BOTH providers' values, which is
-          // often unavailable (see the structural FanGraphs gap in
-          // team-efficiency.js's calculateBlendedWar - same root issue).
-          // Without this fallback, division-comparison rows silently lost
-          // defensive WAR that the raw row actually had, while the single
-          // selected team recovered the exact same data via its own
-          // fallback a few lines down - an inconsistency between two code
-          // paths in this same function, not an intentional difference.
-          defensiveWAR: blend.defensiveWAR ?? row.defenseWAR ?? row.defensiveWAR ?? null,
-          pitchingWAR: row.pitchingWAR ?? null,
-          methodology: blend.methodology,
-        };
-      }).filter(row => row.totalWAR != null);
-      if (divisionTeams.length) {
-        divisionAverageWAR = Number((divisionTeams.reduce((sum, r) => sum + Number(r.totalWAR), 0) / divisionTeams.length).toFixed(1));
-      }
-    }
-    return {
-      teamWar: selectedBlend.totalWAR ?? selected?.totalWAR ?? null,
-      fWAR: selectedBlend.fWAR,
-      bWAR: selectedBlend.bWAR,
-      offensiveWAR: selected?.battingWAR ?? selected?.offensiveWAR ?? selected?.offenseWAR ?? null,
-      defensiveWAR: selectedBlend.defensiveWAR ?? selected?.defenseWAR ?? selected?.defensiveWAR ?? null,
-      warMethodology: selectedBlend.methodology,
-      defensiveWARMethodology: selectedBlend.defensiveMethodology,
-      warConsensus: teamWarConsensus(selectedFanGraphs, selectedBaseballReference),
-      divisionAverageWAR,
-      divisionTeams,
-      source: selectedBlend.fWAR != null && selectedBlend.bWAR != null ? 'FanGraphs + Baseball-Reference blended Team WAR' : data.source || 'FanGraphs aggregate Team WAR',
-      sourceUrl: data.sourceUrls?.aggregate || data.sourceUrls?.teamWar || data.sourceUrls?.batting || null,
-      freshness: data.freshness || 'live',
-      retrievedAt: data.retrievedAt || data.servedAt,
-      status: data.statuses?.teamWar === 'fallback-live'
-        ? 'fallback-live'
-        : data.statuses?.batting === 'live' && data.statuses?.pitching === 'live' ? 'live' : 'partial',
-      providerBlocked: Boolean(data.providerBlocked),
-    };
-  } catch (error) {
-    // Every other return path from this function carries teamWar, status,
-    // sourceUrl, and so on - collapsing every failure to a bare `null`
-    // here throws all of that away, even for failures where fetchProviderJson
-    // already worked out a useful sourceUrl or reason. The caller
-    // (OverviewPage) already treats this object's individual fields as
-    // possibly-null throughout, so a fuller "unavailable" shape here is a
-    // safe, strict improvement over `null` - not a behavior change for
-    // any field the caller currently reads.
-    const unavailable = error?.payload || {};
-    return {
-      teamWar: null,
-      fWAR: null,
-      bWAR: null,
-      offensiveWAR: null,
-      defensiveWAR: null,
-      warMethodology: null,
-      defensiveWARMethodology: null,
-      divisionAverageWAR: null,
-      divisionTeams: [],
-      source: unavailable.source || 'FanGraphs aggregate Team WAR',
-      sourceUrl: unavailable.sourceUrls?.aggregate || unavailable.sourceUrls?.batting || url,
-      freshness: 'unavailable',
-      retrievedAt: null,
-      status: 'unavailable',
-      reason: error?.message || 'Team WAR request failed',
-      providerBlocked: Boolean(unavailable.providerBlocked),
-    };
+    const response = await fetch(apiUrl(`/api/war-snapshots?scope=team&season=${encodeURIComponent(String(season))}`));
+    if (!response.ok) return { available: false, snapshots: [] };
+    const data = await response.json();
+    const snapshots = Array.isArray(data?.snapshots) ? data.snapshots : [];
+    return { ...data, snapshots };
+  } catch {
+    return { available: false, snapshots: [] };
   }
 }
 
+export async function getTeamAggregateWar(teamName, divisionTeamNames = [], season = SEASON) {
+  if (!teamName) return null;
+  const { snapshots = [] } = await getApprovedTeamWarSnapshots(season);
+  const requested = new Set(divisionTeamNames.map(canonicalTeamName));
+  const rows = snapshots
+    .filter(row => row?.displayName && row?.totalWar != null)
+    .map(row => ({
+      team: row.displayName,
+      totalWAR: Number(row.totalWar),
+      offensiveWAR: row.offensiveWar == null ? null : Number(row.offensiveWar),
+      defensiveWAR: row.defensiveWar == null ? null : Number(row.defensiveWar),
+      pitchingWAR: row.pitchingWar == null ? null : Number(row.pitchingWar),
+    }))
+    .filter(row => Number.isFinite(row.totalWAR));
+  const divisionTeams = rows.filter(row => requested.has(canonicalTeamName(row.team)));
+  const selected = rows.find(row => canonicalTeamName(row.team) === canonicalTeamName(teamName));
+  return {
+    teamWar: selected?.totalWAR ?? null,
+    offensiveWAR: selected?.offensiveWAR ?? null,
+    defensiveWAR: selected?.defensiveWAR ?? null,
+    divisionTeams,
+    divisionAverageWAR: divisionTeams.length
+      ? Number((divisionTeams.reduce((sum, row) => sum + row.totalWAR, 0) / divisionTeams.length).toFixed(1))
+      : null,
+    status: selected ? "approved-snapshot" : "authorization-required",
+    source: selected ? "Approved stored Team WAR snapshot" : "Authorized Team WAR source not connected",
+  };
+}
+
 // League-wide Team WAR for the League page's cross-team comparison table.
-// Deliberately hits the exact same `/api/fangraphs-models?mode=aggregate`
-// URL as getTeamAggregateWar() above (same params, same persistentCacheKey
-// prefix) so fetchProviderJson()'s in-flight/short-TTL cache dedupes the two
-// callers instead of doubling the request — whichever one runs first serves
-// both. getTeamAggregateWar() only keeps the selected team + its division;
-// this keeps all 30 (whatever FanGraphs returns), for a full-league table.
+// Only approved snapshots returned by the protected export endpoint are used;
+// teams without an approved stored value are omitted rather than estimated.
 export async function getLeagueTeamsWar(season = SEASON) {
-  const params = new URLSearchParams({ mode: 'aggregate', season: String(season) });
-  try {
-    const url = `/api/fangraphs-models?${params.toString()}`;
-    const data = await fetchProviderJson(url, { timeoutMs: 15_000, ttlMs: fanGraphsDailyTtlMs(), persistentCacheKey: `${FANGRAPHS_AGGREGATE_LOCAL_CACHE_KEY}:${url}` });
-    const teams = Array.isArray(data?.teams) ? data.teams : [];
-    const fanGraphsTeams = data?.providerSnapshots?.fanGraphs?.teams || (data?.source === 'FanGraphs' ? teams : []);
-    const baseballReferenceTeams = data?.providerSnapshots?.baseballReference?.teams || (data?.source === 'Baseball-Reference' ? teams : []);
-    const primaryWarTeams = fanGraphsTeams.length
-      ? fanGraphsTeams
-      : baseballReferenceTeams.length
-        ? baseballReferenceTeams
-        // Same fallback reasoning as getTeamAggregateWar() above: don't
-        // silently drop the whole league table just because the response
-        // shape didn't set an exact, recognized data.source string.
-        : teams;
-    return primaryWarTeams
-      .filter(row => row?.team)
-      .map(row => {
-        const referenceRow = baseballReferenceTeams.find(candidate => canonicalTeamName(candidate.team) === canonicalTeamName(row.team));
-        // Same rule as getTeamAggregateWar(): when FanGraphs is blocked `row` IS the
-        // Baseball-Reference row, so it must not be passed as the FanGraphs side.
-        const fanGraphsRow = fanGraphsTeams.length
-          ? fanGraphsTeams.find(candidate => canonicalTeamName(candidate.team) === canonicalTeamName(row.team))
-          : baseballReferenceTeams.length ? null : row;
-        const blend = blendTeamWarRow(fanGraphsRow, referenceRow);
-        return { team: canonicalTeamName(row.team), totalWAR: blend.totalWAR, fWAR: blend.fWAR, bWAR: blend.bWAR, methodology: blend.methodology };
-      })
-      .filter(row => row.totalWAR != null && Number.isFinite(Number(row.totalWAR)));
-  } catch {
-    return [];
-  }
+  const { snapshots = [] } = await getApprovedTeamWarSnapshots(season);
+  return snapshots
+    .filter(row => row?.displayName && row?.totalWar != null)
+    .map(row => ({ team: canonicalTeamName(row.displayName), totalWAR: Number(row.totalWar) }))
+    .filter(row => Number.isFinite(row.totalWAR));
 }
 
 export async function getTeamCalculatedIntelligence(teamId, season = SEASON) {

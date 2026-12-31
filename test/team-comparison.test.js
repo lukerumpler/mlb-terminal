@@ -52,4 +52,36 @@ describe('all-team comparison data', () => {
     const rows = buildCrossTeamComparisonRows({ teams, metric: 'war' });
     expect(rows).toHaveLength(0);
   });
+
+  it('matches WAR team names without case or surrounding-whitespace sensitivity and keeps filters', () => {
+    const rows = buildCrossTeamComparisonRows({
+      teams,
+      standings: {
+        'American League': [{ id: 1 }, { id: 2 }],
+        'National League': [{ id: 3 }],
+      },
+      warByTeam: new Map([
+        [' alpha club ', 12.5],
+        ['BRAVO CLUB', 8.25],
+        ['Charlie Club', 4],
+      ]),
+      metric: 'war',
+      search: 'alp',
+      division: 'American League',
+    });
+    expect(rows.map(row => [row.name, row.value])).toEqual([['Alpha Club', 12.5]]);
+  });
+
+  it('excludes missing, null, and non-finite WAR values instead of treating them as zero', () => {
+    const rows = buildCrossTeamComparisonRows({
+      teams,
+      warByTeam: new Map([
+        ['Alpha Club', 0],
+        ['Bravo Club', null],
+        ['Charlie Club', Number.NaN],
+      ]),
+      metric: 'war',
+    });
+    expect(rows.map(row => [row.abbr, row.value])).toEqual([['ALP', 0]]);
+  });
 });

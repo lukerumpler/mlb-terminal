@@ -71,8 +71,8 @@ afterEach(() => {
   __resetNcaaProxyStateForTests();
 });
 
-describe("FanGraphs provider cache", () => {
-  it("parses Baseball-Reference team WAR totals", () => {
+describe("retired FanGraphs provider", () => {
+  it("keeps parsing Baseball-Reference totals as a parser utility", () => {
     const body = `<table><tr><th>Rk</th><th>Total</th><th>All P</th></tr><tr><td>1</td><td><a href="/teams/SDP/2026.shtml">San Diego Padres</a></td><td>12.4</td><td>7.1</td></tr></table>`;
     expect(parseBaseballReferenceTeamWarHtml(body, 2026)).toEqual([
       expect.objectContaining({
@@ -84,317 +84,60 @@ describe("FanGraphs provider cache", () => {
     ]);
   });
 
-  it("falls back to Baseball-Reference totals when FanGraphs aggregate pages fail", async () => {
-    const baseballReference = `<table><tr><th>Rk</th><th>Total</th><th>All P</th></tr><tr><td>1</td><td><a href="/teams/SDP/2009.shtml">San Diego Padres</a></td><td>12.4</td><td>7.1</td></tr></table>`;
-    // Route by URL, not call order: the Baseball-Reference request now starts in
-    // parallel with FanGraphs, so which call comes first is not part of the contract.
-    const fetchMock = vi.fn(async (input: unknown) => {
-      if (String(input).includes("baseball-reference.com"))
-        return new Response(baseballReference, { status: 200 });
-      throw Object.assign(new Error("FanGraphs blocked"), { status: 403 });
-    });
+  it("returns unavailable aggregate metadata without fetching any provider", async () => {
+    const fetchMock = vi.fn();
     vi.stubGlobal("fetch", fetchMock);
     const result = response();
     await fangraphsHandler(
-      req("/api/fangraphs-models?mode=aggregate&season=2009"),
+      req("/api/fangraphs-models?mode=aggregate&season=2026"),
       result
     );
-    expect(result.statusCode).toBe(200);
+    expect(result.statusCode).toBe(410);
     expect(result.body).toMatchObject({
-      found: true,
-      source: "Baseball-Reference",
-      teams: [{ team: "San Diego Padres", totalWAR: 12.4 }],
-      fallback: true,
-      statuses: { teamWar: "fallback-live" },
+      found: false,
+      retired: true,
+      season: 2026,
+      teams: [],
+      source: "FanGraphs retrieval disabled pending authorization",
+      access: "authorization-required",
+      freshness: "unavailable",
+      statuses: {
+        batting: "authorization-required",
+        pitching: "authorization-required",
+      },
     });
-    expect(fetchMock).toHaveBeenCalledTimes(3);
+    expect(result.body.reason).toMatch(/authorized production access path/i);
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  it("coalesces identical model loads and serves the second read from cache", async () => {
-    const fetchMock = vi.fn(
-      async (url: string) =>
-        new Response(html("TST", "72.4%", "18.2"), {
-          status: 200,
-          headers: { "content-type": "text/html" },
-        })
-    );
+  it("returns Team WAR unavailable until an authorized source connects, without fetching", async () => {
+    const fetchMock = vi.fn();
     vi.stubGlobal("fetch", fetchMock);
-    const first = response();
-    const second = response();
-    await fangraphsHandler(
-      req("/api/fangraphs-models?team=TST&season=2009"),
-      first
-    );
-    await fangraphsHandler(
-      req("/api/fangraphs-models?team=TST&season=2009"),
-      second
-    );
-    expect(fetchMock).toHaveBeenCalledTimes(2);
-    expect(first.statusCode).toBe(200);
-    expect(second.headers["X-Provider-Cache"]).toBe("HIT");
-    expect((second.body as { freshness: string }).freshness).toBe("cached");
-  });
-
-  it("cools down repeated FanGraphs model failures instead of reopening both sources immediately", async () => {
-    const fetchMock = vi.fn(async () => {
-      throw Object.assign(new Error("FanGraphs unavailable"), { status: 502 });
-    });
-    vi.stubGlobal("fetch", fetchMock);
-    const first = response();
-    await fangraphsHandler(
-      req("/api/fangraphs-models?team=LAD&season=2003"),
-      first
-    );
-    const second = response();
-    await fangraphsHandler(
-      req("/api/fangraphs-models?team=LAD&season=2003"),
-      second
-    );
-    expect(first.statusCode).toBe(502);
-    expect(second.statusCode).toBe(429);
-    expect(second.body).toMatchObject({
-      reason: "retry-gated",
-      retryAfterSeconds: expect.any(Number),
-    });
-    expect(fetchMock).toHaveBeenCalledTimes(2);
-  });
-
-  it("reports both blocked aggregate FanGraphs pages and the Baseball-Reference failure", async () => {
-    const fetchMock = vi.fn(
-      async () =>
-        new Response(
-          "<html><body>Just a Moment... Cloudflare challenge</body></html>",
-          {
-            status: 403,
-          }
-        )
-    );
-    vi.stubGlobal("fetch", fetchMock);
-
     const result = response();
     await fangraphsHandler(
-      req("/api/fangraphs-models?mode=aggregate&season=2011"),
+      req("/api/fangraphs-models?team=LAD&season=2026"),
       result
     );
-
-    expect(result.statusCode).toBe(502);
+    expect(result.statusCode).toBe(410);
     expect(result.body).toMatchObject({
-      reason: "provider-blocked",
-      providerBlocked: true,
-      upstream: expect.arrayContaining([
-        expect.objectContaining({
-          source: "fanGraphs-batting",
-          status: 403,
-          blocked: true,
-          errorType: "http",
-        }),
-        expect.objectContaining({
-          source: "fanGraphs-pitching",
-          status: 403,
-          blocked: true,
-          errorType: "http",
-        }),
-      ]),
+      found: false,
+      retired: true,
+      season: 2026,
+      teamAbbr: "LAD",
+      source: "Authorized Team WAR source not connected",
+      access: "authorization-required",
+      freshness: "unavailable",
+      playoffOdds: null,
+      teamWar: null,
+      teamWarMissReason: "authorization-required",
+      statuses: {
+        playoffOdds: "authorization-required",
+        teamWar: "authorization-required",
+      },
+      swar: { value: null, mode: "unavailable", sources: [] },
     });
-    expect(result.body.upstream).toHaveLength(3);
-    expect(fetchMock).toHaveBeenCalledTimes(3);
-  });
-
-  it("reports timeout metadata when all aggregate sources time out", async () => {
-    const fetchMock = vi.fn(async () => {
-      throw Object.assign(new Error("request timed out"), {
-        name: "AbortError",
-      });
-    });
-    vi.stubGlobal("fetch", fetchMock);
-
-    const result = response();
-    await fangraphsHandler(
-      req("/api/fangraphs-models?mode=aggregate&season=2012"),
-      result
-    );
-
-    expect(result.statusCode).toBe(502);
-    expect(result.body.reason).toBe("provider-error");
-    expect(result.body.providerBlocked).toBe(false);
-    expect(result.body.upstream).toEqual(
-      expect.arrayContaining([
-        expect.objectContaining({ errorType: "timeout", status: null }),
-      ])
-    );
-    expect(fetchMock).toHaveBeenCalledTimes(3);
-  });
-
-  it("reports mixed blocked and HTTP-error team-model sources separately", async () => {
-    const fetchMock = vi.fn(async (input: unknown) => {
-      if (String(input).includes("playoff-odds")) {
-        return new Response("Cloudflare Just a Moment challenge", {
-          status: 403,
-        });
-      }
-      return new Response("upstream failed", { status: 500 });
-    });
-    vi.stubGlobal("fetch", fetchMock);
-
-    const result = response();
-    await fangraphsHandler(
-      req("/api/fangraphs-models?team=SD&season=2013"),
-      result
-    );
-
-    expect(result.statusCode).toBe(502);
-    expect(result.body).toMatchObject({
-      reason: "provider-blocked",
-      providerBlocked: true,
-      upstream: [
-        expect.objectContaining({
-          source: "fanGraphs-playoff-odds",
-          status: 403,
-          blocked: true,
-        }),
-        expect.objectContaining({
-          source: "fanGraphs-depth-charts",
-          status: 500,
-          blocked: false,
-        }),
-      ],
-    });
-  });
-
-  it("returns aggregate retry-gated with a useful minimum-gap Retry-After", async () => {
-    const fetchMock = vi.fn(async () => {
-      throw Object.assign(new Error("upstream failed"), { status: 500 });
-    });
-    vi.stubGlobal("fetch", fetchMock);
-
-    const first = response();
-    await fangraphsHandler(
-      req("/api/fangraphs-models?mode=aggregate&season=2014"),
-      first
-    );
-    const callsAfterFirst = fetchMock.mock.calls.length;
-
-    const second = response();
-    await fangraphsHandler(
-      req("/api/fangraphs-models?mode=aggregate&season=2014"),
-      second
-    );
-
-    expect(first.statusCode).toBe(502);
-    expect(second.statusCode).toBe(429);
-    expect(second.headers["Retry-After"]).toMatch(/^\d+$/);
-    expect(Number(second.headers["Retry-After"])).toBeGreaterThan(0);
-    expect(second.body).toMatchObject({
-      reason: "retry-gated",
-      retryAfterSeconds: expect.any(Number),
-    });
-    expect(fetchMock).toHaveBeenCalledTimes(callsAfterFirst);
-  });
-
-  it("keeps a 429 cooldown distinct from same-key daily suppression", async () => {
-    const fetchMock = vi.fn(
-      async () =>
-        new Response("busy", { status: 429, headers: { "Retry-After": "12" } })
-    );
-    vi.stubGlobal("fetch", fetchMock);
-
-    const first = response();
-    await fangraphsHandler(
-      req("/api/fangraphs-models?team=AAA&season=2001"),
-      first
-    );
-    const differentKey = response();
-    await fangraphsHandler(
-      req("/api/fangraphs-models?team=BBB&season=2001"),
-      differentKey
-    );
-    expect(first.statusCode).toBe(429);
-    expect(differentKey.statusCode).toBe(429);
-    expect(differentKey.headers["Retry-After"]).toBeDefined();
-    expect(differentKey.body).toMatchObject({
-      error: "FanGraphs rate limit cooldown active",
-    });
-    expect(fetchMock).toHaveBeenCalledTimes(2);
-  });
-
-  it("allows one new FanGraphs refresh after the UTC day boundary", async () => {
-    vi.useFakeTimers();
-    vi.setSystemTime(new Date("2026-08-16T23:44:00.000Z"));
-    const fetchMock = vi
-      .fn()
-      .mockResolvedValueOnce(
-        new Response(html("DAY", "55.0%", "9.1"), { status: 200 })
-      )
-      .mockResolvedValueOnce(
-        new Response(html("DAY", "55.0%", "9.1"), { status: 200 })
-      )
-      .mockResolvedValueOnce(
-        new Response(html("DAY", "56.0%", "9.4"), { status: 200 })
-      )
-      .mockResolvedValueOnce(
-        new Response(html("DAY", "56.0%", "9.4"), { status: 200 })
-      );
-    vi.stubGlobal("fetch", fetchMock);
-
-    const first = response();
-    await fangraphsHandler(
-      req("/api/fangraphs-models?team=DAY&season=2007"),
-      first
-    );
-    vi.setSystemTime(new Date("2026-08-16T23:59:59.000Z"));
-    const sameDay = response();
-    await fangraphsHandler(
-      req("/api/fangraphs-models?team=DAY&season=2007"),
-      sameDay
-    );
-    expect(sameDay.headers["X-Provider-Cache"]).toBe("HIT");
-    expect(fetchMock).toHaveBeenCalledTimes(2);
-
-    vi.setSystemTime(new Date("2026-08-17T00:00:01.000Z"));
-    const nextDay = response();
-    await fangraphsHandler(
-      req("/api/fangraphs-models?team=DAY&season=2007"),
-      nextDay
-    );
-    expect(nextDay.statusCode).toBe(200);
-    expect(fetchMock).toHaveBeenCalledTimes(4);
-  });
-
-  it("serves a verified stale model when FanGraphs returns 429 after cache expiry", async () => {
-    vi.useFakeTimers();
-    vi.setSystemTime(new Date("2026-08-16T23:59:00.000Z"));
-    const fetchMock = vi
-      .fn()
-      .mockResolvedValueOnce(
-        new Response(html("STA", "61.0%", "11.4"), { status: 200 })
-      )
-      .mockResolvedValueOnce(
-        new Response(html("STA", "61.0%", "11.4"), { status: 200 })
-      )
-      .mockResolvedValueOnce(
-        new Response("busy", { status: 429, headers: { "Retry-After": "9" } })
-      )
-      .mockResolvedValueOnce(
-        new Response("busy", { status: 429, headers: { "Retry-After": "9" } })
-      );
-    vi.stubGlobal("fetch", fetchMock);
-    const seeded = response();
-    await fangraphsHandler(
-      req("/api/fangraphs-models?team=STA&season=2008"),
-      seeded
-    );
-    vi.setSystemTime(new Date("2026-08-17T00:00:01.000Z"));
-    const stale = response();
-    await fangraphsHandler(
-      req("/api/fangraphs-models?team=STA&season=2008"),
-      stale
-    );
-    expect(stale.statusCode).toBe(200);
-    expect(stale.headers["X-Provider-Cache"]).toBe("STALE");
-    expect((stale.body as { freshness: string }).freshness).toBe(
-      "stale-cached"
-    );
-    expect((stale.body as { playoffOdds: number }).playoffOdds).toBe(61);
+    expect(result.body.reason).toMatch(/authorized production access path/i);
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 });
 

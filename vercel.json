@@ -26,7 +26,7 @@
     },
     "api/[...path].ts": {
       "maxDuration": 60,
-      "includeFiles": "server/data/lahman/**"
+      "includeFiles": "{server/db.ts,server/mlb-warehouse/**,server/data/lahman/**,drizzle/**}"
     },
     "api/news.js": {
       "maxDuration": 15

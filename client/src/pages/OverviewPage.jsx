@@ -44,7 +44,7 @@ import {
   getTeamSavantMetrics,
   getTeamSavantOaa,
   getTeamSavantRunning,
-  getTeamAggregateWar,
+  getApprovedTeamWarSnapshots,
   getTeamCalculatedIntelligence,
   getGameFeedMetadata,
   getTeamVenueMetadata,
@@ -1068,7 +1068,14 @@ function sumPlayerStat(rows = [], keys = []) {
   const values = rows
     .map(row => {
       for (const key of keys) {
-        const value = Number(row?.stat?.[key]);
+        const rawValue = row?.stat?.[key];
+        if (
+          rawValue == null ||
+          (typeof rawValue === "string" && rawValue.trim() === "")
+        ) {
+          continue;
+        }
+        const value = Number(rawValue);
         if (Number.isFinite(value)) return value;
       }
       return null;
@@ -1118,6 +1125,8 @@ export function deriveTeamPlayerRollups(
         ? stolenBases + caughtStealing
         : null,
     plateAppearances: sumPlayerStat(hitters, ["plateAppearances", "pa"]),
+    hitByPitch: sumPlayerStat(hitters, ["hitByPitch", "hbp"]),
+    sacFlies: sumPlayerStat(hitters, ["sacFlies", "sf"]),
     extraBaseHits,
     extraBaseRate: extraBaseHits != null && hits ? extraBaseHits / hits : null,
     activePlayers:
@@ -3735,47 +3744,45 @@ function OverviewPage({
     if (overviewView !== "performance") return undefined;
     let alive = true;
     setTeamModelState("loading");
-    const divisionTeamNames = Object.values(TEAMS)
-      .filter(t => t.div === teamBase?.div)
-      .map(t => t.name);
     Promise.all([
       getTeamModelSources(teamBase?.abbr, CURRENT_SEASON),
-      getTeamAggregateWar(teamBase?.name, divisionTeamNames, CURRENT_SEASON),
+      getApprovedTeamWarSnapshots(CURRENT_SEASON),
     ])
-      .then(([baseModel, aggregate]) => {
+      .then(([baseModel, snapshotResponse]) => {
         if (!alive) return;
-        let data = baseModel;
-        if (aggregate && alive) {
-          if (data?.teamWar == null && aggregate.teamWar != null) {
-            data = {
-              ...data,
-              found: true,
-              teamWar: aggregate.teamWar,
-              source: `${data.source || "FanGraphs"} + ${aggregate.source}`,
-              retrievedAt: aggregate.retrievedAt || data.retrievedAt,
-              freshness: aggregate.freshness,
-              statuses: { ...(data.statuses || {}), teamWar: aggregate.status },
-            };
-          }
-          if (aggregate.divisionAverageWAR != null) {
-            data = {
-              ...data,
-              divisionAverageWAR: aggregate.divisionAverageWAR,
-            };
-          }
+        const latestByTeam = new Map();
+        for (const row of snapshotResponse?.snapshots || []) {
+          const abbr = String(row?.teamAbbreviation || "").toUpperCase();
+          const totalWar = row?.totalWar == null ? null : Number(row.totalWar);
+          if (abbr && Number.isFinite(totalWar) && !latestByTeam.has(abbr))
+            latestByTeam.set(abbr, row);
         }
-        if (
-          !data?.divisionAverageWAR &&
-          aggregate?.divisionAverageWAR != null
-        ) {
-          data = { ...data, divisionAverageWAR: aggregate.divisionAverageWAR };
-        }
-        if (aggregate?.divisionTeams?.length) {
-          data = { ...data, divisionTeams: aggregate.divisionTeams };
-        }
-        if (!alive) return;
+        const divisionTeams = Object.values(TEAMS)
+          .filter(item => item.div === teamBase?.div)
+          .map(item => {
+            const row = latestByTeam.get(item.abbr);
+            return row ? {
+              team: item.name,
+              totalWAR: Number(row.totalWar),
+              offensiveWAR: row.offensiveWar == null ? null : Number(row.offensiveWar),
+              defensiveWAR: row.defensiveWar == null ? null : Number(row.defensiveWar),
+              pitchingWAR: row.pitchingWar == null ? null : Number(row.pitchingWar),
+            } : null;
+          })
+          .filter(Boolean);
+        const selected = latestByTeam.get(String(teamBase?.abbr || "").toUpperCase());
+        const data = {
+          ...baseModel,
+          teamWar: selected ? Number(selected.totalWar) : null,
+          swar: selected ? { value: Number(selected.totalWar), mode: "single-source", sources: [{ source: `Approved ${selected.provider} snapshot`, value: Number(selected.totalWar), season: CURRENT_SEASON }] } : null,
+          found: Boolean(selected),
+          divisionTeams,
+          source: selected ? `Approved ${selected.provider} snapshot` : "Authorized Team WAR source not connected",
+          access: selected ? "approved-snapshot" : "authorization-required",
+          statuses: { ...(baseModel?.statuses || {}), teamWar: selected ? "live" : "authorization-required" },
+        };
         setTeamModelData(data);
-        setTeamModelState(data?.found ? "ready" : "source-gap");
+        setTeamModelState(selected ? "ready" : "source-gap");
       })
       .catch(() => {
         if (alive) setTeamModelState("error");
@@ -4125,36 +4132,17 @@ function OverviewPage({
   );
   const providerTeamWar = finiteMetric(teamWarResolution.value);
   const hasProviderTeamWar = providerTeamWar != null;
-  const provisionalTeamWar = hasProviderTeamWar
-    ? null
-    : estimateTeamWarFromRecord(team);
-  const hasTeamWarDisplay = hasProviderTeamWar || provisionalTeamWar != null;
+  const hasTeamWarDisplay = hasProviderTeamWar;
   const teamWarValue = hasProviderTeamWar
     ? providerTeamWar.toFixed(1)
-    : provisionalTeamWar != null
-      ? provisionalTeamWar.toFixed(1)
-      : "Unavailable";
-  const teamWarHeadlineLabel = hasProviderTeamWar
-    ? teamWarResolution.mode === "blended"
-      ? "Blended sWAR"
-      : "sWAR"
-    : "WAR est.";
-  const teamWarHeadlineTitle = !hasTeamWarDisplay
-    ? getTeamSwarUnavailableReason(teamModelData)
-    : !hasProviderTeamWar
-      ? `Provisional WAR estimate from the official MLB record: ${team.w} wins and ${team.l} losses, less a replacement-level baseline of 29.6% winning percentage. This is not a verified provider WAR value.`
-      : teamWarResolution.mode === "blended"
-        ? `Average of verified, season-matched team WAR values from ${teamWarResolution.sources.map(source => source.source).join(" + ")}.`
-        : `Verified team WAR returned by ${teamWarResolution.sourceLabel}.`;
-  const teamWarScopeLabel = !hasTeamWarDisplay
-    ? getTeamSwarUnavailableReason(teamModelData)
-    : !hasProviderTeamWar
-      ? `WAR est. · provisional record-based estimate · official MLB record ${team.w}–${team.l}; not provider-verified`
-      : teamWarResolution.mode === "blended"
-        ? `Blended sWAR · average of ${teamWarResolution.sources.map(source => source.source).join(" + ")}`
-        : teamWarResolution.mode === "single-source"
-          ? `sWAR · ${teamWarResolution.sourceLabel} only until a second verified same-season Team WAR source is connected`
-          : getTeamSwarUnavailableReason(teamModelData);
+    : "Team WAR unavailable";
+  const teamWarHeadlineLabel = "Team WAR";
+  const teamWarHeadlineTitle = hasTeamWarDisplay
+    ? `Verified Team WAR from ${teamWarResolution.sourceLabel}.`
+    : "Team WAR unavailable";
+  const teamWarScopeLabel = hasTeamWarDisplay
+    ? `Team WAR · ${teamWarResolution.sourceLabel}`
+    : "Team WAR unavailable";
   const divisionWarData = useMemo(() => {
     const providerRows = (
       Array.isArray(teamModelData?.divisionTeams)
@@ -4177,27 +4165,9 @@ function OverviewPage({
         pitchingWAR: row.pitchingWAR == null ? null : Number(row.pitchingWAR),
       }))
       .sort((a, b) => b.totalWAR - a.totalWAR);
-    if (providerRows.length) return providerRows;
-    return Object.values(TEAMS)
-      .filter(item => item.div === team.div)
-      .map(item => {
-        const standings = liveTeamData?.byAbbr?.[item.abbr]?.standings;
-        const totalWAR = estimateTeamWarFromRecord(standings || item);
-        return totalWAR == null
-          ? null
-          : {
-              team: item.abbr,
-              teamName: item.name,
-              totalWAR,
-              offensiveWAR: null,
-              defensiveWAR: null,
-            };
-      })
-      .filter(Boolean)
-      .sort((a, b) => b.totalWAR - a.totalWAR);
+    return providerRows;
   }, [teamModelData?.divisionTeams, liveTeamData, team.div]);
-  const divisionWarIsEstimated =
-    divisionWarData.length > 0 && !teamModelData?.divisionTeams?.length;
+  const divisionWarIsEstimated = false;
   const formatDivisionWar = value =>
     value == null || !Number.isFinite(Number(value))
       ? "—"
@@ -4245,10 +4215,7 @@ function OverviewPage({
   const liveTeamAggregateRows = Object.values(liveTeamData?.byAbbr || {})
     .map(row => row?.standings)
     .filter(Boolean);
-  const derivedTeamWarComponents = estimateTeamWarComponentsFromRuns(
-    team,
-    liveTeamAggregateRows
-  );
+  const derivedTeamWarComponents = { offenseWar: null, defenseWar: null, population: 0 };
   const providerOffenseWar = finiteMetric(
     teamModelData?.advancedMetrics?.offenseWar
   );
@@ -4712,16 +4679,10 @@ function OverviewPage({
       liveTeamDataUpdatedAt,
       teamPlayersUpdatedAt,
       teamBattedBallData,
-      teamWarDisplay: hasTeamWarDisplay
-        ? hasProviderTeamWar
-          ? providerTeamWar
-          : provisionalTeamWar
-        : null,
+      teamWarDisplay: hasTeamWarDisplay ? providerTeamWar : null,
       teamWarDisplaySource: hasProviderTeamWar
         ? teamModelData?.source
-        : hasTeamWarDisplay
-          ? "MLB Stats API standings · provisional record-based estimate"
-          : null,
+        : null,
       teamWarDisplayFreshness: hasProviderTeamWar
         ? teamModelData?.freshness
         : hasTeamWarDisplay
@@ -4791,7 +4752,7 @@ function OverviewPage({
         .replace(/[^a-z0-9]+/gi, "-")
         .replace(/^-|-$/g, "")
         .toLowerCase();
-      pdf.save(`skip-${safeTeamName}-overview-${SEASON}.pdf`);
+      pdf.save(`skip-${safeTeamName}-overview-${CURRENT_SEASON}.pdf`);
       setPdfExportState("ready");
       window.setTimeout(
         () =>
@@ -6758,13 +6719,7 @@ function OverviewPage({
               sub: (
                 <div>
                   <OverviewSourceBadge
-                    provider={
-                      !hasProviderTeamWar
-                        ? "Record-based estimate"
-                        : teamWarResolution.mode === "blended"
-                          ? "Blended WAR"
-                          : "Team WAR source"
-                    }
+                    provider={hasProviderTeamWar ? "Approved Team WAR snapshot" : "Team WAR unavailable"}
                     status={
                       hasProviderTeamWar ? fanGraphsHealthStatus : "warning"
                     }
@@ -6820,9 +6775,9 @@ function OverviewPage({
               · {modelFreshness}
             </span>
             <span>
-              Playoff odds: {playoffOddsSource} · {teamWarHeadlineLabel}:{" "}
+              Playoff odds: {playoffOddsSource} · {teamWarHeadlineLabel}: {" "}
               {!hasProviderTeamWar
-                ? "provisional record-based estimate; not provider-verified"
+                ? "unavailable"
                 : teamWarResolution.mode === "blended"
                   ? `average of ${teamWarResolution.sources.length} verified sources`
                   : humanizeFeedStatus(
@@ -7040,7 +6995,7 @@ function OverviewPage({
               })}
             >
               {divisionWarIsEstimated ? (
-                "Estimated from each division team's official MLB record using the same replacement-level baseline as Team WAR est.; not provider WAR."
+                "No approved stored Team WAR snapshot is available."
               ) : teamModelData?.access === "authorization-required" ? (
                 "Authorized Team WAR source not connected."
               ) : teamModelData?.providerBlocked ? (
@@ -7239,7 +7194,7 @@ function OverviewPage({
             >
               {calculatedModelSource === "MLB Stats API · calculated" ||
               pythagoreanWinsValue != null
-                ? `MLB calculated · pace: record · pythag: RS/RA · Team WAR: ${hasProviderTeamWar ? "provider-backed" : "record estimate"} · component WAR: ${providerOffenseWar != null || providerDefenseWar != null ? "provider-backed" : "runs estimate"}`
+                ? `MLB calculated · pace: record · pythag: RS/RA · Team WAR: ${hasProviderTeamWar ? "approved snapshot" : "unavailable"} · component WAR: ${providerOffenseWar != null || providerDefenseWar != null ? "provider-backed" : "unavailable"}`
                 : `Authorized model source · ${modelFreshness}`}{" "}
               · {teamSavantDisplayData?.source || "Baseball Savant"} ·{" "}
               <SavantFreshnessText data={teamSavantDisplayData} />

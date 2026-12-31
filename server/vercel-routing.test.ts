@@ -147,9 +147,17 @@ describe("Vercel API routing", () => {
 
     expect(routesSource).toContain('import("./mlb-warehouse.js")');
     expect(routesSource).toContain('"/api/mlb-warehouse"');
-    expect(vercelSource).toContain('"server/db.ts"');
-    expect(vercelSource).toContain('"server/mlb-warehouse/**"');
-    expect(vercelSource).toContain('"drizzle/**"');
-  });
+    const includeFiles =
+      JSON.parse(vercelSource).functions["api/[...path].ts"].includeFiles;
+    expect(typeof includeFiles).toBe("string");
+    expect(includeFiles).toMatch(/^\{.*\}$/);
+    for (const pattern of [
+      "server/db.ts",
+      "server/mlb-warehouse/**",
+      "server/data/lahman/**",
+      "drizzle/**",
+    ]) {
+      expect(includeFiles).toContain(pattern);
+    }
   });
 });
