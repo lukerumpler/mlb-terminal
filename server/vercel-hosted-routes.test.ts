@@ -3,34 +3,23 @@ import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
 const scheduledEndpoints = [
+  ["refresh-savant", "scheduledSavantRefresh", "scheduled-savant-refresh"],
   [
-    "/api/scheduled/refresh-savant",
-    "api/scheduled/refresh-savant.ts",
-    "scheduledSavantRefresh",
-    "scheduled-savant-refresh",
-  ],
-  [
-    "/api/scheduled/cleanup-cache-telemetry",
-    "api/scheduled/cleanup-cache-telemetry.ts",
+    "cleanup-cache-telemetry",
     "scheduledCacheTelemetryCleanup",
     "scheduled-cache-telemetry-cleanup",
   ],
-  [
-    "/api/scheduled/ingest-mlb",
-    "api/scheduled/ingest-mlb.ts",
-    "scheduledIngestMlb",
-    "scheduled-ingest-mlb",
-  ],
-  [
-    "/api/scheduled/snapshot-stats",
-    "api/scheduled/snapshot-stats.ts",
-    "scheduledSnapshotStats",
-    "scheduled-snapshot-stats",
-  ],
+  ["ingest-mlb", "scheduledIngestMlb", "scheduled-ingest-mlb"],
+  ["snapshot-stats", "scheduledSnapshotStats", "scheduled-snapshot-stats"],
+  ["daily-uptime-monitor", "scheduledDailyUptimeMonitor", "uptime-monitor"],
 ] as const;
 
 const catchAllSource = readFileSync(
   resolve(process.cwd(), "api/[...path].ts"),
+  "utf8"
+);
+const scheduledRouteSource = readFileSync(
+  resolve(process.cwd(), "api/scheduled/[task].ts"),
   "utf8"
 );
 const vercelConfig = JSON.parse(
@@ -50,22 +39,39 @@ describe("Vercel hosted routes", () => {
   });
 
   it.each(scheduledEndpoints)(
-    "%s has a dedicated POST-only Vercel function with server files included",
-    (_path, functionFile, handlerReference, moduleName) => {
-      const source = readFileSync(resolve(process.cwd(), functionFile), "utf8");
-      expect(source).toContain(handlerReference);
-      expect(source).toContain(`from "../../server/api/${moduleName}.js"`);
-      expect(source).toContain('req.method !== "POST"');
-      expect(source).toContain("res.status(405)");
-
-      const config = vercelConfig.functions[functionFile];
-      expect(config?.maxDuration).toBe(60);
-      expect(config?.includeFiles).toContain("server/db.ts");
-      expect(config?.includeFiles).toContain("server/mlb-warehouse/**");
-      expect(config?.includeFiles).toContain("drizzle/**");
-      expect(config?.includeFiles?.length).toBeLessThanOrEqual(256);
+    "/api/scheduled/%s dispatches to the intended handler",
+    (taskName, handlerReference, moduleName) => {
+      expect(scheduledRouteSource).toContain(`"${taskName}":`);
+      expect(scheduledRouteSource).toContain(handlerReference);
+      expect(scheduledRouteSource).toContain(
+        `from "../../server/api/${moduleName}.js"`
+      );
     }
   );
+
+  it("rejects non-POST requests before dispatching any scheduled task", () => {
+    expect(scheduledRouteSource).toContain('req.method !== "POST"');
+    expect(scheduledRouteSource).toContain('res.setHeader("Allow", "POST")');
+    expect(scheduledRouteSource).toContain("res.status(405)");
+  });
+
+  it("uses one configured scheduled function instead of one function per URL", () => {
+    const functionFile = "api/scheduled/[task].ts";
+    const config = vercelConfig.functions[functionFile];
+    expect(config?.maxDuration).toBe(60);
+    expect(config?.includeFiles).toContain("server/db.ts");
+    expect(config?.includeFiles).toContain("server/_core/**");
+    expect(config?.includeFiles).toContain("server/mlb-warehouse/**");
+    expect(config?.includeFiles).toContain("server/data/lahman/**");
+    expect(config?.includeFiles).toContain("drizzle/**");
+    expect(config?.includeFiles?.length).toBeLessThanOrEqual(256);
+
+    for (const [taskName] of scheduledEndpoints) {
+      expect(
+        vercelConfig.functions[`api/scheduled/${taskName}.ts`]
+      ).toBeUndefined();
+    }
+  });
 
   it("keeps the existing catch-all function for other secondary routes", () => {
     expect(vercelConfig.functions["api/[...path].ts"]?.maxDuration).toBe(60);

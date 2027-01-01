@@ -21,24 +21,9 @@
     "api/uptime-monitor.ts": {
       "maxDuration": 60
     },
-    "api/scheduled/daily-uptime-monitor.ts": {
-      "maxDuration": 60
-    },
-    "api/scheduled/refresh-savant.ts": {
+    "api/scheduled/[task].ts": {
       "maxDuration": 60,
-      "includeFiles": "{server/db.ts,server/mlb-warehouse/**,server/data/lahman/**,drizzle/**}"
-    },
-    "api/scheduled/cleanup-cache-telemetry.ts": {
-      "maxDuration": 60,
-      "includeFiles": "{server/db.ts,server/mlb-warehouse/**,server/data/lahman/**,drizzle/**}"
-    },
-    "api/scheduled/ingest-mlb.ts": {
-      "maxDuration": 60,
-      "includeFiles": "{server/db.ts,server/mlb-warehouse/**,server/data/lahman/**,drizzle/**}"
-    },
-    "api/scheduled/snapshot-stats.ts": {
-      "maxDuration": 60,
-      "includeFiles": "{server/db.ts,server/mlb-warehouse/**,server/data/lahman/**,drizzle/**}"
+      "includeFiles": "{server/db.ts,server/_core/**,server/mlb-warehouse/**,server/data/lahman/**,drizzle/**}"
     },
     "api/[...path].ts": {
       "maxDuration": 60,

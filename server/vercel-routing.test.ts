@@ -80,13 +80,13 @@ describe("Vercel API routing", () => {
     expect(source).toContain("result: { data: { json: null } }");
   });
 
-  it("gives uptime monitoring dedicated serverless entries outside the heavyweight catch-all", () => {
+  it("keeps uptime monitoring outside the heavyweight catch-all and shares its scheduled function", () => {
     const dashboardSource = readFileSync(
       resolve(process.cwd(), "api/uptime-monitor.ts"),
       "utf8"
     );
     const scheduledSource = readFileSync(
-      resolve(process.cwd(), "api/scheduled/daily-uptime-monitor.ts"),
+      resolve(process.cwd(), "api/scheduled/[task].ts"),
       "utf8"
     );
 
@@ -95,6 +95,7 @@ describe("Vercel API routing", () => {
     expect(scheduledSource).toContain(
       'from "../../server/api/uptime-monitor.js"'
     );
+    expect(scheduledSource).toContain('"daily-uptime-monitor":');
     expect(scheduledSource).toContain("scheduledDailyUptimeMonitor");
   });
 
