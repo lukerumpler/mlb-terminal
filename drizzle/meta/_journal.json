@@ -57,6 +57,13 @@
       "when": 1793049141882,
       "tag": "0007_mlb_season_stat_snapshots",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "5",
+      "when": 1798674891272,
+      "tag": "0008_nervous_spacker_dave",
+      "breakpoints": true
     }
   ]
 }

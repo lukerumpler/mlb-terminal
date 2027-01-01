@@ -20,15 +20,14 @@ describe("playoff odds integrity", () => {
     expect(overviewSource).not.toContain("simulationCount");
     expect(overviewSource).toContain("Provider unavailable");
     expect(overviewSource).toContain("MLB Stats API");
-    expect(overviewSource).toContain("FanGraphs");
     expect(overviewSource).toContain("Provider unavailable");
-    expect(overviewSource).toContain("Playoff odds and Team WAR are shown only when FanGraphs returns a source-backed team-specific value");
+    expect(overviewSource).toContain("Team WAR is shown only when an authorized provider returns a source-backed team-specific value");
     expect(overviewSource).toContain("Current win pace and Pythagorean pace are calculated from verified MLB standings");
     expect(overviewSource).not.toContain("calculated playoff proxy");
     expect(overviewSource).not.toContain("calculatedPlayoffOdds");
   });
 
-  it("accepts only a finite FanGraphs percentage in the inclusive 0–100 range", () => {
+  it("accepts only a finite source-backed percentage in the inclusive 0–100 range", () => {
     expect(resolveVerifiedPlayoffOdds(54.3)).toBe(54.3);
     expect(resolveVerifiedPlayoffOdds(0)).toBe(0);
     expect(resolveVerifiedPlayoffOdds(100)).toBe(100);

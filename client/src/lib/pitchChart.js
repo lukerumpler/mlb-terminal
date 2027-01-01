@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback } from "react";
 
 // Live pitch-charting tool (Roadmap #8) — a manual data-entry aid for
 // someone charting a game in person, not a stats-aggregator feature like
@@ -8,23 +8,29 @@ import { useState, useEffect, useCallback } from 'react';
 // exported and unit-tested directly, no DOM needed) and a stateful-hook
 // half (usePitchChart), same shape as lib/watchlist.js's useWatchlist().
 
-const STORAGE_KEY = 'skip-pitch-chart';
-const EVENT = 'skip-pitch-chart-change';
+const STORAGE_KEY = "skip-pitch-chart";
+const EVENT = "skip-pitch-chart-change";
 
 function uid() {
-  return 'pc' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+  return (
+    "pc" + Date.now().toString(36) + Math.random().toString(36).slice(2, 8)
+  );
 }
 
 export function emptySession() {
   return {
     id: uid(),
     createdAt: Date.now(),
-    pitcherName: '', pitcherThrows: 'R',
-    batterName: '', batterBats: 'R',
-    inning: 1, outs: 0,
-    balls: 0, strikes: 0,
-    currentPitches: [],   // pitches in the in-progress at-bat, newest last
-    atBats: [],           // completed at-bats this session, newest first
+    pitcherName: "",
+    pitcherThrows: "R",
+    batterName: "",
+    batterBats: "R",
+    inning: 1,
+    outs: 0,
+    balls: 0,
+    strikes: 0,
+    currentPitches: [], // pitches in the in-progress at-bat, newest last
+    atBats: [], // completed at-bats this session, newest first
   };
 }
 
@@ -32,16 +38,22 @@ function load() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     const parsed = raw ? JSON.parse(raw) : null;
-    if (!parsed || typeof parsed !== 'object') return emptySession();
+    if (!parsed || typeof parsed !== "object") return emptySession();
     // Merge over a fresh emptySession() rather than trusting the stored
     // shape outright, so an older/partial session from a prior version of
     // this tool doesn't crash the UI on a missing field.
     return { ...emptySession(), ...parsed, id: parsed.id || uid() };
-  } catch { return emptySession(); } // private browsing / storage disabled — degrade to a fresh session
+  } catch {
+    return emptySession();
+  } // private browsing / storage disabled — degrade to a fresh session
 }
 
 function persist(session) {
-  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(session)); } catch { /* best effort */ }
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(session));
+  } catch {
+    /* best effort */
+  }
 }
 
 // Archives whatever's sitting in currentPitches into atBats under the given
@@ -57,23 +69,33 @@ function persist(session) {
 // dropping it loses more than a generic-but-true label costs.
 export function closeCurrentAtBat(session, outcome) {
   if (session.currentPitches.length === 0) {
-    return { ...session, balls:0, strikes:0 };
+    return { ...session, balls: 0, strikes: 0 };
   }
   const closedAtBat = {
-    id:uid(), batterName:session.batterName, pitcherName:session.pitcherName,
-    pitches:session.currentPitches, outcome, closedAt:Date.now(),
+    id: uid(),
+    batterName: session.batterName,
+    pitcherName: session.pitcherName,
+    pitches: session.currentPitches,
+    outcome,
+    closedAt: Date.now(),
   };
-  return { ...session, balls:0, strikes:0, currentPitches:[], atBats:[closedAtBat, ...session.atBats] };
+  return {
+    ...session,
+    balls: 0,
+    strikes: 0,
+    currentPitches: [],
+    atBats: [closedAtBat, ...session.atBats],
+  };
 }
 
 export const RESULTS = [
-  { key:'ball',       lbl:'Ball' },
-  { key:'called',     lbl:'Called Strike' },
-  { key:'swinging',   lbl:'Swinging Strike' },
-  { key:'foul',       lbl:'Foul' },
-  { key:'inplay_out', lbl:'In Play — Out' },
-  { key:'inplay_hit', lbl:'In Play — Hit' },
-  { key:'hbp',        lbl:'Hit By Pitch' },
+  { key: "ball", lbl: "Ball" },
+  { key: "called", lbl: "Called Strike" },
+  { key: "swinging", lbl: "Swinging Strike" },
+  { key: "foul", lbl: "Foul" },
+  { key: "inplay_out", lbl: "In Play — Out" },
+  { key: "inplay_hit", lbl: "In Play — Hit" },
+  { key: "hbp", lbl: "Hit By Pitch" },
 ];
 
 // A "swing" for whiff-rate purposes — anything the batter offered at.
@@ -139,27 +161,31 @@ export function summarizePitches(pitchesOrSession) {
 // verified directly rather than only indirectly through UI interaction.
 export function applyResult(balls, strikes, resultKey) {
   switch (resultKey) {
-    case 'ball': {
+    case "ball": {
       const b = balls + 1;
-      return b >= 4 ? { balls:b, strikes, endsAtBat:true, outcome:'Walk' } : { balls:b, strikes, endsAtBat:false, outcome:null };
+      return b >= 4
+        ? { balls: b, strikes, endsAtBat: true, outcome: "Walk" }
+        : { balls: b, strikes, endsAtBat: false, outcome: null };
     }
-    case 'called':
-    case 'swinging': {
+    case "called":
+    case "swinging": {
       const s = strikes + 1;
-      return s >= 3 ? { balls, strikes:s, endsAtBat:true, outcome:'Strikeout' } : { balls, strikes:s, endsAtBat:false, outcome:null };
+      return s >= 3
+        ? { balls, strikes: s, endsAtBat: true, outcome: "Strikeout" }
+        : { balls, strikes: s, endsAtBat: false, outcome: null };
     }
-    case 'foul': {
+    case "foul": {
       const s = strikes < 2 ? strikes + 1 : strikes; // a foul with 2 strikes stays at 2, never a 3rd strike
-      return { balls, strikes:s, endsAtBat:false, outcome:null };
+      return { balls, strikes: s, endsAtBat: false, outcome: null };
     }
-    case 'inplay_out':
-      return { balls, strikes, endsAtBat:true, outcome:'In Play — Out' };
-    case 'inplay_hit':
-      return { balls, strikes, endsAtBat:true, outcome:'In Play — Hit' };
-    case 'hbp':
-      return { balls, strikes, endsAtBat:true, outcome:'Hit By Pitch' };
+    case "inplay_out":
+      return { balls, strikes, endsAtBat: true, outcome: "In Play — Out" };
+    case "inplay_hit":
+      return { balls, strikes, endsAtBat: true, outcome: "In Play — Hit" };
+    case "hbp":
+      return { balls, strikes, endsAtBat: true, outcome: "Hit By Pitch" };
     default:
-      return { balls, strikes, endsAtBat:false, outcome:null };
+      return { balls, strikes, endsAtBat: false, outcome: null };
   }
 }
 
@@ -172,15 +198,18 @@ export function usePitchChart() {
     return () => window.removeEventListener(EVENT, onChange);
   }, []);
 
-  const commit = useCallback((next) => {
+  const commit = useCallback(next => {
     persist(next);
     setSession(next);
     window.dispatchEvent(new Event(EVENT));
   }, []);
 
-  const setField = useCallback((patch) => {
-    commit({ ...load(), ...patch });
-  }, [commit]);
+  const setField = useCallback(
+    patch => {
+      commit({ ...load(), ...patch });
+    },
+    [commit]
+  );
 
   // The one entry point that actually logs a pitch. zone/type may be null
   // (a charter can log a result without having picked a zone or type yet —
@@ -203,16 +232,28 @@ export function usePitchChart() {
     };
     const pitches = [...cur.currentPitches, pitch];
 
-    if (!endsAtBat) {
-      commit({ ...cur, balls, strikes, currentPitches:pitches });
-      return;
-    }
-    const closedAtBat = {
-      id:uid(), batterName:cur.batterName, pitcherName:cur.pitcherName,
-      pitches, outcome, closedAt:Date.now(),
-    };
-    commit({ ...cur, balls:0, strikes:0, currentPitches:[], atBats:[closedAtBat, ...cur.atBats] });
-  }, [commit]);
+      if (!endsAtBat) {
+        commit({ ...cur, balls, strikes, currentPitches: pitches });
+        return;
+      }
+      const closedAtBat = {
+        id: uid(),
+        batterName: cur.batterName,
+        pitcherName: cur.pitcherName,
+        pitches,
+        outcome,
+        closedAt: Date.now(),
+      };
+      commit({
+        ...cur,
+        balls: 0,
+        strikes: 0,
+        currentPitches: [],
+        atBats: [closedAtBat, ...cur.atBats],
+      });
+    },
+    [commit]
+  );
 
   // Corrects a mis-tap: drops the most recently logged pitch from the
   // in-progress at-bat and restores the count to what it was immediately
@@ -226,8 +267,13 @@ export function usePitchChart() {
     const cur = load();
     if (cur.currentPitches.length === 0) return;
     const last = cur.currentPitches[cur.currentPitches.length - 1];
-    const [balls, strikes] = (last.countBefore || '0-0').split('-').map(Number);
-    commit({ ...cur, balls: balls || 0, strikes: strikes || 0, currentPitches: cur.currentPitches.slice(0, -1) });
+    const [balls, strikes] = (last.countBefore || "0-0").split("-").map(Number);
+    commit({
+      ...cur,
+      balls: balls || 0,
+      strikes: strikes || 0,
+      currentPitches: cur.currentPitches.slice(0, -1),
+    });
   }, [commit]);
 
   // Manually closes the current at-bat even if the count didn't force it
@@ -235,14 +281,18 @@ export function usePitchChart() {
   // recovery, etc.). A no-op beyond resetting the count if nothing's been
   // logged yet for this at-bat.
   const newAtBat = useCallback(() => {
-    commit(closeCurrentAtBat(load(), 'Ended manually'));
+    commit(closeCurrentAtBat(load(), "Ended manually"));
   }, [commit]);
 
   const recordOut = useCallback(() => {
     const cur = load();
     const outs = cur.outs + 1;
     if (outs >= 3) {
-      commit({ ...closeCurrentAtBat(cur, 'Inning ended'), outs:0, inning:cur.inning + 1 });
+      commit({
+        ...closeCurrentAtBat(cur, "Inning ended"),
+        outs: 0,
+        inning: cur.inning + 1,
+      });
     } else {
       commit({ ...cur, outs });
     }
@@ -250,12 +300,16 @@ export function usePitchChart() {
 
   const advanceInning = useCallback(() => {
     const cur = load();
-    commit({ ...closeCurrentAtBat(cur, 'Inning ended'), inning:cur.inning + 1, outs:0 });
+    commit({
+      ...closeCurrentAtBat(cur, "Inning ended"),
+      inning: cur.inning + 1,
+      outs: 0,
+    });
   }, [commit]);
 
   const resetCount = useCallback(() => {
     const cur = load();
-    commit({ ...cur, balls:0, strikes:0 });
+    commit({ ...cur, balls: 0, strikes: 0 });
   }, [commit]);
 
   const newSession = useCallback(() => {

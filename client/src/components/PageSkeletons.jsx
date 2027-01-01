@@ -121,9 +121,31 @@ export function RosterInsightsTableSkeleton() {
   );
 }
 
-export function PlayerProfileSkeleton() {
+export function SettingsPageSkeleton() {
   return (
-    <div className="skip-profile-skeleton" role="status" aria-live="polite" aria-label="Loading player profile" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+    <section className="skip-settings-skeleton skip-settings-skeleton-before-fade" role="status" aria-live="polite" aria-busy="true" aria-label="Loading settings" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+      <div className="skip-settings-skeleton-header" style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 16, padding: '4px 2px' }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 8, flex: 1 }}>
+          <SkeletonLine width="28%" height={9} />
+          <SkeletonLine width="42%" height={22} />
+          <SkeletonLine width="64%" height={10} />
+        </div>
+        <SkeletonLine width={92} height={26} />
+      </div>
+      <div className="skip-settings-skeleton-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 14 }}>
+        <SkeletonPanel titleWidth="30%" rows={4} height={214} />
+        <SkeletonPanel titleWidth="34%" rows={4} height={214} />
+        <SkeletonPanel titleWidth="28%" rows={5} height={236} />
+        <SkeletonPanel titleWidth="36%" rows={5} height={236} />
+      </div>
+      <div style={sans({ fontSize: 10, color: C.text3, textAlign: 'center' })}>Loading preferences, data sources, and workspace settings…</div>
+    </section>
+  );
+}
+
+export function PlayerProfileSkeleton({ beforeFade = false }) {
+  return (
+    <div className={beforeFade ? 'skip-profile-skeleton skip-profile-skeleton-before-fade' : 'skip-profile-skeleton'} role="status" aria-live="polite" aria-label="Loading player profile" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
       <div className="skip-profile-skeleton-hero" style={{ display: 'flex', gap: 16, padding: '16px 4px', alignItems: 'center', background: C.surface, border: `1px solid ${C.border}`, borderRadius: 12 }}>
         <SkeletonBlock width={88} height={110} radius={10} />
         <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 9 }}>

@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
-import { C, px, sans } from '../constants/colors.js';
+import { C, px, sans, Z_INDEX } from '../constants/colors.js';
 import { PROSPECT_BATTERS, PROSPECT_PITCHERS, TEAMS } from '../constants/data.js';
 import { filterActivePlayerSearchResults, searchPlayers } from '../api/mlb.js';
 import { routeNaturalLanguageSearch } from '../api/naturalSearch.js';
@@ -157,7 +157,7 @@ export default function CommandPalette({ onNavigate, onOpenProspect, onClose }) 
   };
 
   return (
-    <div onClick={onClose} role="presentation" style={{ position:'fixed', inset:0, background:'rgba(0,0,0,.45)', zIndex:300, display:'flex', alignItems:'flex-start', justifyContent:'center', padding:'12vh 16px' }}>
+    <div onClick={onClose} role="presentation" style={{ position:'fixed', inset:0, background:'rgba(0,0,0,.45)', zIndex:Z_INDEX.commandPalette, display:'flex', alignItems:'flex-start', justifyContent:'center', padding:'12vh 16px' }}>
       <div onClick={e => e.stopPropagation()} role="dialog" aria-modal="true" aria-label="Command palette" style={{ width:'min(560px, 100%)', background:C.surface, borderRadius:12, border:`0.5px solid ${C.border}`, boxShadow:'0 24px 60px rgba(0,0,0,.4)', overflow:'hidden' }}>
         <div style={{ display:'flex', alignItems:'center', gap:8, padding:'0 10px 0 16px', borderBottom:`0.5px solid ${C.border}` }}>
           <span aria-hidden="true" style={{ color:C.amber, fontSize:16 }}>⌕</span>

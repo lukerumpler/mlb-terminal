@@ -4,14 +4,57 @@ import { PITCH_TYPES, pitchColor } from '../constants/pitchTypes.js';
 import { usePitchChart, RESULTS, summarizePitches } from '../lib/pitchChart.js';
 import { Panel, Badge } from './atoms.jsx';
 
-const fieldLabel = { display:'block', ...sans({ fontSize:9.5, fontWeight:700, color:C.text3, textTransform:'uppercase', letterSpacing:'.04em', marginBottom:3 }) };
-const fieldInput = { width:'100%', height:32, padding:'0 9px', border:`1px solid ${C.border}`, borderRadius:7, fontSize:12, fontFamily:"'Plus Jakarta Sans',sans-serif", background:C.surface, color:C.text, boxSizing:'border-box' };
-const btnGhost = { padding:'6px 11px', borderRadius:7, border:`1px solid ${C.border}`, background:C.surface, color:C.text2, cursor:'pointer', ...sans({ fontSize:10.5, fontWeight:700 }), whiteSpace:'nowrap' };
-const btnPrimary = { padding:'6px 11px', borderRadius:7, border:`1px solid ${C.amber}`, background:C.amber, color:'#fff', cursor:'pointer', ...sans({ fontSize:10.5, fontWeight:700 }), whiteSpace:'nowrap' };
-const sideToggle = (active) => ({
-  padding:'5px 10px', borderRadius:6, border:`1px solid ${active ? C.amber : C.border}`,
-  background: active ? C.amberSoft : C.surface, color: active ? C.amberDark : C.text2,
-  cursor:'pointer', ...sans({ fontSize:10.5, fontWeight:700 }),
+const fieldLabel = {
+  display: "block",
+  ...sans({
+    fontSize: 9.5,
+    fontWeight: 700,
+    color: C.text3,
+    textTransform: "uppercase",
+    letterSpacing: ".04em",
+    marginBottom: 3,
+  }),
+};
+const fieldInput = {
+  width: "100%",
+  height: 32,
+  padding: "0 9px",
+  border: `1px solid ${C.border}`,
+  borderRadius: 7,
+  fontSize: 12,
+  fontFamily: "'Plus Jakarta Sans',sans-serif",
+  background: C.surface,
+  color: C.text,
+  boxSizing: "border-box",
+};
+const btnGhost = {
+  padding: "6px 11px",
+  borderRadius: 7,
+  border: `1px solid ${C.border}`,
+  background: C.surface,
+  color: C.text2,
+  cursor: "pointer",
+  ...sans({ fontSize: 10.5, fontWeight: 700 }),
+  whiteSpace: "nowrap",
+};
+const btnPrimary = {
+  padding: "6px 11px",
+  borderRadius: 7,
+  border: `1px solid ${C.amber}`,
+  background: C.amber,
+  color: "#fff",
+  cursor: "pointer",
+  ...sans({ fontSize: 10.5, fontWeight: 700 }),
+  whiteSpace: "nowrap",
+};
+const sideToggle = active => ({
+  padding: "5px 10px",
+  borderRadius: 6,
+  border: `1px solid ${active ? C.amber : C.border}`,
+  background: active ? C.amberSoft : C.surface,
+  color: active ? C.amberDark : C.text2,
+  cursor: "pointer",
+  ...sans({ fontSize: 10.5, fontWeight: 700 }),
 });
 
 // 9-zone core (standard scouting numbering, 1–9 top-left to bottom-right)
@@ -23,7 +66,11 @@ const sideToggle = (active) => ({
 // PlayersPage.jsx a few files away, which documents that distinction for
 // the *other* zone system this app uses).
 const CORE_ZONES = Array.from({ length: 9 }, (_, i) => ({
-  zone: i + 1, x: 50 + (i % 3) * (100 / 3), y: 50 + Math.floor(i / 3) * (100 / 3), w: 100 / 3, h: 100 / 3,
+  zone: i + 1,
+  x: 50 + (i % 3) * (100 / 3),
+  y: 50 + Math.floor(i / 3) * (100 / 3),
+  w: 100 / 3,
+  h: 100 / 3,
 }));
 const OUTER_ZONES = [
   { zone:10, label:'⌜',  x:0,   y:0,   w:50,  h:50  }, // up-and-in corner (as drawn; see mirroring note below)
@@ -53,7 +100,12 @@ function displayX(x, w, mirror) {
 // assistive tech and tests.
 function ZoneGrid({ selected, onTap, mirror = false, ariaPrefix = 'Zone' }) {
   return (
-    <svg viewBox="0 0 200 200" width="100%" height={220} style={{ display:'block', maxWidth:220, margin:'0 auto' }}>
+    <svg
+      viewBox="0 0 200 200"
+      width="100%"
+      height={220}
+      style={{ display: "block", maxWidth: 220, margin: "0 auto" }}
+    >
       {OUTER_ZONES.map(z => (
         <g key={z.zone} role="button" tabIndex={0} aria-label={`${ariaPrefix} ${z.zone}`}
           aria-pressed={selected === z.zone} style={{ cursor:'pointer' }}
@@ -96,26 +148,70 @@ function ZoneGrid({ selected, onTap, mirror = false, ariaPrefix = 'Zone' }) {
 // deeper into the one scenario this tool exists for: keeping up with a
 // live game in person.
 export function atBatsUnchanged(prev, next) {
-  return prev.atBats.length === next.atBats.length && prev.atBats[0]?.id === next.atBats[0]?.id;
+  return (
+    prev.atBats.length === next.atBats.length &&
+    prev.atBats[0]?.id === next.atBats[0]?.id
+  );
 }
 
 const PitchLog = memo(function PitchLog({ atBats }) {
   if (!atBats.length) {
-    return <div style={sans({ fontSize:10.5, color:C.text4 })}>Completed at-bats will appear here.</div>;
+    return (
+      <div style={sans({ fontSize: 10.5, color: C.text4 })}>
+        Completed at-bats will appear here.
+      </div>
+    );
   }
   return (
-    <div style={{ display:'flex', flexDirection:'column', gap:8, maxHeight:320, overflowY:'auto' }}>
+    <div
+      style={{
+        display: "flex",
+        flexDirection: "column",
+        gap: 8,
+        maxHeight: 320,
+        overflowY: "auto",
+      }}
+    >
       {atBats.map(ab => (
-        <div key={ab.id} style={{ border:`0.5px solid ${C.borderLight}`, borderRadius:7, padding:'7px 9px' }}>
-          <div style={{ display:'flex', alignItems:'center', gap:8, marginBottom:5 }}>
-            <span style={sans({ fontSize:11, fontWeight:700, color:C.text })}>
-              {ab.batterName || 'Batter'} <span style={{ color:C.text4, fontWeight:400 }}>vs</span> {ab.pitcherName || 'Pitcher'}
+        <div
+          key={ab.id}
+          style={{
+            border: `0.5px solid ${C.borderLight}`,
+            borderRadius: 7,
+            padding: "7px 9px",
+          }}
+        >
+          <div
+            style={{
+              display: "flex",
+              alignItems: "center",
+              gap: 8,
+              marginBottom: 5,
+            }}
+          >
+            <span
+              style={sans({ fontSize: 11, fontWeight: 700, color: C.text })}
+            >
+              {ab.batterName || "Batter"}{" "}
+              <span style={{ color: C.text4, fontWeight: 400 }}>vs</span>{" "}
+              {ab.pitcherName || "Pitcher"}
             </span>
-            <Badge color={C.slate} bg={C.surface3} border={C.border}>{ab.outcome}</Badge>
-            <span style={{ marginLeft:'auto', ...px({ fontSize:9.5, color:C.text4 }) }}>{ab.pitches.length} pitch{ab.pitches.length === 1 ? '' : 'es'}</span>
+            <Badge color={C.slate} bg={C.surface3} border={C.border}>
+              {ab.outcome}
+            </Badge>
+            <span
+              style={{
+                marginLeft: "auto",
+                ...px({ fontSize: 9.5, color: C.text4 }),
+              }}
+            >
+              {ab.pitches.length} pitch{ab.pitches.length === 1 ? "" : "es"}
+            </span>
           </div>
-          <div style={{ display:'flex', flexWrap:'wrap', gap:5 }}>
-            {ab.pitches.map(p => <PitchBadge key={p.id} pitch={p} />)}
+          <div style={{ display: "flex", flexWrap: "wrap", gap: 5 }}>
+            {ab.pitches.map(p => (
+              <PitchBadge key={p.id} pitch={p} />
+            ))}
           </div>
         </div>
       ))}
@@ -212,7 +308,7 @@ export default function PitchChartTool() {
   const velocityValid = velocityInput.trim() === '' || (Number.isFinite(parsedVelocity) && parsedVelocity > 0 && parsedVelocity < 130);
   const pitchSummaryRows = useMemo(() => summarizePitches(session), [session]);
 
-  const handleLog = (resultKey) => {
+  const handleLog = resultKey => {
     if (selectedZone == null) return;
     logPitch(selectedZone, selectedType, resultKey, {
       velocity: velocityValid ? parsedVelocity : null,
@@ -225,48 +321,102 @@ export default function PitchChartTool() {
   };
 
   return (
-    <div style={{ display:'flex', flexDirection:'column', gap:12 }}>
+    <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
       <Panel title="Pitch Chart Setup" accent={C.amber}>
-        <div style={{ padding:'10px 14px', display:'flex', flexWrap:'wrap', gap:12 }}>
-          <div style={{ flex:'1 1 160px', minWidth:140 }}>
+        <div
+          style={{
+            padding: "10px 14px",
+            display: "flex",
+            flexWrap: "wrap",
+            gap: 12,
+          }}
+        >
+          <div style={{ flex: "1 1 160px", minWidth: 140 }}>
             <label style={fieldLabel}>Pitcher</label>
-            <input list="skip-known-players" value={session.pitcherName} placeholder="Pitcher name"
-              onChange={e => setField({ pitcherName:e.target.value })} style={fieldInput} />
+            <input
+              list="skip-known-players"
+              value={session.pitcherName}
+              placeholder="Pitcher name"
+              onChange={e => setField({ pitcherName: e.target.value })}
+              style={fieldInput}
+            />
           </div>
           <div>
             <label style={fieldLabel}>Throws</label>
-            <div style={{ display:'flex', gap:4 }}>
-              {['R', 'L'].map(s => (
-                <button key={s} style={sideToggle(session.pitcherThrows === s)} onClick={() => setField({ pitcherThrows:s })}>{s}</button>
+            <div style={{ display: "flex", gap: 4 }}>
+              {["R", "L"].map(s => (
+                <button
+                  key={s}
+                  style={sideToggle(session.pitcherThrows === s)}
+                  onClick={() => setField({ pitcherThrows: s })}
+                >
+                  {s}
+                </button>
               ))}
             </div>
           </div>
-          <div style={{ flex:'1 1 160px', minWidth:140 }}>
+          <div style={{ flex: "1 1 160px", minWidth: 140 }}>
             <label style={fieldLabel}>Batter</label>
-            <input list="skip-known-players" value={session.batterName} placeholder="Batter name"
-              onChange={e => setField({ batterName:e.target.value })} style={fieldInput} />
+            <input
+              list="skip-known-players"
+              value={session.batterName}
+              placeholder="Batter name"
+              onChange={e => setField({ batterName: e.target.value })}
+              style={fieldInput}
+            />
           </div>
           <div>
             <label style={fieldLabel}>Bats</label>
-            <div style={{ display:'flex', gap:4 }}>
-              {['R', 'L', 'S'].map(s => (
-                <button key={s} style={sideToggle(session.batterBats === s)} onClick={() => setField({ batterBats:s })}>{s}</button>
+            <div style={{ display: "flex", gap: 4 }}>
+              {["R", "L", "S"].map(s => (
+                <button
+                  key={s}
+                  style={sideToggle(session.batterBats === s)}
+                  onClick={() => setField({ batterBats: s })}
+                >
+                  {s}
+                </button>
               ))}
             </div>
           </div>
         </div>
       </Panel>
 
-      <Panel title="Pitch Chart" accent={C.rust} badge={`${session.atBats.length} at-bat${session.atBats.length === 1 ? '' : 's'} logged`}>
-        <div style={{ padding:'12px 14px', display:'flex', flexDirection:'column', gap:14 }}>
-
+      <Panel
+        title="Pitch Chart"
+        accent={C.rust}
+        badge={`${session.atBats.length} at-bat${session.atBats.length === 1 ? "" : "s"} logged`}
+      >
+        <div
+          style={{
+            padding: "12px 14px",
+            display: "flex",
+            flexDirection: "column",
+            gap: 14,
+          }}
+        >
           {/* Count / outs / inning + controls */}
-          <div style={{ display:'flex', alignItems:'center', gap:16, flexWrap:'wrap' }}>
-            <div style={px({ fontSize:22, fontWeight:800, color:C.text, letterSpacing:'-.02em' })}>
+          <div
+            style={{
+              display: "flex",
+              alignItems: "center",
+              gap: 16,
+              flexWrap: "wrap",
+            }}
+          >
+            <div
+              style={px({
+                fontSize: 22,
+                fontWeight: 800,
+                color: C.text,
+                letterSpacing: "-.02em",
+              })}
+            >
               {session.balls}-{session.strikes}
             </div>
-            <div style={sans({ fontSize:11, color:C.text3 })}>
-              Inning {session.inning} · {session.outs} out{session.outs === 1 ? '' : 's'}
+            <div style={sans({ fontSize: 11, color: C.text3 })}>
+              Inning {session.inning} · {session.outs} out
+              {session.outs === 1 ? "" : "s"}
             </div>
             <div style={{ display:'flex', gap:6, marginLeft:'auto', flexWrap:'wrap' }}>
               <button onClick={undoLastPitch} disabled={session.currentPitches.length === 0}
@@ -279,13 +429,37 @@ export default function PitchChartTool() {
               <button onClick={resetCount} style={btnGhost}>Reset Count</button>
               <button onClick={newAtBat} style={btnGhost}>New At-Bat</button>
               {confirmingNewSession ? (
-                <span style={{ display:'flex', gap:6, alignItems:'center' }}>
-                  <span style={sans({ fontSize:10.5, color:C.rust })}>Archive & start over?</span>
-                  <button onClick={() => { newSession(); setConfirmingNewSession(false); }} style={{ ...btnPrimary, background:C.rust, borderColor:C.rust }}>Confirm</button>
-                  <button onClick={() => setConfirmingNewSession(false)} style={btnGhost}>Cancel</button>
+                <span style={{ display: "flex", gap: 6, alignItems: "center" }}>
+                  <span style={sans({ fontSize: 10.5, color: C.rust })}>
+                    Archive & start over?
+                  </span>
+                  <button
+                    onClick={() => {
+                      newSession();
+                      setConfirmingNewSession(false);
+                    }}
+                    style={{
+                      ...btnPrimary,
+                      background: C.rust,
+                      borderColor: C.rust,
+                    }}
+                  >
+                    Confirm
+                  </button>
+                  <button
+                    onClick={() => setConfirmingNewSession(false)}
+                    style={btnGhost}
+                  >
+                    Cancel
+                  </button>
                 </span>
               ) : (
-                <button onClick={() => setConfirmingNewSession(true)} style={btnPrimary}>New Session</button>
+                <button
+                  onClick={() => setConfirmingNewSession(true)}
+                  style={btnPrimary}
+                >
+                  New Session
+                </button>
               )}
             </div>
           </div>
@@ -324,20 +498,40 @@ export default function PitchChartTool() {
                 </button>
               )}
             </div>
-            <div style={{ flex:'1 1 240px', minWidth:220, display:'flex', flexDirection:'column', gap:10 }}>
+            <div
+              style={{
+                flex: "1 1 240px",
+                minWidth: 220,
+                display: "flex",
+                flexDirection: "column",
+                gap: 10,
+              }}
+            >
               <div>
                 <div style={fieldLabel}>Pitch Type (optional)</div>
-                <div style={{ display:'flex', flexWrap:'wrap', gap:5 }}>
+                <div style={{ display: "flex", flexWrap: "wrap", gap: 5 }}>
                   {PITCH_TYPES.map(pt => (
-                    <button key={pt.code} aria-pressed={selectedType === pt.code}
-                      onClick={() => setSelectedType(pt.code === selectedType ? null : pt.code)}
+                    <button
+                      key={pt.code}
+                      aria-pressed={selectedType === pt.code}
+                      onClick={() =>
+                        setSelectedType(
+                          pt.code === selectedType ? null : pt.code
+                        )
+                      }
                       style={{
-                        padding:'5px 9px', borderRadius:6,
-                        border:`1.5px solid ${selectedType === pt.code ? pitchColor(pt.code) : C.border}`,
-                        background: selectedType === pt.code ? pitchColor(pt.code) : C.surface,
-                        color: selectedType === pt.code ? '#fff' : C.text2,
-                        cursor:'pointer', ...sans({ fontSize:10.5, fontWeight:700 }),
-                      }}>
+                        padding: "5px 9px",
+                        borderRadius: 6,
+                        border: `1.5px solid ${selectedType === pt.code ? pitchColor(pt.code) : C.border}`,
+                        background:
+                          selectedType === pt.code
+                            ? pitchColor(pt.code)
+                            : C.surface,
+                        color: selectedType === pt.code ? "#fff" : C.text2,
+                        cursor: "pointer",
+                        ...sans({ fontSize: 10.5, fontWeight: 700 }),
+                      }}
+                    >
                       {pt.name}
                     </button>
                   ))}
@@ -380,10 +574,14 @@ export default function PitchChartTool() {
           <div>
             <div style={fieldLabel}>Current At-Bat</div>
             {session.currentPitches.length === 0 ? (
-              <div style={sans({ fontSize:10.5, color:C.text4 })}>No pitches logged yet this at-bat.</div>
+              <div style={sans({ fontSize: 10.5, color: C.text4 })}>
+                No pitches logged yet this at-bat.
+              </div>
             ) : (
-              <div style={{ display:'flex', flexWrap:'wrap', gap:5 }}>
-                {session.currentPitches.map(p => <PitchBadge key={p.id} pitch={p} />)}
+              <div style={{ display: "flex", flexWrap: "wrap", gap: 5 }}>
+                {session.currentPitches.map(p => (
+                  <PitchBadge key={p.id} pitch={p} />
+                ))}
               </div>
             )}
           </div>

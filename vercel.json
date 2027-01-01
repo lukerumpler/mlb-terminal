@@ -21,12 +21,13 @@
     "api/uptime-monitor.ts": {
       "maxDuration": 60
     },
-    "api/scheduled/daily-uptime-monitor.ts": {
-      "maxDuration": 60
+    "api/scheduled/[task].ts": {
+      "maxDuration": 60,
+      "includeFiles": "{server/db.ts,server/_core/**,server/mlb-warehouse/**,server/data/lahman/**,drizzle/**}"
     },
     "api/[...path].ts": {
       "maxDuration": 60,
-      "includeFiles": "server/data/lahman/**"
+      "includeFiles": "{server/db.ts,server/mlb-warehouse/**,server/data/lahman/**,server/data-foundation/**,drizzle/**}"
     },
     "api/news.js": {
       "maxDuration": 15

@@ -92,6 +92,28 @@ describe.skipIf(!baseUrl || smokeSkipped)(
       expect(body.error ?? "").not.toMatch(/unknown api route/i);
     });
 
+    it("routes the WAR snapshot export endpoint", async () => {
+      const season = new Date().getUTCFullYear();
+      const response = await fetchSmokePath(
+        `/api/war-snapshots?scope=player&season=${season}`
+      );
+      if (isProtectedResponse(response)) return;
+      expect(response.status).not.toBe(404);
+      expectJsonContentType(response);
+    });
+
+    it.each([
+      "/api/scheduled/refresh-savant",
+      "/api/scheduled/cleanup-cache-telemetry",
+      "/api/scheduled/ingest-mlb",
+      "/api/scheduled/snapshot-stats",
+    ])("routes scheduled endpoint %s and rejects GET", async path => {
+      const response = await fetchSmokePath(path);
+      if (isProtectedResponse(response)) return;
+      expect(response.status).toBe(405);
+      expectJsonContentType(response);
+    });
+
     it("sends baseline security headers", async () => {
       const response = await fetchSmokePath("/api/health");
       if (isProtectedResponse(response)) return;

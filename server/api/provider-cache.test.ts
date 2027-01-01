@@ -4,14 +4,14 @@ const { readDurableCache, writeDurableCache } = vi.hoisted(() => ({
   readDurableCache: vi.fn().mockResolvedValue(null),
   writeDurableCache: vi.fn().mockResolvedValue(false),
 }));
-vi.mock('../durable-cache', () => ({ readDurableCache, writeDurableCache }));
+vi.mock("../durable-cache", () => ({ readDurableCache, writeDurableCache }));
 
 import fangraphsHandler, {
   __resetFanGraphsProviderStateForTests,
   parseBaseballReferenceTeamWarHtml,
 } from "./fangraphs-models.js";
 import savantHandler, { __resetSavantStateForTests } from "./savant.js";
-import ncaaHandler from "./ncaa.js";
+import ncaaHandler, { __resetNcaaProxyStateForTests } from "./ncaa.js";
 
 type MockResponse = {
   statusCode: number;
@@ -68,10 +68,11 @@ afterEach(() => {
   vi.useRealTimers();
   __resetSavantStateForTests();
   __resetFanGraphsProviderStateForTests();
+  __resetNcaaProxyStateForTests();
 });
 
-describe("FanGraphs provider cache", () => {
-  it("parses Baseball-Reference team WAR totals", () => {
+describe("retired FanGraphs provider", () => {
+  it("keeps parsing Baseball-Reference totals as a parser utility", () => {
     const body = `<table><tr><th>Rk</th><th>Total</th><th>All P</th></tr><tr><td>1</td><td><a href="/teams/SDP/2026.shtml">San Diego Padres</a></td><td>12.4</td><td>7.1</td></tr></table>`;
     expect(parseBaseballReferenceTeamWarHtml(body, 2026)).toEqual([
       expect.objectContaining({
@@ -83,154 +84,60 @@ describe("FanGraphs provider cache", () => {
     ]);
   });
 
-  it("falls back to Baseball-Reference totals when FanGraphs aggregate pages fail", async () => {
-    const baseballReference = `<table><tr><th>Rk</th><th>Total</th><th>All P</th></tr><tr><td>1</td><td><a href="/teams/SDP/2009.shtml">San Diego Padres</a></td><td>12.4</td><td>7.1</td></tr></table>`;
-    // Route by URL, not call order: the Baseball-Reference request now starts in
-    // parallel with FanGraphs, so which call comes first is not part of the contract.
-    const fetchMock = vi.fn(async (input: unknown) => {
-      if (String(input).includes("baseball-reference.com")) return new Response(baseballReference, { status: 200 });
-      throw Object.assign(new Error("FanGraphs blocked"), { status: 403 });
-    });
+  it("returns unavailable aggregate metadata without fetching any provider", async () => {
+    const fetchMock = vi.fn();
     vi.stubGlobal("fetch", fetchMock);
     const result = response();
-    await fangraphsHandler(req("/api/fangraphs-models?mode=aggregate&season=2009"), result);
-    expect(result.statusCode).toBe(200);
+    await fangraphsHandler(
+      req("/api/fangraphs-models?mode=aggregate&season=2026"),
+      result
+    );
+    expect(result.statusCode).toBe(410);
     expect(result.body).toMatchObject({
-      found: true,
-      source: "Baseball-Reference",
-      teams: [{ team: "San Diego Padres", totalWAR: 12.4 }],
-      fallback: true,
-      statuses: { teamWar: "fallback-live" },
+      found: false,
+      retired: true,
+      season: 2026,
+      teams: [],
+      source: "FanGraphs retrieval disabled pending authorization",
+      access: "authorization-required",
+      freshness: "unavailable",
+      statuses: {
+        batting: "authorization-required",
+        pitching: "authorization-required",
+      },
     });
-    expect(fetchMock).toHaveBeenCalledTimes(3);
+    expect(result.body.reason).toMatch(/authorized production access path/i);
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  it("coalesces identical model loads and serves the second read from cache", async () => {
-    const fetchMock = vi.fn(
-      async (url: string) =>
-        new Response(html("TST", "72.4%", "18.2"), {
-          status: 200,
-          headers: { "content-type": "text/html" },
-        })
-    );
+  it("returns Team WAR unavailable until an authorized source connects, without fetching", async () => {
+    const fetchMock = vi.fn();
     vi.stubGlobal("fetch", fetchMock);
-    const first = response();
-    const second = response();
+    const result = response();
     await fangraphsHandler(
-      req("/api/fangraphs-models?team=TST&season=2009"),
-      first
+      req("/api/fangraphs-models?team=LAD&season=2026"),
+      result
     );
-    await fangraphsHandler(
-      req("/api/fangraphs-models?team=TST&season=2009"),
-      second
-    );
-    expect(fetchMock).toHaveBeenCalledTimes(2);
-    expect(first.statusCode).toBe(200);
-    expect(second.headers["X-Provider-Cache"]).toBe("HIT");
-    expect((second.body as { freshness: string }).freshness).toBe("cached");
-  });
-
-  it("cools down repeated FanGraphs model failures instead of reopening both sources immediately", async () => {
-    const fetchMock = vi.fn(async () => {
-      throw Object.assign(new Error("FanGraphs unavailable"), { status: 502 });
+    expect(result.statusCode).toBe(410);
+    expect(result.body).toMatchObject({
+      found: false,
+      retired: true,
+      season: 2026,
+      teamAbbr: "LAD",
+      source: "Authorized Team WAR source not connected",
+      access: "authorization-required",
+      freshness: "unavailable",
+      playoffOdds: null,
+      teamWar: null,
+      teamWarMissReason: "authorization-required",
+      statuses: {
+        playoffOdds: "authorization-required",
+        teamWar: "authorization-required",
+      },
+      swar: { value: null, mode: "unavailable", sources: [] },
     });
-    vi.stubGlobal("fetch", fetchMock);
-    const first = response();
-    await fangraphsHandler(
-      req("/api/fangraphs-models?team=LAD&season=2003"),
-      first
-    );
-    const second = response();
-    await fangraphsHandler(
-      req("/api/fangraphs-models?team=LAD&season=2003"),
-      second
-    );
-    expect(first.statusCode).toBe(502);
-    expect(second.statusCode).toBe(503);
-    expect(second.body).toMatchObject({
-      error: "FanGraphs daily refresh already attempted",
-      retryAfter: expect.any(Number),
-    });
-    expect(fetchMock).toHaveBeenCalledTimes(2);
-  });
-
-  it("keeps a 429 cooldown distinct from same-key daily suppression", async () => {
-    const fetchMock = vi.fn(async () =>
-      new Response("busy", { status: 429, headers: { "Retry-After": "12" } })
-    );
-    vi.stubGlobal("fetch", fetchMock);
-
-    const first = response();
-    await fangraphsHandler(req("/api/fangraphs-models?team=AAA&season=2001"), first);
-    const differentKey = response();
-    await fangraphsHandler(req("/api/fangraphs-models?team=BBB&season=2001"), differentKey);
-    expect(first.statusCode).toBe(429);
-    expect(differentKey.statusCode).toBe(429);
-    expect(differentKey.headers["Retry-After"]).toBeDefined();
-    expect(differentKey.body).toMatchObject({ error: "FanGraphs rate limit cooldown active" });
-    expect(fetchMock).toHaveBeenCalledTimes(2);
-  });
-
-  it("allows one new FanGraphs refresh after the UTC day boundary", async () => {
-    vi.useFakeTimers();
-    vi.setSystemTime(new Date("2026-08-16T23:44:00.000Z"));
-    const fetchMock = vi.fn()
-      .mockResolvedValueOnce(new Response(html("DAY", "55.0%", "9.1"), { status: 200 }))
-      .mockResolvedValueOnce(new Response(html("DAY", "55.0%", "9.1"), { status: 200 }))
-      .mockResolvedValueOnce(new Response(html("DAY", "56.0%", "9.4"), { status: 200 }))
-      .mockResolvedValueOnce(new Response(html("DAY", "56.0%", "9.4"), { status: 200 }));
-    vi.stubGlobal("fetch", fetchMock);
-
-    const first = response();
-    await fangraphsHandler(req("/api/fangraphs-models?team=DAY&season=2007"), first);
-    vi.setSystemTime(new Date("2026-08-16T23:59:59.000Z"));
-    const sameDay = response();
-    await fangraphsHandler(req("/api/fangraphs-models?team=DAY&season=2007"), sameDay);
-    expect(sameDay.headers["X-Provider-Cache"]).toBe("HIT");
-    expect(fetchMock).toHaveBeenCalledTimes(2);
-
-    vi.setSystemTime(new Date("2026-08-17T00:00:01.000Z"));
-    const nextDay = response();
-    await fangraphsHandler(req("/api/fangraphs-models?team=DAY&season=2007"), nextDay);
-    expect(nextDay.statusCode).toBe(200);
-    expect(fetchMock).toHaveBeenCalledTimes(4);
-  });
-
-  it("serves a verified stale model when FanGraphs returns 429 after cache expiry", async () => {
-    vi.useFakeTimers();
-    vi.setSystemTime(new Date("2026-08-16T23:59:00.000Z"));
-    const fetchMock = vi
-      .fn()
-      .mockResolvedValueOnce(
-        new Response(html("STA", "61.0%", "11.4"), { status: 200 })
-      )
-      .mockResolvedValueOnce(
-        new Response(html("STA", "61.0%", "11.4"), { status: 200 })
-      )
-      .mockResolvedValueOnce(
-        new Response("busy", { status: 429, headers: { "Retry-After": "9" } })
-      )
-      .mockResolvedValueOnce(
-        new Response("busy", { status: 429, headers: { "Retry-After": "9" } })
-      );
-    vi.stubGlobal("fetch", fetchMock);
-    const seeded = response();
-    await fangraphsHandler(
-      req("/api/fangraphs-models?team=STA&season=2008"),
-      seeded
-    );
-    vi.setSystemTime(new Date("2026-08-17T00:00:01.000Z"));
-    const stale = response();
-    await fangraphsHandler(
-      req("/api/fangraphs-models?team=STA&season=2008"),
-      stale
-    );
-    expect(stale.statusCode).toBe(200);
-    expect(stale.headers["X-Provider-Cache"]).toBe("STALE");
-    expect((stale.body as { freshness: string }).freshness).toBe(
-      "stale-cached"
-    );
-    expect((stale.body as { playoffOdds: number }).playoffOdds).toBe(61);
+    expect(result.body.reason).toMatch(/authorized production access path/i);
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 });
 
@@ -247,6 +154,47 @@ describe("NCAA proxy error handling", () => {
       error: "NCAA API responded with 404",
       url: "https://ncaa-api.henrygd.me/scores",
     });
+  });
+
+  it("serves a source-labeled stale NCAA snapshot when a later refresh fails", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-08-26T00:00:00.000Z"));
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            standings: { conferences: [{ name: "Verified NCAA sample" }] },
+          }),
+          {
+            status: 200,
+            headers: { "content-type": "application/json" },
+          }
+        )
+      )
+      .mockResolvedValueOnce(
+        new Response("busy", { status: 429, headers: { "Retry-After": "9" } })
+      );
+    vi.stubGlobal("fetch", fetchMock);
+
+    const url = "/api/ncaa?path=/standings/baseball/d1&season=2099";
+    const live = response();
+    await ncaaHandler(req(url), live);
+    expect(live.statusCode).toBe(200);
+    expect(live.headers["X-Proxy-Freshness"]).toBe("fresh");
+
+    vi.setSystemTime(new Date("2026-08-26T00:05:01.000Z"));
+    const stale = response();
+    await ncaaHandler(req(url), stale);
+    expect(stale.statusCode).toBe(200);
+    expect(stale.headers["X-Proxy-Cache"]).toBe("STALE");
+    expect(stale.headers["X-Proxy-Freshness"]).toBe("stale-cached");
+    expect(stale.headers["X-Proxy-Stale-Reason"]).toBe("upstream-rate-limit");
+    expect(stale.headers["X-Proxy-Cached-At"]).toBe("2026-08-26T00:00:00.000Z");
+    expect(stale.body).toMatchObject({
+      standings: { conferences: [{ name: "Verified NCAA sample" }] },
+    });
+    expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 });
 

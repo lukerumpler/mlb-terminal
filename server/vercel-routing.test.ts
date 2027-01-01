@@ -80,21 +80,22 @@ describe("Vercel API routing", () => {
     expect(source).toContain("result: { data: { json: null } }");
   });
 
-  it("gives uptime monitoring dedicated serverless entries outside the heavyweight catch-all", () => {
+  it("keeps uptime monitoring outside the heavyweight catch-all and shares its scheduled function", () => {
     const dashboardSource = readFileSync(
       resolve(process.cwd(), "api/uptime-monitor.ts"),
       "utf8"
     );
     const scheduledSource = readFileSync(
-      resolve(process.cwd(), "api/scheduled/daily-uptime-monitor.ts"),
+      resolve(process.cwd(), "api/scheduled/[task].ts"),
       "utf8"
     );
 
     expect(dashboardSource).toContain('from "../server/api/uptime-monitor.js"');
     expect(dashboardSource).toContain("serveUptimeMonitorDashboard");
-    expect(scheduledSource).toContain(
-      'from "../../server/api/uptime-monitor.js"'
+    expect(scheduledSource).toMatch(
+      /await import\(\s*"\.\.\/\.\.\/server\/api\/uptime-monitor\.js"\s*\)/
     );
+    expect(scheduledSource).toContain('"daily-uptime-monitor": async ()');
     expect(scheduledSource).toContain("scheduledDailyUptimeMonitor");
   });
 
@@ -133,5 +134,32 @@ describe("Vercel API routing", () => {
     expect(runtimeSource).toContain('from "./mlb-warehouse-runtime.bundle.js"');
     expect(buildSource).toContain("build:mlb-warehouse-runtime");
     expect(buildSource).toContain("server/api/mlb-warehouse-runtime.bundle.js");
+  });
+
+  it("registers the read-only warehouse route and bundles its deferred database boundary", () => {
+    const routesSource = readFileSync(
+      resolve(process.cwd(), "server/api/routes.ts"),
+      "utf8"
+    );
+    const vercelSource = readFileSync(
+      resolve(process.cwd(), "vercel.json"),
+      "utf8"
+    );
+
+    expect(routesSource).toContain('import("./mlb-warehouse.js")');
+    expect(routesSource).toContain('"/api/mlb-warehouse"');
+    const includeFiles =
+      JSON.parse(vercelSource).functions["api/[...path].ts"].includeFiles;
+    expect(typeof includeFiles).toBe("string");
+    expect(includeFiles).toMatch(/^\{.*\}$/);
+    for (const pattern of [
+      "server/db.ts",
+      "server/mlb-warehouse/**",
+      "server/data/lahman/**",
+      "server/data-foundation/**",
+      "drizzle/**",
+    ]) {
+      expect(includeFiles).toContain(pattern);
+    }
   });
 });

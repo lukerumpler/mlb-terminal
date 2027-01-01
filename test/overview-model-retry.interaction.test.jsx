@@ -8,9 +8,7 @@ vi.mock("../client/src/components/BallparkWeatherPanel.jsx", () => ({
 }));
 
 let feedAttempt = 0;
-let modelAttempt = 0;
 let savantMode = "pending";
-let modelMode = "fallback";
 let partialAggregate = false;
 
 vi.mock("../client/src/api/mlb.js", async () => {
@@ -52,20 +50,20 @@ vi.mock("../client/src/api/mlb.js", async () => {
             },
           }
         : feedAttempt > 0
-        ? {
-            135: {
-              teamId: 135,
-              teamAbbr: "SD",
-              teamName: "San Diego Padres",
-              ops: 0.802,
-              homeRuns: 98,
-              era: 2.98,
-              whip: 1.06,
-              strikeOuts: 628,
-              stolenBases: 54,
-            },
-          }
-        : Promise.reject(new Error(`MLB ${group} feed stalled`))
+          ? {
+              135: {
+                teamId: 135,
+                teamAbbr: "SD",
+                teamName: "San Diego Padres",
+                ops: 0.802,
+                homeRuns: 98,
+                era: 2.98,
+                whip: 1.06,
+                strikeOuts: 628,
+                stolenBases: 54,
+              },
+            }
+          : Promise.reject(new Error(`MLB ${group} feed stalled`))
     ),
     getTeamPlayerStats: vi.fn().mockResolvedValue([]),
     getTeamRecentPlayerStats: vi.fn().mockResolvedValue([]),
@@ -109,32 +107,19 @@ vi.mock("../client/src/api/mlb.js", async () => {
     getPlayerContactPoints: vi.fn().mockResolvedValue([]),
     getPitcherPitches: vi.fn().mockResolvedValue([]),
     fetchTeamFinancials: vi.fn().mockResolvedValue(null),
-    getTeamModelSources: vi.fn(async () => {
-      if (modelMode === "502")
-        throw Object.assign(new Error("FanGraphs model sources unavailable"), {
-          status: 502,
-        });
-      return modelAttempt > 0
-        ? {
-            found: true,
-            retrievedAt: "2026-08-14T02:03:00.000Z",
-            source: "FanGraphs",
-            playoffOdds: 72.4,
-            teamWar: 28.6,
-            statuses: { playoffOdds: "live", teamWar: "live" },
-          }
-        : {
-            found: false,
-            retrievedAt: "2026-08-14T02:02:00.000Z",
-            source: "FanGraphs",
-            playoffOdds: null,
-            teamWar: null,
-            statuses: {
-              playoffOdds: "upstream-unavailable",
-              teamWar: "upstream-unavailable",
-            },
-          };
-    }),
+    getTeamModelSources: vi.fn(async () => ({
+      found: false,
+      retired: true,
+      source: "Authorized Team WAR source not connected",
+      access: "authorization-required",
+      playoffOdds: null,
+      teamWar: null,
+      teamWarMissReason: "authorization-required",
+      statuses: {
+        playoffOdds: "authorization-required",
+        teamWar: "authorization-required",
+      },
+    })),
   };
 });
 
@@ -150,9 +135,7 @@ describe("Team Overview model source and retry interaction", () => {
     cleanup();
     vi.clearAllMocks();
     feedAttempt = 0;
-    modelAttempt = 0;
     savantMode = "pending";
-    modelMode = "fallback";
     partialAggregate = false;
     localStorage.clear();
   });
@@ -164,7 +147,9 @@ describe("Team Overview model source and retry interaction", () => {
       screen.getByRole("status", { name: "Loading team overview" })
     ).toHaveAttribute("aria-busy", "true");
     expect(screen.getByText(/Loading verified team data/i)).toBeInTheDocument();
-    expect(document.querySelector(".skip-overview-skeleton-briefing")).toBeInTheDocument();
+    expect(
+      document.querySelector(".skip-overview-skeleton-briefing")
+    ).toBeInTheDocument();
     expect(
       await screen.findByText("Season overview", { exact: false })
     ).toBeInTheDocument();
@@ -246,7 +231,9 @@ describe("Team Overview model source and retry interaction", () => {
     await user.click(screen.getByRole("button", { name: "Operations" }));
     expect(await screen.findByText("Today's Schedule")).toBeInTheDocument();
     expect(screen.getAllByText("No games today").length).toBeGreaterThan(0);
-    expect(screen.getByText(/official MLB schedule returned no games for today/i)).toBeInTheDocument();
+    expect(
+      screen.getByText(/official MLB schedule returned no games for today/i)
+    ).toBeInTheDocument();
   });
 
   it("commits available aggregate data when one provider fails instead of waiting for all feeds", async () => {
@@ -279,8 +266,18 @@ describe("Team Overview model source and retry interaction", () => {
     const user = userEvent.setup();
     saveTeamPlayersCache(135, 2026, {
       hitting: [
-        { id: 1, name: "Sample Hitter", position: "CF", stat: { ops: 0.912, plateAppearances: 180 } },
-        { id: 2, name: "Other Batter", position: "RF", stat: { ops: 0.801, plateAppearances: 150 } },
+        {
+          id: 1,
+          name: "Sample Hitter",
+          position: "CF",
+          stat: { ops: 0.912, plateAppearances: 180 },
+        },
+        {
+          id: 2,
+          name: "Other Batter",
+          position: "RF",
+          stat: { ops: 0.801, plateAppearances: 150 },
+        },
       ],
       pitching: [],
     });
@@ -296,7 +293,9 @@ describe("Team Overview model source and retry interaction", () => {
       name: "Filter roster insights by player name",
     });
     await user.type(search, "hitter");
-    expect(screen.getByRole("rowheader", { name: "Sample Hitter" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("rowheader", { name: "Sample Hitter" })
+    ).toBeInTheDocument();
 
     const direction = screen.getByRole("button", {
       name: /Reverse roster insights sort direction; currently descending/i,
@@ -309,6 +308,7 @@ describe("Team Overview model source and retry interaction", () => {
   it("shows explicit loading states for Batted Ball Profile and Pitch Arsenal while Savant is pending", async () => {
     const user = userEvent.setup();
     render(<OverviewPage defaultTeamKey="sd" />);
+    await user.click(screen.getByRole("button", { name: "Performance" }));
     expect(
       await screen.findByText("Team batted-ball rows")
     ).toBeInTheDocument();
@@ -321,6 +321,7 @@ describe("Team Overview model source and retry interaction", () => {
     savantMode = "ready";
     const user = userEvent.setup();
     render(<OverviewPage defaultTeamKey="sd" />);
+    await user.click(screen.getByRole("button", { name: "Performance" }));
     expect(
       await screen.findByRole("img", {
         name: "Verified Baseball Savant batted-ball spray coordinates",
@@ -336,6 +337,7 @@ describe("Team Overview model source and retry interaction", () => {
     savantMode = "empty";
     const user = userEvent.setup();
     render(<OverviewPage defaultTeamKey="sd" />);
+    await user.click(screen.getByRole("button", { name: "Performance" }));
     expect(
       await screen.findByText("Team batted-ball rows")
     ).toBeInTheDocument();
@@ -344,70 +346,46 @@ describe("Team Overview model source and retry interaction", () => {
     ).toBeInTheDocument();
   });
 
-  it("leaves model panels in explicit unavailable state after a FanGraphs 502", async () => {
-    modelMode = "502";
-    const user = userEvent.setup();
+  it("shows Team WAR unavailable without an approved snapshot instead of estimating it", async () => {
     const { container } = render(<OverviewPage defaultTeamKey="sd" />);
-    await waitFor(() =>
-      expect(document.body.textContent).toMatch(/Model source:\s*FanGraphs/)
+    const warScope = screen.getByTestId("team-war-source-scope");
+    expect(warScope).toHaveTextContent(/^Team WAR unavailable$/);
+    expect(warScope).not.toHaveTextContent(/estimate|provisional/i);
+    expect(document.body.textContent).toContain("Team WAR unavailable");
+    expect(document.body.textContent).not.toMatch(
+      /provisional record-based estimate/i
     );
-    const sourceLine = container.querySelector('[aria-label="Advanced models data sources"]');
-    expect(sourceLine).toBeInTheDocument();
-    const providers = [...sourceLine.querySelectorAll(".skip-overview-source-name")].map(node => node.textContent);
-    expect(providers).toEqual(["FanGraphs", "MLB Stats API", "Savant"]);
-    expect(
-      container.querySelector(".skip-status-unavailable")
-    ).toBeInTheDocument();
-    expect(document.body.textContent).toContain("FanGraphs · not retrieved");
-    expect(document.body.textContent).toContain("Unavailable");
-    expect(document.body.textContent).not.toMatch(/Playoff odds:\s*Loading/);
-    expect(document.body.textContent).not.toMatch(/Team WAR:\s*Loading/);
+    expect(container.querySelectorAll(".skip-status-estimated")).toHaveLength(0);
   });
 
-  it("displays divisional average WAR comparison context under Team WAR when available from aggregate FanGraphs data", async () => {
-    vi.spyOn(mlbApi, "getTeamModelSources").mockResolvedValueOnce({
-      found: true,
-      retrievedAt: "2026-08-14T02:02:00.000Z",
-      source: "FanGraphs",
-      playoffOdds: 72.4,
-      teamWar: 31.4,
-      statuses: { playoffOdds: "live", teamWar: "live" },
-    });
-    vi.spyOn(mlbApi, "getTeamAggregateWar").mockResolvedValueOnce({
-      teamWar: 31.4,
-      divisionAverageWAR: 23.9,
-      source: "FanGraphs aggregate Team WAR",
-      freshness: "live",
-      retrievedAt: "2026-08-14T02:02:00.000Z",
-      status: "live",
-    });
+  it("does not show a divisional WAR average without approved snapshots", async () => {
+    const snapshotRequest = vi
+      .spyOn(mlbApi, "getApprovedTeamWarSnapshots")
+      .mockResolvedValueOnce({ ready: false, snapshots: [] });
     const user = userEvent.setup();
     render(<OverviewPage defaultTeamKey="sd" />);
-    expect(await screen.findByText(/div avg/)).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Performance" }));
+    await waitFor(() => expect(snapshotRequest).toHaveBeenCalled());
+    expect(screen.getByTestId("team-war-source-scope")).toHaveTextContent(
+      /^Team WAR unavailable$/
+    );
+    expect(screen.queryByText(/div avg/i)).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("table", { name: "Exact divisional WAR values" })
+    ).not.toBeInTheDocument();
   });
 
-  it("propagates verified division rows into a labeled Divisional WAR comparison", async () => {
-    vi.spyOn(mlbApi, "getTeamModelSources").mockResolvedValueOnce({
-      found: true,
-      retrievedAt: "2026-08-14T02:02:00.000Z",
-      source: "FanGraphs",
-      playoffOdds: 72.4,
-      teamWar: 31.4,
-      statuses: { playoffOdds: "live", teamWar: "live" },
-    });
-    vi.spyOn(mlbApi, "getTeamAggregateWar").mockResolvedValueOnce({
-      teamWar: 31.4,
-      divisionAverageWAR: 26.2,
-      source: "FanGraphs aggregate Team WAR",
-      freshness: "live",
-      status: "live",
-      divisionTeams: [
-        { team: "Los Angeles Dodgers", totalWAR: 31.4, offensiveWAR: 21.2, pitchingWAR: 10.2, defensiveWAR: null },
-        { team: "San Diego Padres", totalWAR: 21.0, offensiveWAR: 12.5, pitchingWAR: 8.5, defensiveWAR: null },
+  it("propagates approved stored division rows into the Divisional WAR comparison", async () => {
+    vi.spyOn(mlbApi, "getApprovedTeamWarSnapshots").mockResolvedValueOnce({
+      ready: true,
+      snapshots: [
+        { teamAbbreviation: "LAD", displayName: "Los Angeles Dodgers", totalWar: 31.4, provider: "approved-export" },
+        { teamAbbreviation: "SD", displayName: "San Diego Padres", totalWar: 21.0, provider: "approved-export" },
       ],
     });
     const user = userEvent.setup();
     render(<OverviewPage defaultTeamKey="sd" />);
+    await user.click(screen.getByRole("button", { name: "Performance" }));
 
     expect(await screen.findByText("2 teams")).toBeInTheDocument();
     expect(screen.getByText(/SD highlighted/i)).toBeInTheDocument();
@@ -417,26 +395,11 @@ describe("Team Overview model source and retry interaction", () => {
     expect(exactValuesTable).toHaveTextContent("SD");
   });
 
-  it("shows explicit unavailable model states, exposes retry, and recovers MLB data without refreshing FanGraphs", async () => {
+  it("keeps Team WAR unavailable after standings load and retry without an approved export", async () => {
     const user = userEvent.setup();
-    const { container } = render(<OverviewPage defaultTeamKey="sd" />);
-
-    await waitFor(() =>
-      expect(document.body.textContent).toMatch(/Model source:\s*FanGraphs/)
-    );
-    await waitFor(() => {
-      expect(document.body.textContent).toMatch(
-        /Playoff odds:\s*Provider unavailable/
-      );
-      expect(document.body.textContent).toMatch(/Playoff Odds/);
-      expect(document.body.textContent).toMatch(/Team WAR/);
-      expect(document.body.textContent).toContain("Unavailable");
-      expect(document.body.textContent).toMatch(
-        /Team WAR:\s*Provider unavailable/
-      );
-    });
-    expect(document.body.textContent).toMatch(
-      /Model source:\s*FanGraphs\s*·\s*retrieved\s+\d{1,2}:\d{2}/
+    render(<OverviewPage defaultTeamKey="sd" />);
+    expect(screen.getByTestId("team-war-source-scope")).toHaveTextContent(
+      /^Team WAR unavailable$/
     );
 
     await waitFor(
@@ -447,24 +410,17 @@ describe("Team Overview model source and retry interaction", () => {
       { timeout: 14000, interval: 100 }
     );
     feedAttempt = 1;
-    modelAttempt = 1;
     await user.click(screen.getByRole("button", { name: "RETRY" }));
 
     expect(await screen.findByText("LIVE MLB DATA")).toBeInTheDocument();
     expect(
       (await screen.findAllByText(/MLB Stats API/)).length
     ).toBeGreaterThan(0);
-    expect(document.body.textContent).toMatch(
-      /Playoff odds:\s*Provider unavailable/
+    expect(screen.getByTestId("team-war-source-scope")).toHaveTextContent(
+      /^Team WAR unavailable$/
     );
-    expect(document.body.textContent).toMatch(
-      /Team WAR:\s*Provider unavailable/
+    expect(document.body.textContent).not.toMatch(
+      /provisional record-based estimate/i
     );
-    expect(document.body.textContent).toMatch(
-      /Model source:\s*FanGraphs\s*·\s*retrieved\s+\d{1,2}:\d{2}/
-    );
-    expect(
-      container.querySelectorAll(".skip-status-verified").length
-    ).toBeGreaterThanOrEqual(1);
   });
 });

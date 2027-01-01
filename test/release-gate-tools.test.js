@@ -40,7 +40,7 @@ describe("release gate tools", () => {
       accepts: body => Array.isArray(body?.teams),
     };
     const optional = {
-      id: "fangraphs",
+      id: "news",
       critical: false,
       accepts: body => typeof body === "object" && body !== null,
     };
@@ -49,14 +49,14 @@ describe("release gate tools", () => {
       body: { teams: [] },
       headers: { "x-proxy-cache": "HIT" },
     });
-    const fanGraphs = classifyProviderResult(optional, {
+    const optionalResult = classifyProviderResult(optional, {
       status: 503,
       body: { error: "Provider blocked", providerBlocked: true },
     });
-    const summary = summarizeProviderResults([mlb, fanGraphs]);
+    const summary = summarizeProviderResults([mlb, optionalResult]);
     expect(mlb.status).toBe("pass");
-    expect(fanGraphs.status).toBe("degraded");
-    expect(fanGraphs.providerBlocked).toBe(true);
+    expect(optionalResult.status).toBe("degraded");
+    expect(optionalResult.providerBlocked).toBe(true);
     expect(summary.status).toBe("pass-with-degraded-providers");
     expect(summary.exitCode).toBe(0);
   });

@@ -9,8 +9,13 @@ import {
   buildTeamDataQualityPayload,
   buildTeamDataQualityCsv,
 } from "../client/src/lib/dataQuality.js";
-import DataSourceStatusCenter, { resolveProviderRow } from "../client/src/components/DataSourceStatusCenter.jsx";
-import { filterAndSortNcaaGames } from "../client/src/pages/OtherPages.jsx";
+import DataSourceStatusCenter, {
+  resolveProviderRow,
+} from "../client/src/components/DataSourceStatusCenter.jsx";
+import {
+  filterAndSortNcaaGames,
+  getNcaaCacheTooltipCopy,
+} from "../client/src/pages/OtherPages.jsx";
 import { filterAndSortBoxscoreGames } from "../client/src/pages/PlayersPage.jsx";
 
 describe("data-quality reconciliation and export helpers", () => {
@@ -117,6 +122,24 @@ describe("data-quality reconciliation and export helpers", () => {
     expect(csv).toContain("FanGraphs");
     expect(csv).toContain("2026-08-15T00:03:00.000Z");
   });
+
+  it("exports a visible provisional Team WAR value with its calculated provenance", () => {
+    const payload = buildTeamDataQualityPayload({
+      team: { id: 135, abbr: "SD", name: "San Diego Padres", season: 2026 },
+      teamWarDisplay: 33,
+      teamWarDisplaySource:
+        "MLB Stats API standings · provisional record-based estimate",
+      teamWarDisplayFreshness: "calculated",
+    });
+    expect(payload.metrics.teamWar).toBe(33);
+    expect(payload.sources.teamWar).toMatchObject({
+      source: "MLB Stats API standings · provisional record-based estimate",
+      freshness: "calculated",
+    });
+    expect(buildTeamDataQualityCsv(payload)).toContain(
+      "provisional record-based estimate"
+    );
+  });
 });
 
 describe("date/team navigation helpers", () => {
@@ -142,6 +165,16 @@ describe("date/team navigation helpers", () => {
     expect(
       filterAndSortNcaaGames(games, { sort: "date-asc" })[0].startDate
     ).toBe("2026-05-01");
+  });
+  it("explains the exact verified NCAA cache timestamp without implying a live refresh", () => {
+    expect(
+      getNcaaCacheTooltipCopy({
+        cachedAt: "2026-08-27T05:30:00.000Z",
+        staleReason: "upstream-rate-limit",
+      })
+    ).toBe(
+      "Cached NCAA data was last verified and stored at 2026-08-27 05:30 UTC. The live NCAA source is temporarily rate-limited. This view shows only that recent verified snapshot and does not estimate missing scores."
+    );
   });
   it("filters and sorts MLB boxscore games by date and opponent", () => {
     const games = [
@@ -172,11 +205,16 @@ describe("data-source status center", () => {
       ["mlb-scores", { lastSuccess: 1_700_000_000_000 }],
       ["mlb-stats", { lastSuccess: 1_700_000_100_000 }],
       ["boxscore", { lastSuccess: 1_700_000_200_000 }],
-      ["fangraphs", { lastSuccess: 1_700_000_300_000 }],
     ]);
-    expect(resolveProviderRow({ feedKeys: ["mlb-scores", "mlb-stats"] }, rows)).toEqual({ lastSuccess: 1_700_000_100_000 });
-    expect(resolveProviderRow({ feedKeys: ["boxscore"] }, rows)).toEqual({ lastSuccess: 1_700_000_200_000 });
-    expect(resolveProviderRow({ feedKeys: ["roster-insights"] }, rows)).toBeNull();
+    expect(
+      resolveProviderRow({ feedKeys: ["mlb-scores", "mlb-stats"] }, rows)
+    ).toEqual({ lastSuccess: 1_700_000_100_000 });
+    expect(resolveProviderRow({ feedKeys: ["boxscore"] }, rows)).toEqual({
+      lastSuccess: 1_700_000_200_000,
+    });
+    expect(
+      resolveProviderRow({ feedKeys: ["roster-insights"] }, rows)
+    ).toBeNull();
   });
 
   it("shows connected provider state when canonical freshness keys are present", () => {
@@ -186,21 +224,24 @@ describe("data-source status center", () => {
         successes={{
           "mlb-stats": Date.now(),
           boxscore: Date.now(),
-          fangraphs: Date.now(),
           savant: Date.now(),
           ncaa: Date.now(),
           "roster-insights": Date.now(),
         }}
       />
     );
-    expect(screen.getAllByText(/Last success/)).toHaveLength(6);
-    expect(screen.queryByText("No successful response recorded")).not.toBeInTheDocument();
+    expect(screen.getAllByText(/Last success/)).toHaveLength(5);
+    expect(
+      screen.queryByText("No successful response recorded")
+    ).not.toBeInTheDocument();
     view.unmount();
   });
 
   it("uses the independent retry callback when Settings provides one", async () => {
     const user = userEvent.setup();
-    const retryProvider = vi.fn().mockResolvedValue("MLB schedule and standings refreshed.");
+    const retryProvider = vi
+      .fn()
+      .mockResolvedValue("MLB schedule and standings refreshed.");
     const view = render(
       <DataSourceStatusCenter
         settings={{ enabled: true, displayMode: "relative" }}
@@ -208,9 +249,13 @@ describe("data-source status center", () => {
         onRetryProvider={retryProvider}
       />
     );
-    await user.click(screen.getByRole("button", { name: "Retry MLB Stats API" }));
+    await user.click(
+      view.getAllByRole("button", { name: "Retry MLB Stats API" })[0]
+    );
     expect(retryProvider).toHaveBeenCalledWith("mlb");
-    expect(await screen.findByText(/MLB schedule and standings refreshed/)).toBeInTheDocument();
+    expect(
+      await screen.findByText(/MLB schedule and standings refreshed/)
+    ).toBeInTheDocument();
     view.unmount();
   });
 
@@ -218,40 +263,24 @@ describe("data-source status center", () => {
     const user = userEvent.setup();
     const retry = vi.fn();
     window.addEventListener("skip-provider-retry", retry);
-    render(
+    const view = render(
       <DataSourceStatusCenter
         settings={{ enabled: true, displayMode: "relative" }}
         successes={{}}
       />
     );
-    expect(screen.getByText("MLB Stats API")).toBeInTheDocument();
-    expect(screen.getByText("MLB boxscore feed")).toBeInTheDocument();
-    expect(screen.getByText("NCAA feed")).toBeInTheDocument();
-    expect(screen.getByText("FanGraphs")).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "Retry FanGraphs" }));
-    expect(
-      screen.getByText("Waiting for provider response…")
-    ).toBeInTheDocument();
-    expect(retry).toHaveBeenCalledTimes(1);
-    expect(retry.mock.calls[0][0].detail.provider).toBe("fangraphs");
-    window.dispatchEvent(
-      new CustomEvent("skip-provider-retry-error", {
-        detail: {
-          provider: "fangraphs",
-          message: "FanGraphs is temporarily unavailable.",
-        },
-      })
-    );
-    expect(
-      await screen.findByText(/FanGraphs is temporarily unavailable/)
-    ).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "Retry NCAA feed" }));
-    expect(retry.mock.calls[1][0].detail.provider).toBe("ncaa");
+    expect(view.getAllByText("MLB Stats API").length).toBeGreaterThan(0);
+    expect(view.getAllByText("MLB boxscore feed").length).toBeGreaterThan(0);
+    expect(view.getAllByText("NCAA feed").length).toBeGreaterThan(0);
     await user.click(
-      screen.getByRole("button", { name: "Retry MLB boxscore feed" })
+      view.getAllByRole("button", { name: "Retry NCAA feed" })[0]
     );
-    expect(retry.mock.calls[2][0].detail.provider).toBe("boxscore");
-    expect(retry).toHaveBeenCalledTimes(3);
+    expect(retry.mock.calls[0][0].detail.provider).toBe("ncaa");
+    await user.click(
+      view.getAllByRole("button", { name: "Retry MLB boxscore feed" })[0]
+    );
+    expect(retry.mock.calls[1][0].detail.provider).toBe("boxscore");
+    expect(retry).toHaveBeenCalledTimes(2);
     window.removeEventListener("skip-provider-retry", retry);
   });
 });

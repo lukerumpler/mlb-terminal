@@ -34,13 +34,8 @@ describe('Baseball-Reference aggregate WAR fallback', () => {
     ]);
   });
 
-  it('falls back after FanGraphs failure and labels the response source', async () => {
-    // Route by URL, not call order: the Baseball-Reference request now starts in
-    // parallel with FanGraphs, so which call comes first is not part of the contract.
-    const fetchMock = vi.fn(async input =>
-      String(input).includes('baseball-reference.com')
-        ? new Response(baseballReferenceHtml, { status: 200 })
-        : new Response('Cloudflare challenge', { status: 403 }));
+  it('returns honest unavailable Team WAR metadata without requesting Baseball-Reference', async () => {
+    const fetchMock = vi.fn();
     vi.stubGlobal('fetch', fetchMock);
 
     const response = makeResponse();
@@ -51,15 +46,21 @@ describe('Baseball-Reference aggregate WAR fallback', () => {
       socket: { remoteAddress: 'baseball-reference-fallback-test' },
     }, response);
 
-    expect(response.statusCode).toBe(200);
+    expect(response.statusCode).toBe(410);
     expect(response.body).toEqual(expect.objectContaining({
-      source: 'Baseball-Reference',
-      fallback: true,
-      teams: expect.arrayContaining([
-        expect.objectContaining({ team: 'San Diego Padres', totalWAR: 30 }),
-      ]),
-      statuses: expect.objectContaining({ teamWar: 'fallback-live' }),
+      found: false,
+      retired: true,
+      season: 2026,
+      teams: [],
+      source: 'FanGraphs retrieval disabled pending authorization',
+      access: 'authorization-required',
+      freshness: 'unavailable',
+      statuses: {
+        batting: 'authorization-required',
+        pitching: 'authorization-required',
+      },
+      reason: expect.stringMatching(/authorized production access path/i),
     }));
-    expect(fetchMock).toHaveBeenCalledTimes(3);
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 });

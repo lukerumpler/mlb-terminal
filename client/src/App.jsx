@@ -3,8 +3,8 @@ import { C, px, sans } from './constants/colors.js';
 import { TEAMS } from './constants/data.js';
 import { DEFAULT_ROSTER_DEFAULTS, loadRosterDefaults, saveRosterDefaults, sanitizeRosterDefaults } from './constants/rosterFilters.js';
 import { getDailyInsight } from './constants/alerts.js';
-import { getTodaysGames, getStandings, getSavantData, getTeamModelSources } from './api/mlb.js';
-import { deriveTickerStatus, formatTickerGame, getTickerRefreshDelay } from './lib/ticker.js';
+import { getTodaysGames, getStandings, getSavantData } from './api/mlb.js';
+import { deriveTickerStatus, formatTickerGame, getTickerRefreshDelay, shouldRefreshTickerOnVisibility } from './lib/ticker.js';
 import { getCacheHealth } from './lib/cacheHealthClient.js';
 import { buildOperationalAlerts, countActionableAlerts } from './lib/operationalAlerts.js';
 import { Panel } from './components/atoms.jsx';
@@ -17,6 +17,7 @@ import CommandPalette from './components/CommandPalette.jsx';
 import { readRecentHistory, recordRecentView } from './lib/recentHistory.js';
 import { trpc } from './lib/trpc';
 import { motion, AnimatePresence } from 'framer-motion';
+import About from './pages/About.jsx';
 
 // Lazy-loaded so each tab (and heavy deps like recharts, only used by a few
 // pages) ships as its own chunk and loads on demand instead of bloating the
@@ -84,6 +85,7 @@ export function VoiceNoteRecorder({ onTranscribed, onCancel }) {
   const mediaRecorderRef = useRef(null);
   const chunksRef = useRef([]);
   const cancelledRef = useRef(false);
+  const aliveRef = useRef(true);
   const uploadMutation = trpc.storage.upload.useMutation();
   const transcribeMutation = trpc.voice.transcribe.useMutation();
 
@@ -91,8 +93,10 @@ export function VoiceNoteRecorder({ onTranscribed, onCancel }) {
   // recording indicator stays on otherwise) and must not upload what was captured.
   useEffect(() => {
     cancelledRef.current = false;
+    aliveRef.current = true;
     return () => {
       cancelledRef.current = true;
+      aliveRef.current = false;
       const recorder = mediaRecorderRef.current;
       if (recorder && recorder.state !== 'inactive') {
         try { recorder.stop(); } catch { /* already stopped */ }
@@ -132,6 +136,10 @@ export function VoiceNoteRecorder({ onTranscribed, onCancel }) {
     setError(null);
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      if (!aliveRef.current) {
+        stream.getTracks().forEach(track => track.stop());
+        return;
+      }
       const mediaRecorder = new MediaRecorder(stream);
       mediaRecorderRef.current = mediaRecorder;
       chunksRef.current = [];
@@ -342,7 +350,8 @@ function AlertsWorkspacePanel({ alerts, cacheHealth, cacheHealthStatus }) {
   );
 }
 
-export default function App() {
+function DashboardApp() {
+  const isAboutPage = typeof window !== 'undefined' && window.location.pathname === '/about';
   const previewKey = typeof window !== 'undefined'
     ? new URLSearchParams(window.location.search).get('preview')
     : null;
@@ -437,11 +446,6 @@ export default function App() {
       await Promise.all([getTodaysGames(), getStandings()]);
       return 'MLB schedule and standings refreshed.';
     }
-    if (provider === 'fangraphs') {
-      const response = await getTeamModelSources(team?.abbr);
-      if (!response?.found) throw new Error(response?.providerBlocked ? 'FanGraphs is currently blocking the provider request.' : 'FanGraphs did not return verified team model data.');
-      return 'FanGraphs team model refreshed.';
-    }
     if (provider === 'savant') {
       const response = await getSavantData();
       if (!Array.isArray(response) || response.length === 0) throw new Error('Baseball Savant did not return a verified leaderboard response.');
@@ -469,7 +473,7 @@ export default function App() {
     }
   }, []);
   useEffect(() => {
-    if (isolatedPreview) return undefined;
+    if (isolatedPreview || isAboutPage) return undefined;
     const refreshWhenVisible = () => {
       if (document.visibilityState !== 'hidden') refreshCacheHealth();
     };
@@ -480,7 +484,7 @@ export default function App() {
       window.clearInterval(intervalId);
       document.removeEventListener('visibilitychange', refreshWhenVisible);
     };
-  }, [isolatedPreview, lowDataMode, refreshCacheHealth]);
+  }, [isolatedPreview, isAboutPage, lowDataMode, refreshCacheHealth]);
   const liveAlerts = useMemo(() => buildOperationalAlerts({
     cacheHealth,
     cacheHealthStatus,
@@ -490,7 +494,7 @@ export default function App() {
   const alertCount = useMemo(() => countActionableAlerts(liveAlerts), [liveAlerts]);
   const activeWorkspace = useMemo(() => WORKSPACE_GROUPS.find(workspace => workspace.tabs.some(item => item.key === tab)) || null, [tab]);
   const activePrimaryKey = activeWorkspace?.key || tab;
-  const activeTitle = activeWorkspace?.label || TABS.find(item => item.key === tab)?.label || 'SKIP';
+  const activeTitle = isAboutPage ? 'About the builder' : activeWorkspace?.label || TABS.find(item => item.key === tab)?.label || 'SKIP';
   const navigateMobileWorkspace = useCallback((direction) => {
     if (!compactMobile || isolatedPreview) return;
     const currentIndex = MOBILE_SWIPE_TABS.indexOf(tab);
@@ -673,7 +677,7 @@ export default function App() {
     }
   }, []);
   useEffect(() => {
-    if (isolatedPreview) return undefined;
+    if (isolatedPreview || isAboutPage) return undefined;
     let disposed = false;
     let timerId = null;
     let nextRefreshAt = 0;
@@ -687,7 +691,7 @@ export default function App() {
       });
     };
     const refreshWhenDue = () => {
-      if (document.visibilityState !== 'hidden' || Date.now() < nextRefreshAt) return;
+      if (!shouldRefreshTickerOnVisibility({ visibilityState: document.visibilityState, nextRefreshAt })) return;
       if (timerId != null) window.clearTimeout(timerId);
       refreshAndSchedule();
     };
@@ -698,7 +702,7 @@ export default function App() {
       if (timerId != null) window.clearTimeout(timerId);
       document.removeEventListener('visibilitychange', refreshWhenDue);
     };
-  }, [isolatedPreview, lowDataMode, refreshTicker]);
+  }, [isolatedPreview, isAboutPage, lowDataMode, refreshTicker]);
 
   return (
     <>
@@ -742,8 +746,8 @@ export default function App() {
             {(i === 0 || PRIMARY_TABS[i - 1].section !== t.section) && (
               <div className="skip-nav-section" aria-hidden="true">{t.section}</div>
             )}
-            <button ref={i === 0 ? mobileNavFirstItemRef : undefined} title={t.label} aria-label={t.key === 'settings-workspace' ? `${t.label}: ${workspaceAlertCount} active alerts` : undefined} onClick={() => { setTab(t.defaultTab || t.key); setMobileNavOpen(false); }} aria-current={activePrimaryKey===t.key ? 'page' : undefined}
-              style={{ width:'100%', padding:'7px 8px', display:'flex', alignItems:'center', gap:7, background:activePrimaryKey===t.key?C.amberSoft:'transparent', border:'none', borderRadius:7, cursor:'pointer', color:activePrimaryKey===t.key?C.amberDark:C.text2, transition:'all .12s', textAlign:'left' }}>
+            <button className="skip-sidebar-nav-item" ref={i === 0 ? mobileNavFirstItemRef : undefined} title={t.label} aria-label={t.key === 'settings-workspace' ? `${t.label}: ${workspaceAlertCount} active alerts` : undefined} onClick={() => { setTab(t.defaultTab || t.key); setMobileNavOpen(false); }} aria-current={activePrimaryKey===t.key ? 'page' : undefined}
+              style={{ width:'100%', padding:'7px 8px', display:'flex', alignItems:'center', gap:7, background:activePrimaryKey===t.key?C.amberSoft:'transparent', border:'none', borderRadius:7, cursor:'pointer', color:activePrimaryKey===t.key?C.amberDark:C.text2, textAlign:'left' }}>
               <span style={{ fontSize:14, flexShrink:0, width:20, textAlign:'center' }}>{t.icon}</span>
               <span className="skip-nav-label" style={sans({ fontSize:11.5, fontWeight:600, letterSpacing:'.01em' })}>{t.label}</span>
               {t.key === 'settings-workspace' && workspaceAlertCount > 0 && (
@@ -786,7 +790,11 @@ export default function App() {
           </div>
           <div style={{ flex:1 }} />
           <RecentHistoryDropdown items={recentHistory} onClear={() => setRecentHistory(readRecentHistory())} />
-          {feedFreshnessSettings.enabled && (
+          {isAboutPage ? (
+            <span className="skip-about-status" aria-label="About profile is a static page" style={{ display:'inline-flex', alignItems:'center', gap:5, minHeight:26, padding:'4px 8px', border:`1px solid ${C.purpleMid}`, borderRadius:999, background:C.purpleSoft, color:C.purple, ...px({ fontSize:9, fontWeight:800, letterSpacing:'.04em' }) }}>
+              <span aria-hidden="true" style={{ width:6, height:6, borderRadius:'50%', background:C.purple }} /> PROFILE · STATIC
+            </span>
+          ) : feedFreshnessSettings.enabled && (
             <button type="button" className="skip-freshness-indicator" onClick={() => setTab('settings')} aria-label="Open data freshness settings" title="Open data freshness settings"
               style={{ display:'inline-flex', alignItems:'center', gap:5, minHeight:26, padding:'4px 8px', border:`1px solid ${feedFreshnessSummary.successful ? C.tealMid : C.border}`, borderRadius:999, background:feedFreshnessSummary.successful ? C.tealSoft : C.surface3, color:feedFreshnessSummary.successful ? C.teal : C.text3, cursor:'pointer', ...px({ fontSize:9, fontWeight:800, letterSpacing:'.04em' }) }}>
               <span aria-hidden="true" style={{ width:6, height:6, borderRadius:'50%', background:feedFreshnessSummary.successful ? C.teal : C.text4 }} />
@@ -849,7 +857,7 @@ export default function App() {
           onTouchEnd={handleMobileTouchEnd}
           style={{ flex:1, overflowY:'auto', padding:'16px 18px 24px', display:'flex', flexDirection:'column', gap:0, minHeight:0, touchAction: compactMobile ? 'pan-y' : 'auto' }}
         >
-          {!isolatedPreview && activeWorkspace && (
+          {!isolatedPreview && !isAboutPage && activeWorkspace && (
             <nav className="skip-workspace-subtabs" aria-label={`${activeWorkspace.label} workspace sections`} role="tablist">
               <div className="skip-workspace-subtabs-copy">
                 <span>{activeWorkspace.label} workspace</span>
@@ -877,6 +885,7 @@ export default function App() {
                 >
                   {isolatedPreview && <PlayerProfilePreviewsPage />}
                   {!isolatedPreview && <>
+                  {isAboutPage ? <About /> : <>
                   {tab === 'overview'     && <OverviewPage rosterDefaults={rosterDefaults} defaultTeamKey={defaultTeamKey} />}
                   {tab === 'players'      && <PlayersPage initialPlayer={pendingPlayerProfile} onInitialPlayerConsumed={consumePendingPlayerProfile} />}
                   {tab === 'prospects'    && <ProspectsPage />}
@@ -889,6 +898,7 @@ export default function App() {
                   {tab === 'feed'         && <FeedPage />}
                   {tab === 'follows'      && <FollowListPage />}
                   {tab === 'settings'     && <SettingsPage theme={theme} toggleTheme={toggleTheme} scoutingMode={scoutingMode} toggleScoutingMode={() => setScoutingMode(s => !s)} lowDataMode={lowDataMode} toggleLowDataMode={toggleLowDataMode} defaultTeamKey={defaultTeamKey} updateDefaultTeamKey={updateDefaultTeamKey} rosterDefaults={rosterDefaults} updateRosterDefaults={updateRosterDefaults} feedFreshnessSettings={feedFreshnessSettings} feedFreshnessSuccesses={feedFreshnessSuccesses} updateFeedFreshnessSettings={updateFeedFreshnessSettings} cacheHealth={cacheHealth} cacheHealthStatus={cacheHealthStatus} cacheHealthUpdatedAt={cacheHealthUpdatedAt} refreshCacheHealth={refreshCacheHealth} />}
+                  </>}
                   {tab === 'alerts'       && <AlertsWorkspacePanel alerts={liveAlerts} cacheHealth={cacheHealth} cacheHealthStatus={cacheHealthStatus} />}
                   {tab === 'about'        && <AboutPage onNavigate={setTab} />}
                   </>}
@@ -936,7 +946,7 @@ export default function App() {
           </nav>
         )}
 
-        {!isolatedPreview && <LiveScoreTicker status={tickerStatus} ticks={liveTicker} source="MLB Stats API" updatedAt={tickerUpdatedAt} onRetry={refreshTicker} />}
+        {!isolatedPreview && <LiveScoreTicker status={isAboutPage ? 'profile' : tickerStatus} ticks={isAboutPage ? [] : liveTicker} source={isAboutPage ? 'SKIP About' : 'MLB Stats API'} updatedAt={isAboutPage ? null : tickerUpdatedAt} onRetry={isAboutPage ? undefined : refreshTicker} />}
 
         {compactMobile && !isolatedPreview && (
           <div style={{ position: 'fixed', bottom: 104, right: 16, display: 'flex', flexDirection: 'column', gap: 12, zIndex: 1000 }}>
@@ -1111,4 +1121,9 @@ export default function App() {
     )}
     </>
   );
+}
+
+
+export default function App() {
+  return <DashboardApp />;
 }

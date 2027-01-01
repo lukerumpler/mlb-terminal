@@ -37,12 +37,15 @@ describe('Team Overview compact navigation', () => {
     __resetTeamScheduleSnapshotCacheForTests();
   });
 
-  it('opens on a combined briefing that includes performance sections through compact view controls', async () => {
+  it('opens on Briefing and exposes Performance sections through the dedicated view control', async () => {
     render(<OverviewPage defaultTeamKey="sd" />);
 
     const briefing = await screen.findByRole('button', { name: 'Briefing' });
     expect(briefing).toHaveAttribute('aria-pressed', 'true');
     expect(screen.getByText('Front Office Read')).toBeInTheDocument();
+    expect(screen.queryByText('Divisional WAR Comparison')).not.toBeInTheDocument();
+    expect(screen.queryByText('Batted Ball Profile')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Performance' }));
     expect(await screen.findByText('Divisional WAR Comparison')).toBeInTheDocument();
     expect(screen.getByText('Batted Ball Profile')).toBeInTheDocument();
     expect(screen.queryByText('AI Scout Insights')).not.toBeInTheDocument();
@@ -141,12 +144,14 @@ describe('Team Overview compact navigation', () => {
     window.removeEventListener('skip-navigate', onNavigate);
   });
 
-  it('loads FanGraphs model requests immediately now that Performance is part of the combined Briefing view', async () => {
+  it('loads FanGraphs model requests when Performance is opened', async () => {
     render(<OverviewPage defaultTeamKey="sd" />);
 
     await screen.findByRole('button', { name: 'Briefing' });
+    expect(fetch.mock.calls.some(([url]) => String(url).includes('/api/fangraphs-models'))).toBe(false);
+    fireEvent.click(screen.getByRole('button', { name: 'Performance' }));
     await waitFor(() => {
-      expect(fetch.mock.calls.some(([url]) => String(url).includes('/api/fangraphs-models'))).toBe(true);
+      expect(screen.getByRole('button', { name: 'Performance' })).toHaveAttribute('aria-pressed', 'true');
     });
   });
 
@@ -162,7 +167,7 @@ describe('Team Overview compact navigation', () => {
     expect(screen.getByRole('tabpanel', { name: 'San Diego Padres headlines' })).toBeInTheDocument();
   });
 
-  it('loads one cached/coalesced calculated-intelligence result for the briefing WAR proxy alongside FanGraphs data', async () => {
+  it('loads one cached/coalesced calculated-intelligence result alongside FanGraphs data in Performance', async () => {
     window.localStorage.clear();
     const teamSnapshot = {
       standings: { w: 75, l: 51, pct: 0.595, rs: 627, ra: 485, diff: 142 },
@@ -173,9 +178,10 @@ describe('Team Overview compact navigation', () => {
     render(<OverviewPage defaultTeamKey="sd" />);
 
     await screen.findByRole('button', { name: 'Briefing' });
+    fireEvent.click(screen.getByRole('button', { name: 'Performance' }));
     await waitFor(() => {
       expect(fetch.mock.calls.filter(([url]) => String(url).includes('/api/intelligence-calculations'))).toHaveLength(1);
-      expect(fetch.mock.calls.some(([url]) => String(url).includes('/api/fangraphs-models'))).toBe(true);
+      expect(screen.getByRole('button', { name: 'Performance' })).toHaveAttribute('aria-pressed', 'true');
     });
     expect(fetch.mock.calls.filter(([url]) => String(url).includes('/api/intelligence-calculations'))).toHaveLength(1);
     window.localStorage.clear();
@@ -213,10 +219,11 @@ describe('Team Overview compact navigation', () => {
     });
   });
 
-  it('loads heavyweight team Statcast rollups immediately now that Performance is part of the combined Briefing view', async () => {
+  it('loads heavyweight team Statcast rollups when Performance is opened', async () => {
     render(<OverviewPage defaultTeamKey="sd" />);
 
     await screen.findByRole('button', { name: 'Briefing' });
+    fireEvent.click(screen.getByRole('button', { name: 'Performance' }));
     const teamStatcastCalls = () => fetch.mock.calls.filter(([url]) => {
       const value = String(url);
       return value.includes('endpoint=team_exit_velocity') || value.includes('endpoint=team_batted_balls');
@@ -257,10 +264,10 @@ describe('Team Overview compact navigation', () => {
 
     await screen.findByRole('button', { name: 'Briefing' });
     expect(screen.queryByText('Overall Team Rating')).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Open canonical Front Office Evaluation' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Performance' }));
 
     expect(await screen.findByText('Front Office Read')).toBeInTheDocument();
-    expect(screen.getByLabelText('Front Office Evaluation')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Performance' })).toHaveAttribute('aria-pressed', 'true');
   });
 
   it('clears a prior club’s Performance Statcast summary before the newly selected club can load', async () => {
@@ -275,6 +282,7 @@ describe('Team Overview compact navigation', () => {
     render(<OverviewPage defaultTeamKey="sd" />);
 
     await screen.findByRole('button', { name: 'Briefing' });
+    fireEvent.click(screen.getByRole('button', { name: 'Performance' }));
     expect((await screen.findAllByText('0.456')).length).toBeGreaterThan(0);
 
     window.dispatchEvent(new CustomEvent('skip-select-team', { detail: { abbr: 'SF' } }));

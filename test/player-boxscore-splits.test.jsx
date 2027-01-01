@@ -80,6 +80,43 @@ describe('player boxscore split aggregation', () => {
     expect(allBatting.homeRuns).toBe(1);
   });
 
+  it('preserves explicit zeroes and includes HBP and sacrifice flies in OBP', async () => {
+    vi.stubGlobal('fetch', vi.fn(async url => {
+      const urlStr = String(url);
+      if (urlStr.includes('schedule')) return jsonResponse({ dates: [{ games: [{ gamePk: 456, gameDate: '2026-08-10T18:00:00Z', dayNight: 'day', status: { abstractGameState: 'Final' } }] }] });
+      if (urlStr.includes('boxscore')) return jsonResponse({ teams: { home: { players: { ID123: {
+        person: { id: 123, fullName: 'Test Player' },
+        stats: { batting: { plateAppearances: 4, atBats: 2, hits: 1, doubles: 0, triples: 0, homeRuns: 0, runs: 0, rbi: 0, baseOnBalls: 0, hitByPitch: 1, sacFlies: 1, totalBases: 1 } },
+      } } } } });
+      return jsonResponse({});
+    }));
+    const result = await getPlayerBoxscoreSplits(123, 238, 2026);
+    const all = result.batting.find(row => row.label === 'All');
+    expect(all).toMatchObject({ homeRuns: 0, runs: 0, rbi: 0, hitByPitch: 1, sacrificeFlies: 1, avg: 0.5, obp: 0.5, slg: 0.5, ops: 1 });
+  });
+
+  it('keeps missing or malformed totals unknown and nulls dependent rates', async () => {
+    vi.stubGlobal('fetch', vi.fn(async url => {
+      const urlStr = String(url);
+      if (urlStr.includes('schedule')) return jsonResponse({ dates: [{ games: [{ gamePk: 789, gameDate: '2026-08-10T18:00:00Z', dayNight: 'night', status: { abstractGameState: 'Final' } }] }] });
+      if (urlStr.includes('boxscore')) return jsonResponse({ teams: { home: { players: { ID123: {
+        person: { id: 123, fullName: 'Test Player' },
+        stats: { batting: { atBats: 4, hits: 'invalid', homeRuns: 0, baseOnBalls: 0, hitByPitch: 0, sacrificeFlies: 0 }, pitching: { inningsPitched: '1.3', earnedRuns: 0, hits: 0, baseOnBalls: 0 } },
+      } } } } });
+      return jsonResponse({});
+    }));
+    const result = await getPlayerBoxscoreSplits(123, 238, 2026);
+    const batting = result.batting.find(row => row.label === 'All');
+    const pitching = result.pitching.find(row => row.label === 'All');
+    expect(batting.hits).toBeNull();
+    expect(batting.homeRuns).toBe(0);
+    expect(batting.avg).toBeNull();
+    expect(batting.ops).toBeNull();
+    expect(pitching.inningsPitched).toBeNull();
+    expect(pitching.era).toBeNull();
+    expect(pitching.whip).toBeNull();
+  });
+
   it('caps optional player boxscore work at ten games and reuses the verified five-minute snapshot', async () => {
     vi.stubGlobal(
       'fetch',

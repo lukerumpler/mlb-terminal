@@ -10,8 +10,12 @@ import {
   mlbGames,
   mlbIngestionState,
   mlbPitches,
-  mlbPlayers,
 } from "../../drizzle/schema.js";
+export {
+  MLB_WAREHOUSE_PROVIDER,
+  mapProviderNeutralPitch,
+  toMlbGamePk,
+} from "./mapping.js";
 
 const MAX_PAGE_SIZE = 250;
 /** Keeps (page - 1) * pageSize far inside Number.MAX_SAFE_INTEGER. */
@@ -54,15 +58,6 @@ export function createMlbWarehouseQueries(db: MySql2Database<any>) {
         .limit(pageSize)
         .offset(offset);
       return { page, pageSize, pitches };
-    },
-
-    async getPlayer(playerId: number) {
-      const [player] = await db
-        .select()
-        .from(mlbPlayers)
-        .where(eq(mlbPlayers.mlbId, playerId))
-        .limit(1);
-      return player ?? null;
     },
 
     async getPlayerArsenal(playerId: number, season: number) {

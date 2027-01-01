@@ -363,7 +363,10 @@ describe("PlayersPage — player comparison and race conditions", () => {
     render(<PlayersPage />);
     await user.click(screen.getByRole("button", { name: /Aaron Judge/ }));
     expect(await screen.findByRole("button", { name: /Add Aaron Judge to favorites/i })).toBeInTheDocument();
+    expect(screen.getByTestId("player-profile-favorite")).toHaveTextContent("Favorite");
     await user.click(screen.getByRole("button", { name: /Add Aaron Judge to favorites/i }));
+    expect(screen.getByText("Save Changes")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Remove Aaron Judge from favorites/i })).toHaveTextContent("Favorited");
     expect(JSON.parse(localStorage.getItem("skip-player-favorites:v1"))).toEqual([expect.objectContaining({ id:592450, fullName:"Aaron Judge" })]);
 
     cleanup();
@@ -390,7 +393,7 @@ describe("PlayersPage — player comparison and race conditions", () => {
 
     expect(
       await screen.findByRole("status", { name: "Loading player profile" })
-    ).toBeInTheDocument();
+    ).toHaveClass("skip-profile-skeleton-before-fade");
     expect(
       screen.getByText(
         /Loading profile, season stats, career splits, and Statcast context/
@@ -398,12 +401,14 @@ describe("PlayersPage — player comparison and race conditions", () => {
     ).toBeInTheDocument();
 
     const loadedPlayer = mockPlayer(1, "Loading Player");
-    loadedPlayer.stats = { ops: 0.842, wrcPlus: 132 };
+    loadedPlayer.stats = { ops: 0.842 };
     loadedPlayer.advancedMetrics = {
-      war: 3.4,
-      wrcPlus: 128,
-      source: "MLB Stats API seasonAdvanced",
-      status: "live",
+      war: null,
+      wrcPlus: null,
+      source: "Authorized advanced-stat source not connected",
+      sourceStatus: "authorized-source-not-connected",
+      status: "unavailable",
+      swar: null,
     };
     pending.resolve(loadedPlayer);
     expect(
@@ -414,17 +419,16 @@ describe("PlayersPage — player comparison and race conditions", () => {
     expect(summary).toHaveTextContent("WAR");
     expect(summary).toHaveTextContent("Verified");
     expect(summary).toHaveTextContent(".842");
-    expect(summary).toHaveTextContent("3.4");
-    expect(summary).toHaveTextContent("128");
+    expect(summary).toHaveTextContent("Unavailable");
     expect(summary).toHaveTextContent("Statcast");
     expect(summary).toHaveTextContent("xwOBA");
     expect(summary).toHaveTextContent("percentile");
-    const warCard = screen.getByRole("button", { name: /WAR 3\.4/i });
+    const warCard = screen.getByRole("button", { name: /sWAR Unavailable/i });
     expect(warCard).toHaveAttribute("aria-expanded", "false");
     await user.click(warCard);
     expect(warCard).toHaveAttribute("aria-expanded", "true");
     expect(summary).toHaveTextContent("Wins Above Replacement");
-    expect(summary).toHaveTextContent("Provider: MLB Stats API seasonAdvanced");
+    expect(summary).toHaveTextContent("backend sWAR contract has no verified same-season input");
     expect(summary.querySelector(".skip-summary-sparkline")).toBeNull();
     const opsCard = screen.getByRole("button", { name: /OPS \.842/i });
     await user.click(opsCard);
@@ -448,12 +452,12 @@ describe("PlayersPage — player comparison and race conditions", () => {
     const summary = await screen.findByRole("region", { name: "Performance Summary" });
     expect(summary).toHaveTextContent("Coverage gap");
     expect(summary).toHaveTextContent("Unavailable");
-    const warCard = screen.getByRole("button", { name: /WAR Unavailable/i });
+    const warCard = screen.getByRole("button", { name: /sWAR Unavailable/i });
     await user.click(warCard);
-    expect(summary).toHaveTextContent("did not return an explicit WAR field");
+    expect(summary).toHaveTextContent("backend sWAR contract has no verified same-season input");
     const wrcCard = screen.getByRole("button", { name: /wRC\+ Unavailable/i });
     await user.click(wrcCard);
-    expect(summary).toHaveTextContent("did not return an explicit wRC\+ field");
+    expect(summary).toHaveTextContent(/authorized advanced-stat source is not connected/i);
   });
 
   it("switches players through the compact Visual QA selector", async () => {
@@ -785,12 +789,18 @@ describe("PlayersPage — player comparison and race conditions", () => {
       "two-strike, timing"
     );
     await user.click(screen.getByRole("button", { name: "Save note" }));
+    expect(screen.getByText("Save Changes")).toBeInTheDocument();
     expect(
       screen.getByText("Keep the hands quiet in two-strike counts.")
     ).toBeInTheDocument();
     expect(
       screen.getByText("#two-strike", { selector: "button" })
     ).toBeInTheDocument();
+
+    const importedFile = new File([JSON.stringify({ observations: [{ id: "imported-note", text: "Imported backup observation", category: "Scouting", tags: ["backup"] }] })], "notes.json", { type: "application/json" });
+    await user.upload(document.querySelector('input[type="file"]'), importedFile);
+    expect(await screen.findByText("Imported backup observation")).toBeInTheDocument();
+    expect(screen.getByText("Save Changes")).toBeInTheDocument();
 
     await user.selectOptions(
       screen.getByRole("combobox", { name: "Observation category" }),

@@ -1,5 +1,5 @@
 import React, { useEffect, useRef } from 'react';
-import { C, px, sans } from '../constants/colors.js';
+import { C, px, sans, Z_INDEX } from '../constants/colors.js';
 import { fmt, fmtEra } from '../lib/formatting.js';
 
 const BATTER_ROWS = [
@@ -70,7 +70,7 @@ export default function CompareModal({ prospects, isPitcher, onClose, onRemove }
 
   return (
     <div onClick={onClose} role="presentation" style={{
-      position:'fixed', inset:0, background:'rgba(0,0,0,.5)', zIndex:200,
+      position:'fixed', inset:0, background:'rgba(0,0,0,.5)', zIndex:Z_INDEX.modal,
       display:'flex', alignItems:'flex-start', justifyContent:'center', padding:'40px 16px', overflowY:'auto',
     }}>
       <div ref={dialogRef} onClick={e => e.stopPropagation()} role="dialog" aria-modal="true"

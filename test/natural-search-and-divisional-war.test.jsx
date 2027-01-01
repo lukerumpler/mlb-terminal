@@ -227,112 +227,61 @@ describe("natural-language search", () => {
 });
 
 describe("divisional WAR comparison data and tooltip contract", () => {
-  it("returns exact FanGraphs component fields when the aggregate response provides them", async () => {
-    vi.stubGlobal(
-      "fetch",
-      vi.fn().mockResolvedValue({
-        ok: true,
-        json: async () => ({
-          freshness: "live",
-          retrievedAt: "2026-08-14T02:02:00.000Z",
-          statuses: { batting: "live", pitching: "live" },
-          teams: [
-            {
-              team: "Los Angeles Dodgers",
-              totalWAR: 31.4,
-              battingWAR: 21.2,
-              pitchingWAR: 10.2,
-              defenseWAR: 3.4,
-            },
-            {
-              team: "San Diego Padres",
-              totalWAR: 25.4,
-              battingWAR: 16.4,
-              pitchingWAR: 9.0,
-              defenseWAR: 1.2,
-            },
-          ],
-        }),
-      })
-    );
+  it("returns an explicit unavailable aggregate contract without requesting FanGraphs", async () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
     const result = await getTeamAggregateWar(
       "Los Angeles Dodgers",
       ["Los Angeles Dodgers", "San Diego Padres"],
       2026
     );
     expect(result).toMatchObject({
-      teamWar: 31.4,
-      offensiveWAR: 21.2,
-      defensiveWAR: 3.4,
-      divisionAverageWAR: 28.4,
+      teamWar: null,
+      offensiveWAR: null,
+      defensiveWAR: null,
+      divisionAverageWAR: null,
+      divisionTeams: [],
+      status: "authorization-required",
     });
-    expect(result.divisionTeams[0]).toMatchObject({
-      team: "Los Angeles Dodgers",
-      totalWAR: 31.4,
-      offensiveWAR: 21.2,
-      defensiveWAR: 3.4,
-      pitchingWAR: 10.2,
-    });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(fetchMock.mock.calls[0][0]).toContain("/api/war-snapshots?scope=team&season=2026");
+    expect(fetchMock.mock.calls[0][0]).not.toContain("fangraphs-models");
   });
 
-  it("matches FanGraphs abbreviation rows to canonical division team names", async () => {
-    vi.stubGlobal(
-      "fetch",
-      vi.fn().mockResolvedValue({
-        ok: true,
-        json: async () => ({
-          freshness: "live",
-          statuses: { batting: "live", pitching: "live" },
-          teams: [
-            { team: "LAD", totalWAR: 31.4, battingWAR: 21.2, pitchingWAR: 10.2 },
-            { team: "SD", totalWAR: 25.4, battingWAR: 16.4, pitchingWAR: 9.0 },
-          ],
-        }),
-      })
-    );
+  it("does not fabricate divisional Team WAR data from team names or a prior aggregate response", async () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
     const result = await getTeamAggregateWar(
       "Los Angeles Dodgers",
       ["Los Angeles Dodgers", "San Diego Padres"],
       2026
     );
-    expect(result).toMatchObject({ teamWar: 31.4, divisionAverageWAR: 28.4 });
-    expect(result.divisionTeams).toHaveLength(2);
-    expect(result.divisionTeams.map(row => row.team)).toEqual(["LAD", "SD"]);
+    expect(result.divisionTeams).toEqual([]);
+    expect(result.teamWar).toBeNull();
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(fetchMock.mock.calls[0][0]).toContain("/api/war-snapshots");
+    expect(fetchMock.mock.calls[0][0]).not.toContain("fangraphs-models");
   });
 
-  it("keeps the defensive component unavailable when FanGraphs does not return a verified defensive field", async () => {
-    vi.stubGlobal(
-      "fetch",
-      vi.fn().mockResolvedValue({
-        ok: true,
-        json: async () => ({
-          teams: [
-            {
-              team: "Los Angeles Dodgers",
-              totalWAR: 31.4,
-              battingWAR: 21.2,
-              pitchingWAR: 10.2,
-            },
-          ],
-        }),
-      })
-    );
+  it("keeps every WAR component unavailable when no authorized Team WAR source is connected", async () => {
     const result = await getTeamAggregateWar(
       "Los Angeles Dodgers",
       ["Los Angeles Dodgers"],
       2026
     );
     expect(result.defensiveWAR).toBeNull();
-    expect(result.divisionTeams[0].defensiveWAR).toBeNull();
+    expect(result.offensiveWAR).toBeNull();
+    expect(result.teamWar).toBeNull();
+    expect(result.divisionTeams).toEqual([]);
   });
 
   it("contains exact offensive and defensive WAR hover labels and honest unavailable copy", () => {
     expect(chartSource).toContain("Offensive WAR");
     expect(chartSource).toContain("Defensive WAR");
     expect(chartSource).toContain(
-      "Separate defensive WAR was not returned by the verified FanGraphs"
+      "Separate defensive WAR is unavailable because an authorized Team WAR"
     );
-    expect(chartSource).toContain("aggregate feed.");
+    expect(chartSource).toContain("source is not connected.");
   });
 
   it("renders visible total-WAR labels and supports selected-team emphasis", () => {

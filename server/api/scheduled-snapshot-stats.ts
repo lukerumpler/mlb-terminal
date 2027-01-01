@@ -1,5 +1,5 @@
 import type { Request, Response } from "express";
-import { sdk } from "../_core/sdk";
+import { isAuthorizedScheduledRequest } from "./scheduled-auth";
 import { getDb } from "../db";
 import { runSnapshot } from "../mlb-warehouse/seasonStats";
 import { createDrizzleSeasonStatStore } from "../mlb-warehouse/seasonStatsStore";
@@ -19,8 +19,8 @@ export async function fetchMlbJson(path: string) {
 // that day's observations; the report remains HTTP 200 with ok:false on group failure.
 export async function scheduledSnapshotStats(req: Request, res: Response) {
   try {
-    const user = await sdk.authenticateRequest(req);
-    if (!user.isCron) return res.status(403).json({ error: "cron-only" });
+    if (!(await isAuthorizedScheduledRequest(req)))
+      return res.status(403).json({ error: "cron-only" });
     const db = await getDb();
     if (!db)
       return res

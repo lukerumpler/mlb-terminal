@@ -11419,3 +11419,64 @@
 - [x] Evaluate and integrate the strongest compatible branch improvements without overwriting verified functionality or data-provenance safeguards.
 - [x] Add a bounded, source-safe cache and in-flight request reuse to the synchronized AI query integration.
 - [x] Optimize the combined release, run the full validation gate, and publish the branch-integration checkpoint.
+
+- [x] Audit the synchronized release metadata, current repository history, and AI answer payload boundaries.
+- [x] Build a source-backed branch-release dashboard that explains integration history without inventing branch records.
+- [x] Add per-answer AI context and source chips that accurately reflect the visible metric context used for an answer.
+- [x] Validate the release dashboard and AI transparency interactions, publish the release, and deliver a ZIP of the current codebase.
+
+- [x] Audit runtime logs, provider request behavior, stale-state boundaries, accessibility, and regression reliability across the current release.
+- [x] Repair only validated defects and optimize safe request, rendering, and error-handling behavior.
+- [x] Complete full validation, review desktop/mobile behavior, and publish the broad debugging release.
+
+- [x] Select the mobile visual-regression approach and define stable workspace coverage without running background jobs: fixed 375×812 screenshots plus fast assertions for Overview, Players, Intelligence, Settings, and the isolated Player Profile fixture.
+- [x] Implement repeatable mobile visual checks with source-safe fixtures and intentional baseline behavior.
+- [x] Validate the checks and document how to maintain the mobile-consistency safeguards.
+- [x] Publish the mobile-consistency release.
+
+- [x] Add fixed-size screenshot comparisons for the selected mobile workspace states using stable visual baselines.
+- [x] Add fast mobile layout regressions for navigation, touch targets, overflow, and source-safe loading states.
+
+- [x] Audit the current shared release, logs, test health, provider boundaries, and rendering performance for verified optimization targets.
+- [x] Implement and regression-test only confirmed reliability, request-efficiency, data-integrity, or interface corrections.
+- [x] Complete full validation, update the audit record, and publish the debugging and optimization release.
+
+- [x] Add source-labeled NCAA stale-on-error caching so a verified recent response remains available during transient upstream failure.
+
+- [x] Define and add an accessible NCAA Watch cache-freshness tooltip that distinguishes live, cached, and stale-cached data.
+- [x] Audit NCAA and minor-league source responses, adapters, and visible availability states against verified provider payloads.
+- [x] Implement and regression-test only confirmed NCAA or minor-league data-quality corrections.
+- [x] Publish the validated NCAA and minor-league data-quality release.
+- [x] Define source-bounded NCAA Division I leader-card metrics and their unavailable-state behavior.
+- [x] Verify official NCAA leader rows and official MLB rookie-level league metadata for the mapping audit.
+- [x] Implement and regression-test NCAA leader cards with explicit provenance and a rookie-standings mapping audit panel.
+- [x] Complete full validation, responsive review, source-audit documentation, and publish the release.
+- [x] Audit the current synchronized SKIP website across source integrity, low-data behavior, reliability, usability, accessibility, and mobile presentation.
+- [x] Convert confirmed audit evidence into a ranked, practical recommendation for the next development focus.
+- [x] Review the supplied mlb-terminal-ui-batch-2 bundle and handoff against the restored mainline without switching branches or silently selecting unresolved product decisions.
+- [x] Produce a prioritized next-step sequence with explicit validation gates and identify the first product decision needed.
+
+- [x] Establish the current-main Git baseline by recording branch, commit, working-tree, and upstream status.
+- [x] Run and document baseline formatting, TypeScript, production-build, and full-test checks; the responsive visual check ran but remains blocked by stale approved baselines.
+- [x] Repair the current-main Prettier mismatch in client/src/components/OverviewCharts.jsx and re-run the baseline formatting gate.
+- [x] Repair the confirmed current-main baseline failures: attached-recommendations and Team Overview static contracts, missing divisional WAR theme helper export, and missing Front Office grade-summary export.
+- [x] Re-run the focused failing contracts and the complete current-main suite after those repairs.
+- [x] Inspect skip-final.bundle, mlb-terminal-ui-batch-2(1).bundle, and HANDOFF(1).md in isolation before applying candidate changes.
+- [x] Compare both candidates with current main and select only compatible, source-transparent improvements.
+- [x] Repair the current-main baseline after inspection, then rerun formatting, type, build, and full-test checks; responsive verification remains blocked by stale approved baselines.
+- [x] Investigate the current-main mobile visual mismatch against the approved Overview, Settings, and profile-preview baselines without weakening the 1,200-pixel threshold.
+- [x] Determine whether the mismatch is an intentional UI revision from the inspected candidate work or an unintended regression.
+- [x] Resolve the mobile gate using the smallest safe change, then rerun the five-workspace visual suite twice and preserve the green code-quality baseline.
+
+## 2026-09-16 current-main hardening session
+
+- [x] Capture current-main mobile renders at the deterministic 375x812 fixture viewport.
+- [x] Compare current renders against tracked and 4f41f493 baseline generations.
+- [x] Review Overview, Settings, and isolated Player Profile renders for coherent current UI state.
+- [x] Upload reviewed current-main mobile baseline assets outside the deployable source tree.
+- [x] Replace stale mobile baseline URLs with the reviewed current-main assets and rerun the visual gate.
+- [x] Formalize Intel vs Intelligence information architecture without weakening source-state messaging.
+- [x] Selectively reconcile pitch-chart v2, Workshop View, and Team WAR hero from the candidate UI bundle after source and low-data review.
+- [x] Normalize singular Player versus plural Players labels across navigation and workspace copy.
+- [x] Reduce avoidable client request bursts while preserving the low-data request budget and existing cache behavior.
+- [x] Run focused and full validation, review logs, and save the release checkpoint.
