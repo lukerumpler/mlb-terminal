@@ -22,6 +22,10 @@ const scheduledRouteSource = readFileSync(
   resolve(process.cwd(), "api/scheduled/[task].ts"),
   "utf8"
 );
+const databaseSource = readFileSync(
+  resolve(process.cwd(), "server/db.ts"),
+  "utf8"
+);
 const vercelConfig = JSON.parse(
   readFileSync(resolve(process.cwd(), "vercel.json"), "utf8")
 ) as {
@@ -39,20 +43,43 @@ describe("Vercel hosted routes", () => {
   });
 
   it.each(scheduledEndpoints)(
-    "/api/scheduled/%s dispatches to the intended handler",
+    "/api/scheduled/%s lazily loads the intended handler",
     (taskName, handlerReference, moduleName) => {
-      expect(scheduledRouteSource).toContain(`"${taskName}":`);
+      expect(scheduledRouteSource).toContain(`"${taskName}": async ()`);
       expect(scheduledRouteSource).toContain(handlerReference);
-      expect(scheduledRouteSource).toContain(
-        `from "../../server/api/${moduleName}.js"`
-      );
+      if (moduleName === "uptime-monitor") {
+        expect(scheduledRouteSource).toMatch(
+          /await import\(\s*"\.\.\/\.\.\/server\/api\/uptime-monitor\.js"\s*\)/
+        );
+      } else {
+        expect(scheduledRouteSource).toContain(
+          `import("../../server/api/${moduleName}.js")`
+        );
+      }
     }
   );
 
-  it("rejects non-POST requests before dispatching any scheduled task", () => {
-    expect(scheduledRouteSource).toContain('req.method !== "POST"');
+  it("rejects non-POST requests before loading or dispatching any scheduled task", () => {
+    const methodGuard = scheduledRouteSource.indexOf('req.method !== "POST"');
+    const taskLoaderLookup = scheduledRouteSource.indexOf(
+      "const taskLoader = scheduledTaskLoaders[taskName]"
+    );
+
+    expect(methodGuard).toBeGreaterThanOrEqual(0);
+    expect(taskLoaderLookup).toBeGreaterThan(methodGuard);
     expect(scheduledRouteSource).toContain('res.setHeader("Allow", "POST")');
     expect(scheduledRouteSource).toContain("res.status(405)");
+  });
+
+  it("keeps Drizzle model types out of server runtime imports", () => {
+    const schemaValueImport = databaseSource.match(
+      /import \{([\s\S]*?)\} from "\.\.\/drizzle\/schema\.js";/
+    )?.[1];
+    expect(schemaValueImport).toBeDefined();
+    expect(schemaValueImport).not.toContain("AuthorizedFeedReceipt");
+    expect(databaseSource).toMatch(
+      /import type \{[\s\S]*AuthorizedFeedReceipt[\s\S]*\} from "\.\.\/drizzle\/schema\.js";/
+    );
   });
 
   it("uses one configured scheduled function instead of one function per URL", () => {

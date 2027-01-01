@@ -92,10 +92,10 @@ describe("Vercel API routing", () => {
 
     expect(dashboardSource).toContain('from "../server/api/uptime-monitor.js"');
     expect(dashboardSource).toContain("serveUptimeMonitorDashboard");
-    expect(scheduledSource).toContain(
-      'from "../../server/api/uptime-monitor.js"'
+    expect(scheduledSource).toMatch(
+      /await import\(\s*"\.\.\/\.\.\/server\/api\/uptime-monitor\.js"\s*\)/
     );
-    expect(scheduledSource).toContain('"daily-uptime-monitor":');
+    expect(scheduledSource).toContain('"daily-uptime-monitor": async ()');
     expect(scheduledSource).toContain("scheduledDailyUptimeMonitor");
   });
 

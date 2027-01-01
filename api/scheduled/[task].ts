@@ -1,31 +1,42 @@
 import type { Request, Response } from "express";
-import { scheduledCacheTelemetryCleanup } from "../../server/api/scheduled-cache-telemetry-cleanup.js";
-import { scheduledIngestMlb } from "../../server/api/scheduled-ingest-mlb.js";
-import { scheduledSnapshotStats } from "../../server/api/scheduled-snapshot-stats.js";
-import { scheduledSavantRefresh } from "../../server/api/scheduled-savant-refresh.js";
-import {
-  scheduledDailyUptimeMonitor,
-  type UptimeMonitorRequest,
-  type UptimeMonitorResponse,
+import type {
+  UptimeMonitorRequest,
+  UptimeMonitorResponse,
 } from "../../server/api/uptime-monitor.js";
 
 type ScheduledTaskHandler = (req: Request, res: Response) => unknown;
+type ScheduledTaskLoader = () => Promise<ScheduledTaskHandler>;
 
 /**
  * Vercel treats this dynamic file as one serverless function for every
  * /api/scheduled/<task> URL. Keeping the jobs together avoids the Hobby plan's
  * per-deployment function cap while retaining readable, named task paths.
+ *
+ * Each loader imports its handler only when a valid POST is received. That means
+ * a GET check can return 405 without loading database or provider code.
  */
-const scheduledTasks: Record<string, ScheduledTaskHandler> = {
-  "refresh-savant": scheduledSavantRefresh,
-  "cleanup-cache-telemetry": scheduledCacheTelemetryCleanup,
-  "ingest-mlb": scheduledIngestMlb,
-  "snapshot-stats": scheduledSnapshotStats,
-  "daily-uptime-monitor": (req, res) =>
-    scheduledDailyUptimeMonitor(
-      req as unknown as UptimeMonitorRequest,
-      res as unknown as UptimeMonitorResponse
-    ),
+const scheduledTaskLoaders: Record<string, ScheduledTaskLoader> = {
+  "refresh-savant": async () =>
+    (await import("../../server/api/scheduled-savant-refresh.js"))
+      .scheduledSavantRefresh,
+  "cleanup-cache-telemetry": async () =>
+    (await import("../../server/api/scheduled-cache-telemetry-cleanup.js"))
+      .scheduledCacheTelemetryCleanup,
+  "ingest-mlb": async () =>
+    (await import("../../server/api/scheduled-ingest-mlb.js"))
+      .scheduledIngestMlb,
+  "snapshot-stats": async () =>
+    (await import("../../server/api/scheduled-snapshot-stats.js"))
+      .scheduledSnapshotStats,
+  "daily-uptime-monitor": async () => {
+    const { scheduledDailyUptimeMonitor } =
+      await import("../../server/api/uptime-monitor.js");
+    return (req, res) =>
+      scheduledDailyUptimeMonitor(
+        req as unknown as UptimeMonitorRequest,
+        res as unknown as UptimeMonitorResponse
+      );
+  },
 };
 
 function getTaskName(req: Request): string {
@@ -39,7 +50,7 @@ function getTaskName(req: Request): string {
   return segments[segments.length - 1] ?? "";
 }
 
-export default function handler(req: Request, res: Response) {
+export default async function handler(req: Request, res: Response) {
   // A GET is a harmless availability check; it must never start an ingestion,
   // refresh, cleanup, snapshot, or uptime job.
   if (req.method !== "POST") {
@@ -48,10 +59,11 @@ export default function handler(req: Request, res: Response) {
   }
 
   const taskName = getTaskName(req);
-  const taskHandler = scheduledTasks[taskName];
-  if (!taskHandler) {
+  const taskLoader = scheduledTaskLoaders[taskName];
+  if (!taskLoader) {
     return res.status(404).json({ error: "unknown-scheduled-task" });
   }
 
+  const taskHandler = await taskLoader();
   return taskHandler(req, res);
 }
